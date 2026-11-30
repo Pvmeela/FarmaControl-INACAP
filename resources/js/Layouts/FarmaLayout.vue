@@ -79,6 +79,12 @@ const modulos = [
         entornos: ['privada', 'cesfam'],
     },
     {
+        nombre: 'Transferencias',
+        ruta: '/transferencias',
+        icono: 'transferencias',
+        entornos: ['privada', 'cesfam'],
+    },
+    {
         nombre: 'Ventas',
         ruta: '/ventas',
         icono: 'ventas',
@@ -87,6 +93,12 @@ const modulos = [
     {
         nombre: 'Pacientes',
         ruta: '/pacientes',
+        icono: 'pacientes',
+        entornos: ['cesfam'],
+    },
+    {
+        nombre: 'Programas de salud',
+        ruta: '/programas-salud',
         icono: 'pacientes',
         entornos: ['cesfam'],
     },
@@ -110,7 +122,16 @@ const modulosVisibles = computed(() =>
             return false
         }
 
-        if (modulo.nombre === 'Dispensaciones') {
+        if (modulo.nombre === 'Programas de salud') {
+            return [
+                'Administrador',
+                'Quimico Farmaceutico',
+            ].includes(rolUsuario.value)
+        }
+
+        if (
+            ['Dispensaciones', 'Transferencias'].includes(modulo.nombre)
+        ) {
             return puedeConsultarDispensaciones.value
         }
 
@@ -123,6 +144,7 @@ const iconos = {
     medicamentos: 'M8 4a5 5 0 0 1 7 0l5 5a5 5 0 0 1-7 7l-5-5a5 5 0 0 1 0-7z M10 13l7-7',
     inventario: 'M3 7l9-4 9 4v10l-9 4-9-4z M3 7l9 4 9-4 M12 11v10',
     movimientos: 'M3 7h17 M16 3l4 4-4 4 M21 17H4 M8 13l-4 4 4 4',
+    transferencias: 'M3 7h18 M17 3l4 4-4 4 M21 17H3 M7 13l-4 4 4 4',
     ventas: 'M3 3h2l3 12h11l2-9H6 M9 20h.01 M18 20h.01',
     pacientes: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M19 8v6 M16 11h6',
     recetas: 'M6 3h9l5 5v13H6z M14 3v6h6 M9 13h8 M9 17h8',
@@ -1004,4 +1026,117 @@ function cerrarSesion() {
         animation: none !important;
     }
 }
+
+/* ==========================================
+   CESFAM - LAVANDA CLARO
+   ========================================== */
+
+[data-entorno="cesfam"] .sidebar {
+    background: #E3D5F5;
+    color: #333344;
+    border-right: 1px solid #D2BFEA;
+}
+
+[data-entorno="cesfam"] .marca {
+    color: #333344;
+}
+
+[data-entorno="cesfam"] .marca-icono {
+    background: #FFFFFF;
+    color: #665579;
+}
+
+[data-entorno="cesfam"] .texto-marca strong {
+    color: #333344;
+}
+
+[data-entorno="cesfam"] .texto-marca span {
+    color: #665579;
+    opacity: 1;
+}
+
+[data-entorno="cesfam"] .entorno-sidebar {
+    background: #F8F7FC;
+    border-color: #D2BFEA;
+}
+
+[data-entorno="cesfam"] .punto-entorno {
+    background: #665579;
+}
+
+[data-entorno="cesfam"] .texto-entorno strong {
+    color: #333344;
+}
+
+[data-entorno="cesfam"] .texto-entorno small,
+[data-entorno="cesfam"] .texto-entorno span {
+    color: #665579;
+    opacity: 1;
+}
+
+[data-entorno="cesfam"] .etiqueta-menu {
+    color: #665579;
+}
+
+[data-entorno="cesfam"] .enlace-menu {
+    color: #333344;
+}
+
+[data-entorno="cesfam"] .enlace-menu:hover {
+    background: #D2BFEA;
+    color: #333344;
+}
+
+[data-entorno="cesfam"] .enlace-menu.activo {
+    background: #FFFFFF;
+    color: #333344;
+    box-shadow: inset 3px 0 0 #665579;
+}
+
+[data-entorno="cesfam"] .sidebar-inferior {
+    border-top-color: #D2BFEA;
+}
+
+[data-entorno="cesfam"] .boton-salir:hover {
+    background: #FEE2E2;
+    color: #B91C1C;
+}
+
+[data-entorno="cesfam"] .nota-academica {
+    color: #665579;
+}
+
+[data-entorno="cesfam"] .navegacion {
+    scrollbar-color: #BDAAD5 transparent;
+}
+
+[data-entorno="cesfam"] .barra-superior {
+    background: #FFFFFF;
+    border-bottom-color: #E6E0EF;
+}
+
+[data-entorno="cesfam"] .boton-menu {
+    color: #333344;
+    border-color: #E6E0EF;
+}
+
+[data-entorno="cesfam"] .boton-menu:hover {
+    background: #E3D5F5;
+}
+
+[data-entorno="cesfam"] .avatar {
+    background: #E3D5F5;
+    color: #333344;
+}
+
+[data-entorno="cesfam"] .area-principal {
+    background: #F8F7FC;
+}
+
+[data-entorno="cesfam"] .sidebar a:focus-visible,
+[data-entorno="cesfam"] .sidebar button:focus-visible {
+    outline: 2px solid #665579;
+    outline-offset: 2px;
+}
+
 </style>

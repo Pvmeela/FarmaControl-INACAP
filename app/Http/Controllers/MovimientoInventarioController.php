@@ -2,25 +2,32 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Lote;
 use App\Models\Medicamento;
 use App\Models\MovimientoInventario;
+use App\Services\InventarioService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
-use Carbon\Carbon;
 
 class MovimientoInventarioController extends Controller
 {
     /**
-     * Mostrar el historial de movimientos.
+     * Mostrar el historial de movimientos del entorno.
      */
-    public function index()
-    {
+    public function index(
+        Request $request,
+        InventarioService $inventario
+    ) {
+        $entorno = (string) $request->session()->get('entorno');
+
+        $inventario->validarEntorno($entorno);
+
         $movimientos = MovimientoInventario::with([
             'lote.medicamento',
             'usuario',
+            'ubicacion',
         ])
+            ->whereHas('lote', function ($query) use ($entorno) {
+                $query->where('entorno', $entorno);
+            })
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->get();
@@ -38,8 +45,10 @@ class MovimientoInventarioController extends Controller
     /**
      * Registrar una salida de inventario aplicando FEFO.
      */
-    public function store(Request $request)
-    {
+    public function store(
+        Request $request,
+        InventarioService $inventario
+    ) {
         $datos = $request->validate([
             'medicamento_id' => [
                 'required',
@@ -58,97 +67,18 @@ class MovimientoInventarioController extends Controller
             ],
         ]);
 
-        DB::transaction(function () use ($datos, $request) {
+        $entorno = (string) $request->session()->get('entorno');
 
-            // Bloquear el medicamento para evitar
-            // salidas simultáneas inconsistentes.
-            $medicamento = Medicamento::whereKey(
-                $datos['medicamento_id']
-            )
-                ->lockForUpdate()
-                ->firstOrFail();
+        $inventario->validarEntorno($entorno);
 
-            if (!$medicamento->activo) {
-                throw ValidationException::withMessages([
-                    'medicamento_id' =>
-                        'El medicamento seleccionado está inactivo.',
-                ]);
-            }
-
-            // FEFO:
-            // Solo utilizar lotes con vencimiento
-            // posterior a la fecha actual.
-            //
-            // Los lotes que vencen hoy o antes
-            // quedan excluidos de las salidas.
-            $lotes = Lote::where(
-                'medicamento_id',
-                $medicamento->id
-            )
-                ->whereDate(
-                    'fecha_vencimiento',
-                    '>',
-                    Carbon::today()
-                )
-                ->where('cantidad_disponible', '>', 0)
-                ->orderBy('fecha_vencimiento')
-                ->orderBy('id')
-                ->lockForUpdate()
-                ->get();
-
-            // Calcular el stock realmente utilizable.
-            $stockDisponible = $lotes->sum(
-                'cantidad_disponible'
-            );
-
-            // Impedir salidas superiores al stock.
-            if ($stockDisponible < $datos['cantidad']) {
-                throw ValidationException::withMessages([
-                    'cantidad' =>
-                        'Stock insuficiente. Disponible: ' .
-                        $stockDisponible . ' unidades.',
-                ]);
-            }
-
-            $cantidadPendiente = $datos['cantidad'];
-
-            // Descontar primero los lotes que
-            // tienen el vencimiento más cercano.
-            foreach ($lotes as $lote) {
-
-                if ($cantidadPendiente <= 0) {
-                    break;
-                }
-
-                $stockAnterior = $lote->cantidad_disponible;
-
-                $cantidadRetirada = min(
-                    $stockAnterior,
-                    $cantidadPendiente
-                );
-
-                $stockPosterior = (
-                    $stockAnterior - $cantidadRetirada
-                );
-
-                // Actualizar existencias del lote.
-                $lote->cantidad_disponible = $stockPosterior;
-                $lote->save();
-
-                // Registrar trazabilidad del movimiento.
-                MovimientoInventario::create([
-                    'lote_id' => $lote->id,
-                    'user_id' => $request->user()->id,
-                    'tipo' => 'salida',
-                    'cantidad' => $cantidadRetirada,
-                    'stock_anterior' => $stockAnterior,
-                    'stock_posterior' => $stockPosterior,
-                    'motivo' => $datos['motivo'],
-                ]);
-
-                $cantidadPendiente -= $cantidadRetirada;
-            }
-        }, 3);
+        // Registrar la salida mediante el servicio de inventario.
+        $inventario->registrarSalida(
+            (int) $datos['medicamento_id'],
+            (int) $datos['cantidad'],
+            $entorno,
+            $request->user()->id,
+            $datos['motivo']
+        );
 
         return redirect()
             ->route('movimientos.index')
