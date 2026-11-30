@@ -17,6 +17,10 @@ class Venta extends Model
         'tipo_comprobante',
         'convenio',
         'descuento',
+        'paciente_id',
+        'receta_id',
+        'autorizado_por',
+        'fecha_autorizacion',
     ];
 
     protected function casts(): array
@@ -25,6 +29,7 @@ class Venta extends Model
             'fecha_venta' => 'datetime',
             'total' => 'decimal:2',
             'descuento' => 'decimal:2',
+            'fecha_autorizacion' => 'datetime',
         ];
     }
 
@@ -37,6 +42,36 @@ class Venta extends Model
     // Medicamentos incluidos en la venta.
     public function detalles(): HasMany
     {
-        return $this->hasMany(DetalleVenta::class, 'venta_id');
+        return $this->hasMany(
+            DetalleVenta::class,
+            'venta_id'
+        );
+    }
+
+    // Paciente asociado a la venta.
+    public function paciente(): BelongsTo
+    {
+        return $this->belongsTo(
+            Paciente::class,
+            'paciente_id'
+        );
+    }
+
+    // Receta asociada a la venta.
+    public function receta(): BelongsTo
+    {
+        return $this->belongsTo(
+            Receta::class,
+            'receta_id'
+        );
+    }
+
+    // Profesional que autorizó la operación.
+    public function responsableAutorizacion(): BelongsTo
+    {
+        return $this->belongsTo(
+            User::class,
+            'autorizado_por'
+        );
     }
 }

@@ -10,6 +10,7 @@ use App\Models\MovimientoInventario;
 use App\Models\Paciente;
 use App\Models\ProgramaSalud;
 use App\Models\Receta;
+use App\Services\SaldoRecetaService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -156,11 +157,9 @@ class DispensacionController extends Controller
         $logoInacap = null;
 
         if (is_file($rutaLogo) && is_readable($rutaLogo)) {
-
             $contenidoLogo = file_get_contents($rutaLogo);
 
             if ($contenidoLogo !== false) {
-
                 $logoInacap = 'data:image/png;base64,'
                     . base64_encode($contenidoLogo);
             }
@@ -198,7 +197,7 @@ class DispensacionController extends Controller
 
             'fechaGeneracion' => now(),
 
-            // Información del programa de salud
+            // Información del programa de salud.
 
             'programaNombre' => $dispensacion->programa_nombre,
 
@@ -212,7 +211,7 @@ class DispensacionController extends Controller
 
             'costoEntrega' => 0,
 
-            // Información histórica del retirante
+            // Información histórica del retirante.
 
             'tipoRetiro' => $dispensacion->tipo_retiro,
 
@@ -254,7 +253,6 @@ class DispensacionController extends Controller
         );
 
         if (!preg_match('/^[0-9]{1,8}[0-9K]$/', $rut)) {
-
             throw ValidationException::withMessages([
                 $campo => 'El formato del RUT no es válido.',
             ]);
@@ -267,7 +265,6 @@ class DispensacionController extends Controller
         $cuerpo = ltrim($cuerpo, '0');
 
         if ($cuerpo === '') {
-
             throw ValidationException::withMessages([
                 $campo => 'El RUT ingresado no es válido.',
             ]);
@@ -284,7 +281,6 @@ class DispensacionController extends Controller
             $multiplicador++;
 
             if ($multiplicador > 7) {
-
                 $multiplicador = 2;
             }
         }
@@ -298,7 +294,6 @@ class DispensacionController extends Controller
         };
 
         if ($dv !== $dvEsperado) {
-
             throw ValidationException::withMessages([
                 $campo =>
                     'El dígito verificador del RUT no es válido.',
@@ -324,16 +319,11 @@ class DispensacionController extends Controller
         Paciente $paciente
     ): array {
 
-        /*
-        |--------------------------------------------------------------------------
-        | Retiro por el propio paciente
-        |--------------------------------------------------------------------------
-        */
+        // Retiro por el propio paciente.
 
         if ($datos['tipo_retiro'] === 'paciente') {
 
             if (empty($paciente->rut)) {
-
                 throw ValidationException::withMessages([
                     'paciente_id' =>
                         'El paciente debe tener un RUT registrado.',
@@ -346,7 +336,6 @@ class DispensacionController extends Controller
             );
 
             if ($nombrePaciente === '') {
-
                 throw ValidationException::withMessages([
                     'paciente_id' =>
                         'El paciente debe tener un nombre registrado.',
@@ -354,7 +343,6 @@ class DispensacionController extends Controller
             }
 
             return [
-
                 'tipo_retiro' => 'paciente',
 
                 'retirante_nombre' => $nombrePaciente,
@@ -368,15 +356,10 @@ class DispensacionController extends Controller
                 'retirante_parentesco' => null,
 
                 'autorizacion_verificada' => null,
-
             ];
         }
 
-        /*
-        |--------------------------------------------------------------------------
-        | Retiro por tercero autorizado
-        |--------------------------------------------------------------------------
-        */
+        // Retiro por tercero autorizado.
 
         $nombreTercero = trim(
             $datos['retirante_nombre']
@@ -387,7 +370,6 @@ class DispensacionController extends Controller
         );
 
         if ($nombreTercero === '') {
-
             throw ValidationException::withMessages([
                 'retirante_nombre' =>
                     'Debe ingresar el nombre del tercero.',
@@ -395,7 +377,6 @@ class DispensacionController extends Controller
         }
 
         if ($parentesco === '') {
-
             throw ValidationException::withMessages([
                 'retirante_parentesco' =>
                     'Debe indicar la relación con el paciente.',
@@ -406,11 +387,7 @@ class DispensacionController extends Controller
             $datos['retirante_rut']
         );
 
-        /*
-        |--------------------------------------------------------------------------
-        | Evitar registrar al paciente como tercero
-        |--------------------------------------------------------------------------
-        */
+        // Evitar registrar al paciente como tercero.
 
         if (!empty($paciente->rut)) {
 
@@ -434,7 +411,6 @@ class DispensacionController extends Controller
                 ltrim($rutPacienteLimpio, '0') ===
                 ltrim($rutTerceroLimpio, '0')
             ) {
-
                 throw ValidationException::withMessages([
                     'retirante_rut' =>
                         'El RUT del tercero debe ser diferente al del paciente.',
@@ -443,7 +419,6 @@ class DispensacionController extends Controller
         }
 
         return [
-
             'tipo_retiro' => 'tercero_autorizado',
 
             'retirante_nombre' => $nombreTercero,
@@ -453,7 +428,6 @@ class DispensacionController extends Controller
             'retirante_parentesco' => $parentesco,
 
             'autorizacion_verificada' => true,
-
         ];
     }
 
@@ -470,33 +444,21 @@ class DispensacionController extends Controller
     ): array {
 
         $informacion = [
-
             'programa_id' => null,
-
             'programa_nombre' => null,
-
             'programa_tipo' => null,
-
             'cobertura' => null,
-
             'cuota_maxima' => null,
-
             'periodo_dias' => null,
-
         ];
 
         // Permitir dispensaciones asistenciales generales.
 
         if (empty($datos['programa_id'])) {
-
             return $informacion;
         }
 
-        /*
-        |--------------------------------------------------------------------------
-        | Validar programa activo
-        |--------------------------------------------------------------------------
-        */
+        // Validar programa activo.
 
         $programa = ProgramaSalud::whereKey(
             $datos['programa_id']
@@ -505,18 +467,13 @@ class DispensacionController extends Controller
             ->first();
 
         if (!$programa || !$programa->activo) {
-
             throw ValidationException::withMessages([
                 'programa_id' =>
                     'El programa seleccionado no está disponible.',
             ]);
         }
 
-        /*
-        |--------------------------------------------------------------------------
-        | Validar beneficiario activo
-        |--------------------------------------------------------------------------
-        */
+        // Validar beneficiario activo.
 
         $beneficiario = DB::table('paciente_programa')
             ->where('paciente_id', $paciente->id)
@@ -531,18 +488,13 @@ class DispensacionController extends Controller
                 ->startOfDay()
                 ->gt(Carbon::today())
         ) {
-
             throw ValidationException::withMessages([
                 'programa_id' =>
                     'El paciente no es beneficiario activo de este programa.',
             ]);
         }
 
-        /*
-        |--------------------------------------------------------------------------
-        | Validar medicamento incluido en la canasta
-        |--------------------------------------------------------------------------
-        */
+        // Validar medicamento incluido en la canasta.
 
         $canasta = DB::table('programa_medicamento')
             ->where('programa_id', $programa->id)
@@ -551,7 +503,6 @@ class DispensacionController extends Controller
             ->first();
 
         if (!$canasta || !$canasta->activo) {
-
             throw ValidationException::withMessages([
                 'medicamento_id' =>
                     'El medicamento no pertenece a la canasta activa del programa.',
@@ -564,14 +515,9 @@ class DispensacionController extends Controller
 
         $cobertura = (float) $canasta->cobertura;
 
-        /*
-        |--------------------------------------------------------------------------
-        | Validar configuración de la canasta
-        |--------------------------------------------------------------------------
-        */
+        // Validar configuración de la canasta.
 
         if ($cuotaMaxima < 1 || $periodoDias < 1) {
-
             throw ValidationException::withMessages([
                 'programa_id' =>
                     'La cuota o el período del programa no están configurados correctamente.',
@@ -579,18 +525,13 @@ class DispensacionController extends Controller
         }
 
         if ($cobertura <= 0 || $cobertura > 100) {
-
             throw ValidationException::withMessages([
                 'programa_id' =>
                     'El medicamento no dispone de una cobertura válida.',
             ]);
         }
 
-        /*
-        |--------------------------------------------------------------------------
-        | Calcular período móvil de entrega
-        |--------------------------------------------------------------------------
-        */
+        // Calcular período móvil de entrega.
 
         $inicioPeriodo = Carbon::today()
             ->subDays($periodoDias - 1);
@@ -598,11 +539,7 @@ class DispensacionController extends Controller
         $finPeriodo = Carbon::today()
             ->endOfDay();
 
-        /*
-        |--------------------------------------------------------------------------
-        | Consultar entregas anteriores del programa
-        |--------------------------------------------------------------------------
-        */
+        // Consultar entregas anteriores del programa.
 
         $cantidadEntregada = DB::table(
             'detalle_dispensaciones as detalle'
@@ -640,7 +577,6 @@ class DispensacionController extends Controller
         );
 
         if ($datos['cantidad'] > $cantidadDisponible) {
-
             throw ValidationException::withMessages([
                 'cantidad' =>
                     'La cantidad solicitada supera la cuota disponible del programa. '
@@ -654,14 +590,9 @@ class DispensacionController extends Controller
             ]);
         }
 
-        /*
-        |--------------------------------------------------------------------------
-        | Conservar información histórica del programa
-        |--------------------------------------------------------------------------
-        */
+        // Conservar información histórica del programa.
 
         return [
-
             'programa_id' => $programa->id,
 
             'programa_nombre' => $programa->nombre,
@@ -673,8 +604,167 @@ class DispensacionController extends Controller
             'cuota_maxima' => $cuotaMaxima,
 
             'periodo_dias' => $periodoDias,
-
         ];
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Validar condición de prescripción y control farmacéutico
+    |--------------------------------------------------------------------------
+    */
+
+    private function validarControlFarmaceutico(
+        Request $request,
+        Receta $receta,
+        Medicamento $medicamento
+    ): void {
+
+        $nombreRol = $request->user()->rol?->nombre;
+
+        $esQuimicoFarmaceutico =
+            $nombreRol === 'Quimico Farmaceutico';
+
+        // Validar medicamentos sujetos a prescripción.
+
+        if (
+            $medicamento->es_controlado
+            || $medicamento->requiere_receta
+        ) {
+
+            if (
+                !$medicamento->tipo_receta
+                || $receta->tipo_receta !==
+                    $medicamento->tipo_receta
+            ) {
+                throw ValidationException::withMessages([
+                    'receta_id' =>
+                        'La receta no es compatible con la condición de prescripción del medicamento.',
+                ]);
+            }
+        }
+
+        // Validar medicamentos controlados.
+
+        if ($medicamento->es_controlado) {
+
+            if (
+                !$medicamento->requiere_receta
+                || !in_array(
+                    $medicamento->tipo_control,
+                    [
+                        'estupefaciente',
+                        'psicotropico',
+                    ],
+                    true
+                )
+                || !in_array(
+                    $receta->tipo_receta,
+                    [
+                        'retenida',
+                        'cheque',
+                    ],
+                    true
+                )
+            ) {
+                throw ValidationException::withMessages([
+                    'medicamento_id' =>
+                        'La clasificación del medicamento controlado no es válida.',
+                ]);
+            }
+
+            if (!$esQuimicoFarmaceutico) {
+                throw ValidationException::withMessages([
+                    'medicamento_id' =>
+                        'Esta dispensación debe ser realizada por un químico farmacéutico.',
+                ]);
+            }
+        }
+
+        // Validar recetas sujetas a retención.
+
+        if (
+            in_array(
+                $receta->tipo_receta,
+                [
+                    'retenida',
+                    'cheque',
+                ],
+                true
+            )
+        ) {
+
+            if (
+                !$receta->rut_prescriptor
+                || !in_array(
+                    $receta->formato_receta,
+                    [
+                        'fisica',
+                        'digital',
+                    ],
+                    true
+                )
+            ) {
+                throw ValidationException::withMessages([
+                    'receta_id' =>
+                        'La receta no contiene los antecedentes necesarios para su retención.',
+                ]);
+            }
+
+            if (!$esQuimicoFarmaceutico) {
+                throw ValidationException::withMessages([
+                    'receta_id' =>
+                        'La receta debe ser validada por un químico farmacéutico.',
+                ]);
+            }
+
+            // Verificar consistencia del registro de retención.
+
+            if (
+                ($receta->fecha_retencion && !$receta->retenida_por)
+                || (!$receta->fecha_retencion && $receta->retenida_por)
+            ) {
+                throw ValidationException::withMessages([
+                    'receta_id' =>
+                        'El registro de retención de la receta está incompleto y debe ser revisado.',
+                ]);
+            }
+        }
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Registrar retención académica de receta
+    |--------------------------------------------------------------------------
+    */
+
+    private function registrarRetencion(
+        Request $request,
+        Receta $receta
+    ): void {
+
+        if (
+            !in_array(
+                $receta->tipo_receta,
+                [
+                    'retenida',
+                    'cheque',
+                ],
+                true
+            )
+        ) {
+            return;
+        }
+
+        // Conservar la fecha y responsable de la primera retención.
+
+        if (!$receta->fecha_retencion) {
+
+            $receta->fecha_retencion = now();
+
+            $receta->retenida_por = $request->user()->id;
+
+            $receta->save();
+        }
     }
 
     /*
@@ -734,11 +824,7 @@ class DispensacionController extends Controller
                 'accepted',
             ],
 
-            /*
-            |--------------------------------------------------------------------------
-            | Validaciones del retirante
-            |--------------------------------------------------------------------------
-            */
+            // Validaciones del retirante.
 
             'tipo_retiro' => [
                 'required',
@@ -824,11 +910,23 @@ class DispensacionController extends Controller
 
         /*
         |--------------------------------------------------------------------------
+        | Servicio compartido de saldo
+        |--------------------------------------------------------------------------
+        */
+
+        $servicioSaldo = app(SaldoRecetaService::class);
+
+        /*
+        |--------------------------------------------------------------------------
         | Transacción de base de datos
         |--------------------------------------------------------------------------
         */
 
-        DB::transaction(function () use ($datos, $request) {
+        DB::transaction(function () use (
+            $datos,
+            $request,
+            $servicioSaldo
+        ) {
 
             $hoy = Carbon::today()->toDateString();
 
@@ -845,7 +943,6 @@ class DispensacionController extends Controller
                 ->firstOrFail();
 
             if (!$paciente->activo) {
-
                 throw ValidationException::withMessages([
                     'paciente_id' =>
                         'El paciente seleccionado está inactivo.',
@@ -868,7 +965,6 @@ class DispensacionController extends Controller
                 (int) $receta->paciente_id !==
                 (int) $paciente->id
             ) {
-
                 throw ValidationException::withMessages([
                     'receta_id' =>
                         'La receta seleccionada no pertenece al paciente.',
@@ -876,7 +972,6 @@ class DispensacionController extends Controller
             }
 
             if ($receta->estado !== 'vigente') {
-
                 throw ValidationException::withMessages([
                     'receta_id' =>
                         'La receta seleccionada no se encuentra vigente.',
@@ -893,7 +988,6 @@ class DispensacionController extends Controller
                     ->startOfDay()
                     ->lt(Carbon::today())
             ) {
-
                 throw ValidationException::withMessages([
                     'receta_id' =>
                         'La receta se encuentra fuera de su período de vigencia.',
@@ -937,7 +1031,6 @@ class DispensacionController extends Controller
                 ->firstOrFail();
 
             if (!$medicamento->activo) {
-
                 throw ValidationException::withMessages([
                     'medicamento_id' =>
                         'El medicamento seleccionado está inactivo.',
@@ -958,12 +1051,23 @@ class DispensacionController extends Controller
                 ->get();
 
             if ($detallesReceta->isEmpty()) {
-
                 throw ValidationException::withMessages([
                     'medicamento_id' =>
                         'Este medicamento no está incluido en la receta.',
                 ]);
             }
+
+            /*
+            |--------------------------------------------------------------------------
+            | Validar condición de prescripción y autorización farmacéutica
+            |--------------------------------------------------------------------------
+            */
+
+            $this->validarControlFarmaceutico(
+                $request,
+                $receta,
+                $medicamento
+            );
 
             /*
             |--------------------------------------------------------------------------
@@ -979,44 +1083,37 @@ class DispensacionController extends Controller
 
             /*
             |--------------------------------------------------------------------------
-            | Validar cantidad pendiente de la receta
+            | Validar saldo compartido de la receta
             |--------------------------------------------------------------------------
+            |
+            | Considera las cantidades utilizadas en Farmacia Privada
+            | y Farmacia Asistencial.
+            |
             */
 
-            $cantidadPrescrita = $detallesReceta->sum(
-                'cantidad_prescrita'
+            $saldoReceta = $servicioSaldo->obtener(
+                $receta,
+                (int) $medicamento->id
             );
 
-            $cantidadEntregada = DetalleDispensacion::query()
-                ->where(
-                    'medicamento_id',
-                    $medicamento->id
-                )
-                ->whereHas(
-                    'dispensacion',
-                    function ($consulta) use ($receta) {
-
-                        $consulta->where(
-                            'receta_id',
-                            $receta->id
-                        );
-                    }
-                )
-                ->sum('cantidad');
-
             $cantidadPendienteReceta =
-                $cantidadPrescrita - $cantidadEntregada;
+                $saldoReceta['disponible'];
 
             if (
                 $cantidadPendienteReceta <= 0
                 || $datos['cantidad'] > $cantidadPendienteReceta
             ) {
-
                 throw ValidationException::withMessages([
                     'cantidad' =>
                         'La cantidad solicitada supera lo pendiente en la receta. '
-                        . 'Pendiente: '
-                        . max(0, $cantidadPendienteReceta)
+                        . 'Cantidad prescrita: '
+                        . $saldoReceta['prescrita']
+                        . '. Vendidas: '
+                        . $saldoReceta['vendida']
+                        . '. Dispensadas: '
+                        . $saldoReceta['dispensada']
+                        . '. Disponibles: '
+                        . $cantidadPendienteReceta
                         . ' unidades.',
                 ]);
             }
@@ -1051,7 +1148,6 @@ class DispensacionController extends Controller
             );
 
             if ($stockDisponible < $datos['cantidad']) {
-
                 throw ValidationException::withMessages([
                     'cantidad' =>
                         'Stock insuficiente. Disponible: '
@@ -1119,7 +1215,6 @@ class DispensacionController extends Controller
             foreach ($lotes as $lote) {
 
                 if ($cantidadPendiente <= 0) {
-
                     break;
                 }
 
@@ -1150,7 +1245,6 @@ class DispensacionController extends Controller
                     . $dispensacion->id;
 
                 if ($dispensacion->programa_id) {
-
                     $motivo .= ' - Programa '
                         . $dispensacion->programa_tipo;
                 }
@@ -1159,11 +1253,8 @@ class DispensacionController extends Controller
                     $dispensacion->tipo_retiro ===
                     'tercero_autorizado'
                 ) {
-
                     $motivo .= ' - Retiro por tercero autorizado';
-
                 } else {
-
                     $motivo .= ' - Retiro por paciente';
                 }
 
@@ -1195,7 +1286,6 @@ class DispensacionController extends Controller
             */
 
             if ($cantidadPendiente > 0) {
-
                 throw ValidationException::withMessages([
                     'cantidad' =>
                         'No fue posible completar el descuento de inventario.',
@@ -1204,50 +1294,26 @@ class DispensacionController extends Controller
 
             /*
             |--------------------------------------------------------------------------
-            | Verificar si la receta fue utilizada completamente
+            | Registrar retención de receta
             |--------------------------------------------------------------------------
             */
 
-            $recetaCompleta = true;
+            $this->registrarRetencion(
+                $request,
+                $receta
+            );
 
-            $medicamentosPrescritos = $receta->detalles
-                ->groupBy('medicamento_id');
+            /*
+            |--------------------------------------------------------------------------
+            | Verificar si la receta fue utilizada completamente
+            |--------------------------------------------------------------------------
+            |
+            | El saldo considera las ventas y dispensaciones asociadas
+            | a la misma receta.
+            |
+            */
 
-            foreach (
-                $medicamentosPrescritos
-                as $medicamentoId => $detalles
-            ) {
-
-                $totalPrescrito = $detalles->sum(
-                    'cantidad_prescrita'
-                );
-
-                $totalEntregado = DetalleDispensacion::query()
-                    ->where(
-                        'medicamento_id',
-                        $medicamentoId
-                    )
-                    ->whereHas(
-                        'dispensacion',
-                        function ($consulta) use ($receta) {
-
-                            $consulta->where(
-                                'receta_id',
-                                $receta->id
-                            );
-                        }
-                    )
-                    ->sum('cantidad');
-
-                if ($totalEntregado < $totalPrescrito) {
-
-                    $recetaCompleta = false;
-
-                    break;
-                }
-            }
-
-            if ($recetaCompleta) {
+            if ($servicioSaldo->estaAgotada($receta)) {
 
                 $receta->estado = 'utilizada';
 
@@ -1272,11 +1338,8 @@ class DispensacionController extends Controller
             $datos['tipo_retiro'] ===
             'tercero_autorizado'
         ) {
-
             $mensaje .= ' Retiro por tercero autorizado registrado.';
-
         } else {
-
             $mensaje .= ' Retiro por paciente registrado.';
         }
 

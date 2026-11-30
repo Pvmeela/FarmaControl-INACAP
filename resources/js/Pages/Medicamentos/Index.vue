@@ -2187,4 +2187,260 @@ button:disabled {
         animation: none !important;
     }
 }
+/* CLASIFICACIÓN FARMACOLÓGICA */
+
+.panel-clasificacion {
+    padding: 24px;
+    border: 1px solid var(--fc-border);
+    border-radius: 12px;
+    background: var(--fc-background);
+}
+
+.clasificacion-encabezado {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 24px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--fc-border);
+}
+
+.clasificacion-encabezado .icono-seccion {
+    width: 44px;
+    height: 44px;
+    background: var(--fc-light);
+    color: var(--fc-accent);
+    border: 1px solid var(--fc-border);
+}
+
+.clasificacion-encabezado h3 {
+    margin: 0;
+    color: var(--fc-primary);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.clasificacion-encabezado p {
+    margin-top: 5px;
+    color: #64748b;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+/* SELECTORES DEL FORMULARIO */
+
+.campo select {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 43px;
+    padding: 11px 36px 11px 13px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    background-color: #ffffff;
+    color: #334155;
+    font-family: inherit;
+    font-size: 13px;
+    outline: none;
+    cursor: pointer;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.campo select:hover:not(:disabled) {
+    border-color: var(--fc-accent);
+}
+
+.campo select:focus {
+    border-color: var(--fc-accent);
+    box-shadow: 0 0 0 3px var(--fc-light);
+}
+
+.campo select:disabled {
+    background-color: #f1f5f9;
+    color: #64748b;
+    cursor: not-allowed;
+    opacity: 1;
+}
+
+.campo select:required:invalid {
+    color: #94a3b8;
+}
+
+.campo select option {
+    color: #334155;
+    background: white;
+}
+
+.panel-clasificacion .campos-grid {
+    align-items: start;
+    gap: 22px;
+}
+
+/* AVISO DE MEDICAMENTO CONTROLADO */
+
+.aviso-controlado {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-top: 24px;
+    padding: 16px;
+    border: 1px solid #fed7aa;
+    border-radius: 10px;
+    background: #fff7ed;
+    color: #9a3412;
+}
+
+.aviso-controlado > svg {
+    width: 21px;
+    height: 21px;
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.aviso-controlado strong {
+    display: block;
+    margin-bottom: 5px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.aviso-controlado p {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+/* NOTA ACADÉMICA */
+
+.nota-clasificacion {
+    margin-top: 22px;
+    padding: 13px 15px;
+    border: 1px solid var(--fc-border);
+    border-left: 3px solid var(--fc-accent);
+    border-radius: 7px;
+    background: white;
+    color: #64748b;
+    font-size: 11px;
+    line-height: 1.7;
+}
+
+/* ETIQUETA DE RECETA */
+
+.estado-receta {
+    background: var(--fc-light);
+    color: var(--fc-primary);
+    border: 1px solid var(--fc-border);
+}
+
+/* DISTRIBUCIÓN DE FILTROS */
+
+.filtros {
+    display: grid;
+    grid-template-columns:
+        minmax(220px, 1.5fr)
+        repeat(3, minmax(140px, 1fr))
+        auto;
+    align-items: center;
+    gap: 12px;
+}
+
+.filtros .buscador {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.filtros select {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    cursor: pointer;
+}
+
+.boton-limpiar {
+    white-space: nowrap;
+}
+
+/* CATÁLOGO DE MEDICAMENTOS */
+
+.tabla {
+    min-width: 1550px;
+}
+
+.tabla th,
+.tabla td {
+    padding: 14px;
+}
+
+.tabla-contenedor {
+    scrollbar-width: thin;
+    scrollbar-color: var(--fc-accent) var(--fc-light);
+}
+
+.tabla-contenedor::-webkit-scrollbar {
+    height: 8px;
+}
+
+.tabla-contenedor::-webkit-scrollbar-track {
+    background: var(--fc-light);
+}
+
+.tabla-contenedor::-webkit-scrollbar-thumb {
+    background: var(--fc-accent);
+    border-radius: 10px;
+}
+
+/* DISEÑO RESPONSIVO */
+
+@media (max-width: 1400px) {
+    .filtros {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .filtros .buscador {
+        grid-column: 1 / -1;
+    }
+
+    .boton-limpiar {
+        justify-self: start;
+    }
+}
+
+@media (max-width: 900px) {
+    .filtros {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    .panel-clasificacion {
+        padding: 16px;
+    }
+
+    .clasificacion-encabezado {
+        align-items: flex-start;
+        gap: 10px;
+    }
+
+    .panel-clasificacion .campos-grid {
+        grid-template-columns: 1fr;
+        gap: 18px;
+    }
+
+    .filtros {
+        grid-template-columns: 1fr;
+    }
+
+    .aviso-controlado {
+        padding: 13px;
+    }
+
+    .nota-clasificacion {
+        font-size: 11px;
+    }
+}
 </style>

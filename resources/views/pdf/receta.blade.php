@@ -17,11 +17,13 @@
             line-height: 1.5;
         }
 
+        /* ENCABEZADO */
+
         .encabezado {
             width: 100%;
             border-bottom: 3px solid #1e40af;
             padding-bottom: 15px;
-            margin-bottom: 20px;
+            margin-bottom: 18px;
         }
 
         .marca {
@@ -45,7 +47,7 @@
             font-size: 19px;
             font-weight: bold;
             color: #1e293b;
-            margin-top: 20px;
+            margin-top: 18px;
             margin-bottom: 5px;
         }
 
@@ -53,11 +55,18 @@
             text-align: center;
             color: #64748b;
             font-size: 12px;
+            margin-bottom: 12px;
+        }
+
+        .clasificacion-documento {
+            text-align: center;
             margin-bottom: 20px;
         }
 
+        /* SECCIONES */
+
         .seccion {
-            margin-top: 20px;
+            margin-top: 17px;
             margin-bottom: 12px;
         }
 
@@ -69,6 +78,7 @@
             padding: 9px 12px;
             border-left: 4px solid #1e40af;
             margin-bottom: 10px;
+            page-break-after: avoid;
         }
 
         .datos {
@@ -83,10 +93,15 @@
             overflow-wrap: break-word;
         }
 
+        .datos tr {
+            page-break-inside: avoid;
+        }
+
         .etiqueta {
             font-size: 9px;
             color: #64748b;
             text-transform: uppercase;
+            margin-bottom: 3px;
         }
 
         .valor {
@@ -95,10 +110,12 @@
             color: #1e293b;
         }
 
+        /* ALERTAS */
+
         .alerta {
             padding: 12px;
-            margin-top: 15px;
-            margin-bottom: 15px;
+            margin-top: 10px;
+            margin-bottom: 12px;
             border-radius: 5px;
             page-break-inside: avoid;
         }
@@ -127,6 +144,57 @@
             margin-bottom: 5px;
         }
 
+        .alerta p {
+            margin: 5px 0;
+        }
+
+        .nota-informativa {
+            font-size: 9px;
+            color: #64748b;
+            line-height: 1.6;
+            margin-top: 8px;
+        }
+
+        /* CONTROL DE RECETAS */
+
+        .panel-control {
+            background-color: #f8fafc;
+            border: 1px solid #dbeafe;
+            border-radius: 5px;
+            padding: 10px;
+        }
+
+        .panel-control .datos td {
+            padding: 9px 10px;
+        }
+
+        .aviso-control {
+            margin-top: 12px;
+            padding: 11px;
+            background-color: #fff7ed;
+            border: 1px solid #fed7aa;
+            color: #9a3412;
+            border-radius: 5px;
+            font-size: 10px;
+            page-break-inside: avoid;
+        }
+
+        .aviso-control strong {
+            font-size: 11px;
+        }
+
+        .aviso-historico {
+            margin-top: 10px;
+            padding: 10px;
+            background-color: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            color: #475569;
+            font-size: 10px;
+            border-radius: 5px;
+        }
+
+        /* TABLA DE MEDICAMENTOS */
+
         .tabla-medicamentos {
             width: 100%;
             border-collapse: collapse;
@@ -151,6 +219,7 @@
             border-bottom: 1px solid #e2e8f0;
             vertical-align: top;
             overflow-wrap: break-word;
+            font-size: 10px;
         }
 
         .tabla-medicamentos tr {
@@ -161,6 +230,37 @@
             background-color: #f8fafc;
         }
 
+        .detalle-medicamento {
+            font-size: 9px;
+            color: #64748b;
+            margin-top: 4px;
+        }
+
+        .medicamento-controlado {
+            display: inline-block;
+            margin-top: 5px;
+            padding: 3px 6px;
+            background-color: #fff7ed;
+            color: #9a3412;
+            font-size: 8px;
+            font-weight: bold;
+            border-radius: 3px;
+        }
+
+        .tipo-control {
+            color: #9a3412;
+            font-size: 9px;
+            margin-top: 4px;
+        }
+
+        .condicion-receta {
+            color: #1e40af;
+            font-size: 9px;
+            margin-top: 4px;
+        }
+
+        /* OBSERVACIONES */
+
         .observaciones {
             background-color: #f8fafc;
             border: 1px solid #e2e8f0;
@@ -168,6 +268,8 @@
             min-height: 30px;
             overflow-wrap: break-word;
         }
+
+        /* ESTADOS */
 
         .estado {
             display: inline-block;
@@ -202,19 +304,48 @@
             color: #92400e;
         }
 
+        .estado-simple {
+            background-color: #dbeafe;
+            color: #1e40af;
+        }
+
+        .estado-controlado {
+            background-color: #ffedd5;
+            color: #9a3412;
+        }
+
+        .estado-retenida {
+            background-color: #dcfce7;
+            color: #166534;
+        }
+
+        .estado-pendiente {
+            background-color: #fef3c7;
+            color: #92400e;
+        }
+
+        .estado-historico {
+            background-color: #e2e8f0;
+            color: #475569;
+        }
+
+        /* MARCA DE AGUA */
+
         .marca-agua {
             position: fixed;
             top: 43%;
             left: 0;
             width: 100%;
             text-align: center;
-            font-size: 40px;
+            font-size: 38px;
             font-weight: bold;
             color: #cbd5e1;
             opacity: 0.22;
             transform: rotate(-35deg);
             z-index: -1000;
         }
+
+        /* AVISO ACADÉMICO */
 
         .aviso-academico {
             margin-top: 25px;
@@ -226,6 +357,8 @@
             color: #475569;
             page-break-inside: avoid;
         }
+
+        /* PIE DE PÁGINA */
 
         .pie-pagina {
             position: fixed;
@@ -247,26 +380,86 @@
 
 <body>
 
-    {{-- Marca de agua académica --}}
+    @php
+
+        $tipoRecetaDocumento = match ($receta->tipo_receta) {
+            'simple' => 'Receta simple',
+            'retenida' => 'Receta retenida',
+            'cheque' => 'Receta cheque',
+            default => 'Sin clasificación registrada',
+        };
+
+        $formatoRecetaDocumento = match ($receta->formato_receta) {
+            'fisica' => 'Receta física',
+            'digital' => 'Receta digital',
+            default => 'Sin formato registrado',
+        };
+
+        $requiereRetencion = in_array(
+            $receta->tipo_receta,
+            ['retenida', 'cheque'],
+            true
+        );
+
+        $esHistorica = empty($receta->tipo_receta);
+
+        $estaRetenida = !empty($receta->fecha_retencion);
+
+        $estadoRetencionDocumento = match (true) {
+            $estaRetenida => 'Retenida',
+            $requiereRetencion => 'Pendiente de retención',
+            $esHistorica => 'Sin registro histórico',
+            default => 'No requiere retención',
+        };
+
+        $claseRetencion = match (true) {
+            $estaRetenida => 'estado-retenida',
+            $requiereRetencion => 'estado-pendiente',
+            default => 'estado-historico',
+        };
+
+        $contieneControlados = $receta->detalles->contains(
+            fn ($detalle) => (bool) $detalle->medicamento?->es_controlado
+        );
+
+    @endphp
+
+    {{-- MARCA DE AGUA --}}
+
     <div class="marca-agua">
         SIMULACIÓN ACADÉMICA
+        <br>
+        INACAP
     </div>
 
-    {{-- Pie de página --}}
+    {{-- PIE DE PÁGINA --}}
+
     <div class="pie-pagina">
-        <strong>FarmaControl | Uso académico INACAP</strong>
+
+        <strong>
+            FarmaControl | Uso académico INACAP
+        </strong>
+
         <br>
+
         Sistema de simulación · Sin validez legal ni clínica
+
         <br>
+
         Documento generado:
         {{ $fechaGeneracion->format('d/m/Y H:i') }}
+
     </div>
 
-    {{-- Encabezado institucional --}}
+    {{-- ENCABEZADO INSTITUCIONAL --}}
+
     <table class="encabezado">
         <tr>
             <td style="width: 75%;">
-                <div class="marca">FarmaControl</div>
+
+                <div class="marca">
+                    FarmaControl
+                </div>
 
                 <div class="subtitulo">
                     Sistema Web Integrado de Gestión Farmacéutica
@@ -275,23 +468,31 @@
                 <div class="subtitulo">
                     Proyecto Integrado · INACAP
                 </div>
+
             </td>
 
             <td style="width: 25%; text-align: right;">
+
                 @if ($logoInacap)
+
                     <img
                         src="{{ $logoInacap }}"
                         class="logo"
                         alt="Logo INACAP"
                     >
+
                 @else
+
                     <strong>INACAP</strong>
+
                 @endif
+
             </td>
         </tr>
     </table>
 
-    {{-- Título del documento --}}
+    {{-- TÍTULO --}}
+
     <div class="titulo-documento">
         RECETA MÉDICA SIMULADA
     </div>
@@ -300,7 +501,24 @@
         Código: {{ $receta->codigo_receta }}
     </div>
 
-    {{-- Datos del paciente --}}
+    <div class="clasificacion-documento">
+
+        <span class="estado {{
+            $requiereRetencion
+                ? 'estado-controlado'
+                : ($esHistorica
+                    ? 'estado-historico'
+                    : 'estado-simple')
+        }}">
+
+            {{ mb_strtoupper($tipoRecetaDocumento) }}
+
+        </span>
+
+    </div>
+
+    {{-- 01. DATOS DEL PACIENTE --}}
+
     <div class="seccion">
 
         <div class="titulo-seccion">
@@ -308,8 +526,10 @@
         </div>
 
         <table class="datos">
+
             <tr>
                 <td>
+
                     <div class="etiqueta">
                         Nombre completo
                     </div>
@@ -318,48 +538,65 @@
                         {{ $paciente?->nombres ?? '' }}
                         {{ $paciente?->apellidos ?? '' }}
                     </div>
+
                 </td>
 
                 <td>
+
                     <div class="etiqueta">RUT</div>
 
                     <div class="valor">
                         {{ $paciente?->rut ?? 'No registrado' }}
                     </div>
+
                 </td>
             </tr>
 
             <tr>
                 <td>
+
                     <div class="etiqueta">
                         Código del paciente
                     </div>
 
                     <div class="valor">
-                        {{ $paciente?->codigo_paciente ?? 'No registrado' }}
+                        {{ $paciente?->codigo_paciente
+                            ?? 'No registrado' }}
                     </div>
+
                 </td>
 
                 <td>
+
                     <div class="etiqueta">
                         Fecha de nacimiento
                     </div>
 
                     <div class="valor">
+
                         @if ($paciente?->fecha_nacimiento)
+
                             {{ \Carbon\Carbon::parse(
                                 $paciente->fecha_nacimiento
                             )->format('d/m/Y') }}
+
                         @else
+
                             No registrada
+
                         @endif
+
                     </div>
+
                 </td>
             </tr>
+
         </table>
+
     </div>
 
-    {{-- Alertas de alergias --}}
+    {{-- 02. ANTECEDENTES DE ALERGIAS --}}
+
     <div class="seccion">
 
         <div class="titulo-seccion">
@@ -374,7 +611,9 @@
                     ALERTA: PACIENTE CON ALERGIAS CONOCIDAS
                 </div>
 
-                <strong>Antecedentes registrados:</strong>
+                <strong>
+                    Antecedentes registrados:
+                </strong>
 
                 <p>
                     {{ $alergias ?? 'Descripción no registrada.' }}
@@ -416,15 +655,18 @@
 
         @endif
 
-        <div style="font-size: 9px; color: #64748b;">
+        <div class="nota-informativa">
+
             Información consultada al generar este documento.
             El sistema no realiza una evaluación automática
             de compatibilidad clínica.
+
         </div>
 
     </div>
 
-    {{-- Información de la receta --}}
+    {{-- 03. INFORMACIÓN DE LA RECETA --}}
+
     <div class="seccion">
 
         <div class="titulo-seccion">
@@ -432,8 +674,10 @@
         </div>
 
         <table class="datos">
+
             <tr>
                 <td>
+
                     <div class="etiqueta">
                         Profesional prescriptor simulado
                     </div>
@@ -441,11 +685,62 @@
                     <div class="valor">
                         {{ $receta->profesional_prescriptor }}
                     </div>
+
                 </td>
 
                 <td>
+
                     <div class="etiqueta">
-                        Estado actual
+                        RUT del profesional prescriptor
+                    </div>
+
+                    <div class="valor">
+                        {{ $receta->rut_prescriptor
+                            ?? 'No registrado' }}
+                    </div>
+
+                </td>
+            </tr>
+
+            <tr>
+                <td>
+
+                    <div class="etiqueta">
+                        Fecha de emisión
+                    </div>
+
+                    <div class="valor">
+
+                        {{ \Carbon\Carbon::parse(
+                            $receta->fecha_emision
+                        )->format('d/m/Y') }}
+
+                    </div>
+
+                </td>
+
+                <td>
+
+                    <div class="etiqueta">
+                        Fecha de vencimiento
+                    </div>
+
+                    <div class="valor">
+
+                        {{ \Carbon\Carbon::parse(
+                            $receta->fecha_vencimiento
+                        )->format('d/m/Y') }}
+
+                    </div>
+
+                </td>
+            </tr>
+
+            <tr>
+                <td>
+
+                    <div class="etiqueta">
+                        Estado actual de vigencia
                     </div>
 
                     @if ($vigencia === 'vigente')
@@ -479,56 +774,262 @@
                         </span>
 
                     @endif
-                </td>
-            </tr>
 
-            <tr>
-                <td>
-                    <div class="etiqueta">
-                        Fecha de emisión
-                    </div>
-
-                    <div class="valor">
-                        {{ \Carbon\Carbon::parse(
-                            $receta->fecha_emision
-                        )->format('d/m/Y') }}
-                    </div>
                 </td>
 
                 <td>
+
                     <div class="etiqueta">
-                        Fecha de vencimiento
+                        Formato de la receta
                     </div>
 
                     <div class="valor">
-                        {{ \Carbon\Carbon::parse(
-                            $receta->fecha_vencimiento
-                        )->format('d/m/Y') }}
+                        {{ $formatoRecetaDocumento }}
                     </div>
+
                 </td>
             </tr>
+
         </table>
 
     </div>
 
-    {{-- Medicamentos prescritos --}}
+    {{-- 04. CONTROL Y RETENCIÓN --}}
+
     <div class="seccion">
 
         <div class="titulo-seccion">
-            04. Medicamentos prescritos
+            04. Clasificación y control de la receta
+        </div>
+
+        <div class="panel-control">
+
+            <table class="datos">
+
+                <tr>
+                    <td>
+
+                        <div class="etiqueta">
+                            Tipo de receta
+                        </div>
+
+                        <div class="valor">
+                            {{ $tipoRecetaDocumento }}
+                        </div>
+
+                    </td>
+
+                    <td>
+
+                        <div class="etiqueta">
+                            Estado de retención
+                        </div>
+
+                        <span class="estado {{ $claseRetencion }}">
+
+                            {{ $estadoRetencionDocumento }}
+
+                        </span>
+
+                    </td>
+                </tr>
+
+                <tr>
+                    <td>
+
+                        <div class="etiqueta">
+                            Fecha y hora de retención
+                        </div>
+
+                        <div class="valor">
+
+                            @if ($receta->fecha_retencion)
+
+                                {{ \Carbon\Carbon::parse(
+                                    $receta->fecha_retencion
+                                )->format('d/m/Y H:i') }}
+
+                            @elseif ($requiereRetencion)
+
+                                Pendiente
+
+                            @elseif ($esHistorica)
+
+                                Sin registro histórico
+
+                            @else
+
+                                No aplica
+
+                            @endif
+
+                        </div>
+
+                    </td>
+
+                    <td>
+
+                        <div class="etiqueta">
+                            Responsable de la retención
+                        </div>
+
+                        <div class="valor">
+
+                            @if ($estaRetenida)
+
+                                {{ $receta->responsableRetencion?->name
+                                    ?? 'No registrado' }}
+
+                            @elseif ($requiereRetencion)
+
+                                Pendiente de asignación
+
+                            @elseif ($esHistorica)
+
+                                Sin registro histórico
+
+                            @else
+
+                                No aplica
+
+                            @endif
+
+                        </div>
+
+                    </td>
+                </tr>
+
+                <tr>
+                    <td>
+
+                        <div class="etiqueta">
+                            Medicamentos controlados
+                        </div>
+
+                        @if ($contieneControlados)
+
+                            <span class="estado estado-controlado">
+                                CONTIENE CONTROLADOS
+                            </span>
+
+                        @else
+
+                            <span class="estado estado-historico">
+                                SIN CONTROLADOS IDENTIFICADOS
+                            </span>
+
+                        @endif
+
+                    </td>
+
+                    <td>
+
+                        <div class="etiqueta">
+                            Formato registrado
+                        </div>
+
+                        <div class="valor">
+                            {{ $formatoRecetaDocumento }}
+                        </div>
+
+                    </td>
+                </tr>
+
+            </table>
+
+        </div>
+
+        @if ($requiereRetencion && !$estaRetenida)
+
+            <div class="aviso-control">
+
+                <strong>
+                    PRESCRIPCIÓN PENDIENTE DE RETENCIÓN
+                </strong>
+
+                <br>
+
+                La receta se encuentra registrada en FarmaControl,
+                pero todavía no existe una retención efectiva
+                asociada a su entrega.
+
+                El registro de la prescripción no constituye
+                una autorización de dispensación.
+
+            </div>
+
+        @elseif ($estaRetenida)
+
+            <div class="alerta alerta-verde">
+
+                <strong>
+                    RETENCIÓN REGISTRADA
+                </strong>
+
+                <br>
+
+                El sistema contiene un registro de fecha y hora
+                de retención de esta receta simulada.
+
+            </div>
+
+        @elseif ($esHistorica)
+
+            <div class="aviso-historico">
+
+                Esta receta fue registrada sin información
+                de clasificación y retención.
+
+                Los datos históricos se conservan sin asignar
+                una clasificación que no haya sido registrada.
+
+            </div>
+
+        @endif
+
+        @if ($contieneControlados)
+
+            <div class="aviso-control">
+
+                <strong>
+                    MEDICAMENTOS SUJETOS A CONTROL ESPECIAL
+                </strong>
+
+                <br>
+
+                La entrega simulada deberá considerar la
+                compatibilidad de la receta, su vigencia,
+                la autorización correspondiente y el registro
+                de trazabilidad.
+
+            </div>
+
+        @endif
+
+    </div>
+
+    {{-- 05. MEDICAMENTOS PRESCRITOS --}}
+
+    <div class="seccion">
+
+        <div class="titulo-seccion">
+            05. Medicamentos prescritos
         </div>
 
         <table class="tabla-medicamentos">
 
             <thead>
                 <tr>
-                    <th style="width: 5%;">N.º</th>
 
-                    <th style="width: 28%;">
+                    <th style="width: 6%;">
+                        N.º
+                    </th>
+
+                    <th style="width: 32%;">
                         Medicamento
                     </th>
 
-                    <th style="width: 18%;">
+                    <th style="width: 17%;">
                         Concentración
                     </th>
 
@@ -536,15 +1037,39 @@
                         Cantidad
                     </th>
 
-                    <th style="width: 37%;">
+                    <th style="width: 33%;">
                         Indicaciones
                     </th>
+
                 </tr>
             </thead>
 
             <tbody>
 
                 @forelse ($receta->detalles as $detalle)
+
+                    @php
+
+                        $medicamento = $detalle->medicamento;
+
+                        $clasificacionMedicamento = match (
+                            $medicamento?->tipo_control
+                        ) {
+                            'estupefaciente' => 'Estupefaciente',
+                            'psicotropico' => 'Psicotrópico',
+                            default => 'Sin clasificación registrada',
+                        };
+
+                        $tipoRecetaMedicamento = match (
+                            $medicamento?->tipo_receta
+                        ) {
+                            'simple' => 'Receta simple',
+                            'retenida' => 'Receta retenida',
+                            'cheque' => 'Receta cheque',
+                            default => 'Sin tipo registrado',
+                        };
+
+                    @endphp
 
                     <tr class="{{ $loop->even
                         ? 'fila-alternativa'
@@ -555,31 +1080,64 @@
                         </td>
 
                         <td>
+
                             <strong>
-                                {{ $detalle->medicamento?->nombre
+                                {{ $medicamento?->nombre
                                     ?? 'No disponible' }}
                             </strong>
 
-                            <br>
+                            <div class="detalle-medicamento">
 
-                            <span style="font-size: 9px; color: #64748b;">
-                                {{ $detalle->medicamento?->forma_farmaceutica
+                                {{ $medicamento?->forma_farmaceutica
                                     ?? '' }}
-                            </span>
+
+                            </div>
+
+                            @if ($medicamento?->es_controlado)
+
+                                <span class="medicamento-controlado">
+                                    CONTROLADO
+                                </span>
+
+                                <div class="tipo-control">
+
+                                    {{ $clasificacionMedicamento }}
+
+                                </div>
+
+                            @endif
+
+                            @if ($medicamento?->requiere_receta)
+
+                                <div class="condicion-receta">
+
+                                    Requiere:
+                                    {{ $tipoRecetaMedicamento }}
+
+                                </div>
+
+                            @endif
+
                         </td>
 
                         <td>
-                            {{ $detalle->medicamento?->concentracion
+
+                            {{ $medicamento?->concentracion
                                 ?? 'No registrada' }}
+
                         </td>
 
                         <td class="centrado">
+
                             {{ $detalle->cantidad_prescrita }}
+
                         </td>
 
                         <td>
+
                             {{ $detalle->indicaciones
                                 ?? 'Sin indicaciones registradas' }}
+
                         </td>
 
                     </tr>
@@ -588,7 +1146,9 @@
 
                     <tr>
                         <td colspan="5" class="centrado">
+
                             No existen medicamentos registrados.
+
                         </td>
                     </tr>
 
@@ -598,23 +1158,35 @@
 
         </table>
 
+        <div class="nota-informativa">
+
+            La clasificación farmacológica mostrada corresponde
+            a la información actual del catálogo de medicamentos
+            al momento de generar este documento.
+
+        </div>
+
     </div>
 
-    {{-- Observaciones --}}
+    {{-- 06. OBSERVACIONES --}}
+
     <div class="seccion">
 
         <div class="titulo-seccion">
-            05. Observaciones
+            06. Observaciones
         </div>
 
         <div class="observaciones">
+
             {{ $receta->observaciones
                 ?? 'Sin observaciones adicionales.' }}
+
         </div>
 
     </div>
 
-    {{-- Aviso obligatorio de uso académico --}}
+    {{-- AVISO OBLIGATORIO DE USO ACADÉMICO --}}
+
     <div class="aviso-academico">
 
         <strong>
@@ -633,8 +1205,13 @@
 
         <br>
 
+        No autoriza la adquisición, venta, dispensación
+        ni administración real de medicamentos.
+
+        <br><br>
+
         <strong>
-            Sin validez legal, clínica ni comercial.
+            SIN VALIDEZ LEGAL, CLÍNICA NI COMERCIAL.
         </strong>
 
     </div>
