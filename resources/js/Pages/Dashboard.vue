@@ -102,6 +102,8 @@ const iconos = {
 
     movimientos: 'M3 7h17 M16 3l4 4-4 4 M21 17H4 M8 13l-4 4 4 4',
 
+    transferencias: 'M3 7h18 M17 3l4 4-4 4 M21 17H3 M7 13l-4 4 4 4',
+
     ventas: 'M2 3h3l3 13h11l3-9H6 M9 21h.01 M18 21h.01',
 
     pacientes: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M22 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75',
@@ -214,6 +216,13 @@ const modulos = [
         entornos: ['privada', 'cesfam'],
     },
     {
+        nombre: 'Transferencias',
+        descripcion: 'Redistribución de medicamentos entre ubicaciones internas.',
+        enlace: '/transferencias',
+        icono: 'transferencias',
+        entornos: ['privada', 'cesfam'],
+    },
+    {
         nombre: 'Ventas',
         descripcion: 'Ventas y comprobantes de compra simulados.',
         enlace: '/ventas',
@@ -266,7 +275,9 @@ const modulosVisibles = computed(() =>
             ].includes(rolUsuario.value)
         }
 
-        if (modulo.nombre === 'Dispensaciones') {
+        if (
+            ['Dispensaciones', 'Transferencias'].includes(modulo.nombre)
+        ) {
             return puedeConsultarDispensaciones.value
         }
 

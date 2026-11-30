@@ -11,6 +11,7 @@ class MovimientoInventario extends Model
 
     protected $fillable = [
         'lote_id',
+        'ubicacion_id',
         'user_id',
         'tipo',
         'cantidad',
@@ -33,5 +34,13 @@ class MovimientoInventario extends Model
     public function usuario(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function ubicacion(): BelongsTo
+    {
+        return $this->belongsTo(
+            Ubicacion::class,
+            'ubicacion_id'
+        );
     }
 }

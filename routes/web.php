@@ -9,6 +9,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\MedicamentoController;
 use App\Http\Controllers\LoteController;
 use App\Http\Controllers\MovimientoInventarioController;
+use App\Http\Controllers\TransferenciaInventarioController;
 use App\Http\Controllers\VentaController;
 use App\Http\Controllers\PacienteController;
 use App\Http\Controllers\RecetaController;
@@ -182,6 +183,32 @@ Route::middleware([
         MovimientoInventarioController::class,
         'store'
     ])->name('movimientos.store');
+
+    /*
+    |--------------------------------------------------------------------------
+    | Transferencias de inventario
+    |--------------------------------------------------------------------------
+    |
+    | Disponible en Farmacia Privada y CESFAM.
+    |
+    */
+
+    Route::middleware(
+        'rol:Administrador,Quimico Farmaceutico,Tecnico en Farmacia'
+    )->group(function () {
+
+        Route::get('/transferencias', [
+            TransferenciaInventarioController::class,
+            'index'
+        ])->name('transferencias.index');
+
+        Route::post('/transferencias', [
+            TransferenciaInventarioController::class,
+            'store'
+        ])->name('transferencias.store');
+
+    });
+
 
     /*
     |--------------------------------------------------------------------------
