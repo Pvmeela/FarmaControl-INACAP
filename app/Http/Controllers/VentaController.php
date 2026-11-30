@@ -5,11 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\Venta;
 use App\Models\DetalleVenta;
 use App\Models\Medicamento;
-use App\Models\Lote;
-use App\Models\MovimientoInventario;
 use App\Models\Paciente;
 use App\Models\Receta;
 use App\Services\SaldoRecetaService;
+use App\Services\InventarioService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -427,8 +426,8 @@ class VentaController extends Controller
             $request->user()->rol?->nombre ===
             'Quimico Farmaceutico';
 
-        // Bloquear venta de medicamentos sujetos
-        // a receta cuando no exista una prescripción.
+        // Bloquear medicamentos sujetos a receta
+        // cuando no exista una prescripción.
 
         if ($requiereReceta && !$receta) {
 
@@ -584,7 +583,7 @@ class VentaController extends Controller
 
     /*
     |--------------------------------------------------------------------------
-    | Registrar venta
+    | Registrar venta simulada
     |--------------------------------------------------------------------------
     */
 
@@ -649,14 +648,35 @@ class VentaController extends Controller
 
         ]);
 
+        /*
+        |--------------------------------------------------------------------------
+        | Obtener servicios del sistema
+        |--------------------------------------------------------------------------
+        */
+
         $servicioSaldo = app(
             SaldoRecetaService::class
         );
 
+        $inventario = app(
+            InventarioService::class
+        );
+
+        /*
+        |--------------------------------------------------------------------------
+        | Ejecutar venta mediante transacción
+        |--------------------------------------------------------------------------
+        |
+        | Si alguna validación falla, se revierte la venta,
+        | sus detalles y los movimientos de inventario.
+        |
+        */
+
         DB::transaction(function () use (
             $datos,
             $request,
-            $servicioSaldo
+            $servicioSaldo,
+            $inventario
         ) {
 
             /*
@@ -831,7 +851,7 @@ class VentaController extends Controller
 
                     'medicamento' => $medicamento,
 
-                    'cantidad' => $item['cantidad'],
+                    'cantidad' => (int) $item['cantidad'],
 
                     'precio_unitario' =>
                         $this->formatearImporte(
@@ -844,57 +864,6 @@ class VentaController extends Controller
                         ),
                 ];
             }
-
-            /*
-            |--------------------------------------------------------------------------
-            | Comprobar stock utilizable mediante FEFO
-            |--------------------------------------------------------------------------
-            */
-
-            foreach ($detalles as &$detalle) {
-
-                $lotes = Lote::where(
-                    'medicamento_id',
-                    $detalle['medicamento']->id
-                )
-                    ->whereDate(
-                        'fecha_vencimiento',
-                        '>',
-                        Carbon::today()
-                    )
-                    ->where(
-                        'cantidad_disponible',
-                        '>',
-                        0
-                    )
-                    ->orderBy('fecha_vencimiento')
-                    ->orderBy('id')
-                    ->lockForUpdate()
-                    ->get();
-
-                $stockDisponible = $lotes->sum(
-                    'cantidad_disponible'
-                );
-
-                if (
-                    $stockDisponible <
-                    $detalle['cantidad']
-                ) {
-
-                    throw ValidationException::withMessages([
-                        'items' =>
-                            'Stock insuficiente para '
-                            . $detalle['medicamento']->nombre
-                            . '. Disponible: '
-                            . $stockDisponible
-                            . ' unidades.',
-                    ]);
-                }
-
-                $detalle['lotes'] = $lotes;
-            }
-
-            unset($detalle);
 
             /*
             |--------------------------------------------------------------------------
@@ -940,8 +909,15 @@ class VentaController extends Controller
 
             /*
             |--------------------------------------------------------------------------
-            | Registrar detalles y descontar inventario
+            | Registrar detalles y descontar inventario por ubicación
             |--------------------------------------------------------------------------
+            |
+            | Las ventas utilizan exclusivamente el stock
+            | de la vitrina de farmacia privada.
+            |
+            | InventarioService se encarga de validar el stock,
+            | aplicar FEFO y registrar los movimientos.
+            |
             */
 
             foreach ($detalles as $detalle) {
@@ -963,93 +939,57 @@ class VentaController extends Controller
                         $detalle['subtotal'],
                 ]);
 
-                $cantidadPendiente =
-                    $detalle['cantidad'];
-
                 /*
                 |--------------------------------------------------------------------------
-                | Descontar primero lotes próximos a vencer
+                | Construir motivo del movimiento
                 |--------------------------------------------------------------------------
                 */
 
-                foreach ($detalle['lotes'] as $lote) {
+                $motivo =
+                    'Venta simulada #'
+                    . $venta->id;
 
-                    if ($cantidadPendiente <= 0) {
-                        break;
-                    }
+                if ($receta) {
 
-                    $stockAnterior =
-                        $lote->cantidad_disponible;
-
-                    $cantidadRetirada = min(
-                        $stockAnterior,
-                        $cantidadPendiente
-                    );
-
-                    $stockPosterior =
-                        $stockAnterior -
-                        $cantidadRetirada;
-
-                    $lote->cantidad_disponible =
-                        $stockPosterior;
-
-                    $lote->save();
-
-                    /*
-                    |--------------------------------------------------------------------------
-                    | Registrar movimiento de inventario
-                    |--------------------------------------------------------------------------
-                    */
-
-                    $motivo =
-                        'Venta simulada #'
-                        . $venta->id;
-
-                    if ($receta) {
-
-                        $motivo .= ' - Receta '
-                            . $receta->codigo_receta;
-                    }
-
-                    if (
-                        $detalle['medicamento']
-                            ->es_controlado
-                    ) {
-
-                        $motivo .=
-                            ' - Medicamento controlado';
-                    }
-
-                    MovimientoInventario::create([
-
-                        'lote_id' => $lote->id,
-
-                        'user_id' =>
-                            $request->user()->id,
-
-                        'tipo' => 'salida',
-
-                        'cantidad' =>
-                            $cantidadRetirada,
-
-                        'stock_anterior' =>
-                            $stockAnterior,
-
-                        'stock_posterior' =>
-                            $stockPosterior,
-
-                        'motivo' => $motivo,
-                    ]);
-
-                    $cantidadPendiente -=
-                        $cantidadRetirada;
+                    $motivo .= ' - Receta '
+                        . $receta->codigo_receta;
                 }
 
-                if ($cantidadPendiente > 0) {
+                if (
+                    $detalle['medicamento']
+                        ->es_controlado
+                ) {
+
+                    $motivo .=
+                        ' - Medicamento controlado';
+                }
+
+                /*
+                |--------------------------------------------------------------------------
+                | Registrar salida desde vitrina privada
+                |--------------------------------------------------------------------------
+                */
+
+                try {
+
+                    $inventario->registrarSalida(
+                        (int) $detalle['medicamento']->id,
+                        (int) $detalle['cantidad'],
+                        'privada',
+                        (int) $request->user()->id,
+                        $motivo,
+                        'PRI-VIT-001'
+                    );
+
+                } catch (ValidationException $e) {
 
                     throw ValidationException::withMessages([
                         'items' =>
-                            'No fue posible completar el descuento de inventario.',
+                            $detalle['medicamento']->nombre
+                            . ': '
+                            . collect($e->errors())
+                                ->flatten()
+                                ->implode(' '),
                     ]);
                 }
             }
@@ -1110,7 +1050,8 @@ class VentaController extends Controller
         */
 
         $mensaje =
-            'Venta simulada registrada correctamente.';
+            'Venta simulada registrada correctamente. '
+            . 'Inventario de vitrina actualizado.';
 
         if (!empty($datos['receta_id'])) {
 

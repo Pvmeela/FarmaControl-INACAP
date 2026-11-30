@@ -12,18 +12,41 @@ const props = defineProps({
         type: Array,
         default: () => [],
     },
+    entorno: {
+        type: String,
+        default: 'privada',
+    },
+    ubicaciones: {
+        type: Object,
+        default: () => ({}),
+    },
 })
 
-// ESTADOS DE LA PANTALLA
+const esCesfam = computed(() => props.entorno === 'cesfam')
+
+const nombreEntorno = computed(() =>
+    esCesfam.value
+        ? 'Farmacia asistencial CESFAM'
+        : 'Farmacia privada'
+)
+
+const nombreBodega = computed(() =>
+    props.ubicaciones.bodega?.nombre ||
+    (esCesfam.value ? 'Bodega asistencial' : 'Bodega principal')
+)
+
+const nombreSalida = computed(() =>
+    props.ubicaciones.salida?.nombre ||
+    (esCesfam.value ? 'Área de dispensación' : 'Vitrina principal')
+)
 
 const mostrarFormulario = ref(false)
+const formularioRef = ref(null)
+const mensajeExito = ref('')
 const busqueda = ref('')
 const filtroEstado = ref('todos')
 const filtroExistencias = ref('todos')
-const mensajeExito = ref('')
-const formularioRef = ref(null)
-
-// FORMULARIO
+const filtroUbicacion = ref('todos')
 
 const form = useForm({
     medicamento_id: '',
@@ -33,117 +56,81 @@ const form = useForm({
     cantidad_inicial: '',
 })
 
-// ICONOS
-
 const iconos = {
     inventario: 'M3 7l9-4 9 4v10l-9 4-9-4z M3 7l9 4 9-4 M12 11v10',
-    cajas: 'M3 3h8v8H3z M13 3h8v8h-8z M3 13h8v8H3z M13 13h8v8h-8z',
+    bodega: 'M3 21V8l9-5 9 5v13H3z M7 21V11h10v10 M7 15h10 M7 18h10',
+    vitrina: 'M3 9h18 M4 9v12h16V9 M3 9l2-6h14l2 6 M9 21v-7h6v7',
     check: 'M20 6L9 17l-5-5',
     reloj: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z M12 6v6l4 2',
     alerta: 'M12 3L2 21h20L12 3z M12 9v5 M12 17h.01',
     agregar: 'M12 5v14 M5 12h14',
     cerrar: 'M6 6l12 12 M18 6L6 18',
     buscar: 'M16 16l5 5 M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0z',
+    movimientos: 'M3 7h17 M16 3l4 4-4 4 M21 17H4 M8 13l-4 4 4 4',
     medicamento: 'M8 4a5 5 0 0 1 7 0l5 5a5 5 0 0 1-7 7l-5-5a5 5 0 0 1 0-7z M10 13l7-7',
     informacion: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z M12 11v6 M12 7h.01',
-    movimientos: 'M3 7h17 M16 3l4 4-4 4 M21 17H4 M8 13l-4 4 4 4',
-    calendario: 'M3 5h18v16H3z M7 3v4 M17 3v4 M3 10h18',
 }
 
-// CONVERSIÓN DE FECHAS
-
-function convertirFecha(fecha) {
-    if (!fecha) return null
-
-    const valor = String(fecha).substring(0, 10)
-    const [anio, mes, dia] = valor.split('-').map(Number)
-
-    if (!anio || !mes || !dia) return null
-
-    const resultado = new Date(anio, mes - 1, dia)
-
-    if (
-        resultado.getFullYear() !== anio ||
-        resultado.getMonth() !== mes - 1 ||
-        resultado.getDate() !== dia
-    ) {
-        return null
-    }
-
-    return resultado
-}
-
-function formatearFecha(fecha) {
-    const valor = convertirFecha(fecha)
-
-    return valor
-        ? valor.toLocaleDateString('es-CL')
-        : '—'
-}
-
-function formatearNumero(numero) {
+function numero(valor) {
     return new Intl.NumberFormat('es-CL').format(
-        Number(numero ?? 0)
+        Number(valor ?? 0)
     )
 }
 
-// ESTADO DE VENCIMIENTO
-// Se utiliza el estado calculado por Laravel.
+function fecha(valor) {
+    if (!valor) return '—'
 
-function estadoLote(lote) {
-    const estados = {
-        vencido: {
-            texto: 'Vencido',
-            clase: 'estado-rojo',
-        },
-        proximo_vencer: {
-            texto: 'Próximo a vencer',
-            clase: 'estado-naranja',
-        },
-        vigente: {
-            texto: 'Vigente',
-            clase: 'estado-verde',
-        },
-    }
+    const [anio, mes, dia] = String(valor)
+        .substring(0, 10)
+        .split('-')
 
-    return estados[lote.estado_vencimiento] ?? {
-        texto: 'Sin fecha',
-        clase: 'estado-gris',
-    }
+    return `${dia}-${mes}-${anio}`
 }
 
-// INDICADORES
+function normalizar(texto) {
+    return String(texto ?? '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .trim()
+}
 
-const totalLotes = computed(() =>
-    props.lotes.length
-)
-
-const unidadesDisponibles = computed(() =>
-    props.lotes.reduce(
-        (total, lote) =>
-            total + Number(lote.cantidad_disponible ?? 0),
+function sumar(campo) {
+    return props.lotes.reduce(
+        (total, lote) => total + Number(lote[campo] ?? 0),
         0
     )
+}
+
+const totalLotes = computed(() => props.lotes.length)
+
+const stockTotal = computed(() =>
+    sumar('cantidad_disponible')
 )
 
-const unidadesUtilizables = computed(() =>
-    props.lotes.reduce((total, lote) => {
-        if (
-            lote.estado_vencimiento !== 'vigente' &&
-            lote.estado_vencimiento !== 'proximo_vencer'
-        ) {
-            return total
-        }
+const stockBodega = computed(() =>
+    sumar('stock_bodega')
+)
 
-        return total +
-            Number(lote.cantidad_disponible ?? 0)
-    }, 0)
+const stockSalida = computed(() =>
+    sumar('stock_salida')
+)
+
+const stockOtrasUbicaciones = computed(() =>
+    sumar('stock_otras_ubicaciones')
+)
+
+const stockUtilizable = computed(() =>
+    sumar('cantidad_utilizable')
+)
+
+const stockSalidaUtilizable = computed(() =>
+    sumar('stock_salida_utilizable')
 )
 
 const lotesProximos = computed(() =>
     props.lotes.filter(
-        lote =>
-            lote.estado_vencimiento === 'proximo_vencer'
+        lote => lote.estado_vencimiento === 'proximo_vencer'
     ).length
 )
 
@@ -153,30 +140,39 @@ const lotesVencidos = computed(() =>
     ).length
 )
 
+const lotesConDiferencias = computed(() =>
+    props.lotes.filter(
+        lote => Number(lote.diferencia_stock ?? 0) !== 0
+    )
+)
+
+function porcentaje(cantidad) {
+    if (stockTotal.value === 0) return 0
+
+    return (cantidad / stockTotal.value) * 100
+}
+
 const indicadores = computed(() => [
     {
         titulo: 'Lotes registrados',
         cantidad: totalLotes.value,
-        descripcion: 'Total del inventario',
+        descripcion: 'Lotes del entorno actual',
         icono: 'inventario',
         color: 'principal',
-        filtro: 'todos',
     },
     {
         titulo: 'Existencias físicas',
-        cantidad: unidadesDisponibles.value,
+        cantidad: stockTotal.value,
         descripcion: 'Incluye unidades vencidas',
-        icono: 'cajas',
+        icono: 'inventario',
         color: 'principal',
-        filtro: null,
     },
     {
         titulo: 'Unidades utilizables',
-        cantidad: unidadesUtilizables.value,
-        descripcion: 'Unidades de lotes vigentes',
+        cantidad: stockUtilizable.value,
+        descripcion: 'Medicamentos activos y no vencidos',
         icono: 'check',
         color: 'verde',
-        filtro: null,
     },
     {
         titulo: 'Próximos a vencer',
@@ -184,26 +180,36 @@ const indicadores = computed(() => [
         descripcion: 'Dentro de 30 días',
         icono: 'reloj',
         color: 'naranja',
-        filtro: 'proximo_vencer',
     },
     {
         titulo: 'Lotes vencidos',
         cantidad: lotesVencidos.value,
-        descripcion: 'No aptos para su entrega',
+        descripcion: 'No aptos para entrega',
         icono: 'alerta',
         color: 'rojo',
-        filtro: 'vencido',
     },
 ])
 
-// BÚSQUEDA Y FILTROS
+function estadoLote(lote) {
+    const estados = {
+        vigente: {
+            texto: 'Vigente',
+            clase: 'estado-verde',
+        },
+        proximo_vencer: {
+            texto: 'Próximo a vencer',
+            clase: 'estado-naranja',
+        },
+        vencido: {
+            texto: 'Vencido',
+            clase: 'estado-rojo',
+        },
+    }
 
-function normalizar(texto) {
-    return String(texto ?? '')
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .toLowerCase()
-        .trim()
+    return estados[lote.estado_vencimiento] ?? {
+        texto: 'Sin información',
+        clase: 'estado-gris',
+    }
 }
 
 const lotesFiltrados = computed(() => {
@@ -223,8 +229,19 @@ const lotesFiltrados = computed(() => {
             lote.estado_vencimiento === filtroEstado.value
 
         const cantidad = Number(
-            lote.cantidad_disponible ?? 0
+            filtroUbicacion.value === 'bodega'
+                ? lote.stock_bodega ?? 0
+                : filtroUbicacion.value === 'salida'
+                    ? lote.stock_salida ?? 0
+                    : filtroUbicacion.value === 'otras'
+                        ? lote.stock_otras_ubicaciones ?? 0
+                        : lote.cantidad_disponible ?? 0
         )
+
+        const coincideUbicacion =
+            filtroUbicacion.value === 'todos' ||
+            cantidad > 0 ||
+            filtroExistencias.value === 'sin_stock'
 
         const coincideExistencias =
             filtroExistencias.value === 'todos' ||
@@ -239,6 +256,7 @@ const lotesFiltrados = computed(() => {
 
         return coincideBusqueda &&
             coincideEstado &&
+            coincideUbicacion &&
             coincideExistencias
     })
 })
@@ -247,16 +265,13 @@ function limpiarFiltros() {
     busqueda.value = ''
     filtroEstado.value = 'todos'
     filtroExistencias.value = 'todos'
+    filtroUbicacion.value = 'todos'
 }
 
-function filtrarDesdeIndicador(filtro) {
-    if (filtro === null) return
-
+function seleccionarUbicacion(ubicacion) {
     limpiarFiltros()
-    filtroEstado.value = filtro
+    filtroUbicacion.value = ubicacion
 }
-
-// FORMULARIO DE REGISTRO
 
 async function alternarFormulario() {
     mostrarFormulario.value = !mostrarFormulario.value
@@ -290,8 +305,10 @@ function guardarLote() {
         onSuccess: () => {
             form.reset()
             mostrarFormulario.value = false
+
             mensajeExito.value =
-                'Lote registrado correctamente.'
+                'Lote registrado correctamente en ' +
+                nombreBodega.value + '.'
         },
     })
 }
@@ -302,7 +319,7 @@ function guardarLote() {
 
     <FarmaLayout
         titulo="Inventario y lotes"
-        subtitulo="Control de existencias, recepción de medicamentos y fechas de vencimiento."
+        subtitulo="Control de existencias, ubicaciones y fechas de vencimiento."
     >
         <template #acciones>
             <button
@@ -318,34 +335,52 @@ function guardarLote() {
                     />
                 </svg>
 
-                {{
-                    mostrarFormulario
-                        ? 'Cerrar formulario'
-                        : 'Registrar lote'
-                }}
+                {{ mostrarFormulario
+                    ? 'Cerrar formulario'
+                    : 'Registrar lote' }}
             </button>
         </template>
 
         <div class="modulo-inventario">
 
-            <!-- INDICADORES -->
+            <!-- ENCABEZADO -->
+
+            <section class="panel-fefo">
+                <div class="fefo-icono">
+                    <svg viewBox="0 0 24 24">
+                        <path :d="iconos.inventario" />
+                    </svg>
+                </div>
+
+                <div class="fefo-texto">
+                    <span class="etiqueta">
+                        {{ nombreEntorno }}
+                    </span>
+
+                    <h2>Gestión de inventario por ubicaciones</h2>
+
+                    <p>
+                        Administra las existencias de cada ubicación,
+                        controla los vencimientos y registra las salidas
+                        mediante el método FEFO.
+                    </p>
+                </div>
+
+                <Link href="/movimientos" class="boton-fefo">
+                    <svg viewBox="0 0 24 24">
+                        <path :d="iconos.movimientos" />
+                    </svg>
+                    Ver movimientos
+                </Link>
+            </section>
+
+            <!-- INDICADORES GENERALES -->
 
             <section class="indicadores">
-                <component
-                    :is="indicador.filtro !== null
-                        ? 'button'
-                        : 'article'"
+                <article
                     v-for="indicador in indicadores"
                     :key="indicador.titulo"
                     class="tarjeta-indicador"
-                    :class="{
-                        interactivo: indicador.filtro !== null,
-                        seleccionado:
-                            indicador.filtro !== null &&
-                            indicador.filtro !== 'todos' &&
-                            filtroEstado === indicador.filtro
-                    }"
-                    @click="filtrarDesdeIndicador(indicador.filtro)"
                 >
                     <div class="indicador-superior">
                         <span>{{ indicador.titulo }}</span>
@@ -364,48 +399,212 @@ function guardarLote() {
                         class="cantidad"
                         :class="indicador.color"
                     >
-                        {{ formatearNumero(indicador.cantidad) }}
+                        {{ numero(indicador.cantidad) }}
                     </strong>
 
                     <p>{{ indicador.descripcion }}</p>
-                </component>
+                </article>
             </section>
 
-            <!-- INFORMACIÓN FEFO -->
+            <!-- INVENTARIO POR UBICACIONES -->
 
-            <section class="panel-fefo">
-                <div class="fefo-icono">
-                    <svg viewBox="0 0 24 24">
-                        <path :d="iconos.inventario" />
-                    </svg>
+            <section class="tarjeta">
+                <div class="tarjeta-encabezado">
+                    <div class="titulo-con-icono">
+                        <div class="icono-seccion">
+                            <svg viewBox="0 0 24 24">
+                                <path :d="iconos.bodega" />
+                            </svg>
+                        </div>
+
+                        <div>
+                            <h2>Distribución del inventario</h2>
+                            <p>
+                                Existencias físicas por ubicación.
+                            </p>
+                        </div>
+                    </div>
+
+                    <span class="contador">
+                        {{ numero(stockTotal) }} unidades
+                    </span>
                 </div>
 
-                <div class="fefo-texto">
-                    <span class="etiqueta-fefo">
-                        CONTROL DE INVENTARIO
-                    </span>
+                <div class="distribucion-contenido">
+                    <div class="ubicaciones-grid">
 
-                    <h2>Gestión de existencias mediante FEFO</h2>
+                        <!-- BODEGA -->
+
+                        <article class="ubicacion">
+                            <div class="ubicacion-superior">
+                                <div class="icono-ubicacion">
+                                    <svg viewBox="0 0 24 24">
+                                        <path :d="iconos.bodega" />
+                                    </svg>
+                                </div>
+
+                                <span class="etiqueta-ubicacion">
+                                    ALMACENAMIENTO
+                                </span>
+                            </div>
+
+                            <h3>{{ nombreBodega }}</h3>
+
+                            <strong class="stock-ubicacion">
+                                {{ numero(stockBodega) }}
+                            </strong>
+
+                            <p>Unidades físicas almacenadas</p>
+
+                            <div class="barra-ubicacion">
+                                <div
+                                    class="barra-bodega"
+                                    :style="{
+                                        width: porcentaje(stockBodega) + '%'
+                                    }"
+                                ></div>
+                            </div>
+
+                            <button
+                                type="button"
+                                class="boton-enlace"
+                                @click="seleccionarUbicacion('bodega')"
+                            >
+                                Consultar existencias
+                            </button>
+                        </article>
+
+                        <!-- VITRINA O DISPENSACIÓN -->
+
+                        <article class="ubicacion">
+                            <div class="ubicacion-superior">
+                                <div class="icono-ubicacion">
+                                    <svg viewBox="0 0 24 24">
+                                        <path :d="iconos.vitrina" />
+                                    </svg>
+                                </div>
+
+                                <span class="etiqueta-ubicacion">
+                                    {{ esCesfam
+                                        ? 'DISPENSACIÓN'
+                                        : 'PUNTO DE VENTA' }}
+                                </span>
+                            </div>
+
+                            <h3>{{ nombreSalida }}</h3>
+
+                            <strong class="stock-ubicacion">
+                                {{ numero(stockSalida) }}
+                            </strong>
+
+                            <p>
+                                {{ numero(stockSalidaUtilizable) }}
+                                unidades utilizables
+                            </p>
+
+                            <div class="barra-ubicacion">
+                                <div
+                                    class="barra-salida"
+                                    :style="{
+                                        width: porcentaje(stockSalida) + '%'
+                                    }"
+                                ></div>
+                            </div>
+
+                            <button
+                                type="button"
+                                class="boton-enlace"
+                                @click="seleccionarUbicacion('salida')"
+                            >
+                                Consultar existencias
+                            </button>
+                        </article>
+                    </div>
+
+                    <div class="resumen-distribucion">
+                        <div class="resumen-superior">
+                            <strong>Distribución de existencias</strong>
+                            <span>{{ numero(stockTotal) }} unidades</span>
+                        </div>
+
+                        <div class="barra-distribucion">
+                            <div
+                                class="barra-bodega"
+                                :style="{
+                                    width: porcentaje(stockBodega) + '%'
+                                }"
+                            ></div>
+
+                            <div
+                                class="barra-salida"
+                                :style="{
+                                    width: porcentaje(stockSalida) + '%'
+                                }"
+                            ></div>
+
+                            <div
+                                class="barra-otras"
+                                :style="{
+                                    width: porcentaje(stockOtrasUbicaciones) + '%'
+                                }"
+                            ></div>
+                        </div>
+
+                        <div class="leyenda">
+                            <span>
+                                <i class="punto-bodega"></i>
+                                Bodega: {{ numero(stockBodega) }}
+                            </span>
+
+                            <span>
+                                <i class="punto-salida"></i>
+                                {{ esCesfam ? 'Dispensación' : 'Vitrina' }}:
+                                {{ numero(stockSalida) }}
+                            </span>
+
+                            <span v-if="stockOtrasUbicaciones > 0">
+                                <i class="punto-otras"></i>
+                                Otras: {{ numero(stockOtrasUbicaciones) }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="aviso-formulario">
+                        <svg viewBox="0 0 24 24">
+                            <path :d="iconos.informacion" />
+                        </svg>
+
+                        <p>
+                            Los nuevos lotes ingresan automáticamente
+                            a {{ nombreBodega }}. Utiliza el módulo de
+                            transferencias internas para distribuir las
+                            existencias hacia {{ nombreSalida }}.
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ALERTA DE CONSISTENCIA -->
+
+            <div
+                v-if="lotesConDiferencias.length"
+                class="alerta-diferencia"
+                role="alert"
+            >
+                <svg viewBox="0 0 24 24">
+                    <path :d="iconos.alerta" />
+                </svg>
+
+                <div>
+                    <strong>Diferencias de inventario detectadas</strong>
 
                     <p>
-                        Los medicamentos con vencimiento más
-                        próximo tienen prioridad en las salidas
-                        de inventario. Los lotes vencidos se
-                        excluyen de las unidades utilizables.
+                        {{ lotesConDiferencias.length }} lote(s)
+                        presentan diferencias entre el stock registrado
+                        y la suma de sus ubicaciones. Requieren revisión.
                     </p>
                 </div>
-
-                <Link
-                    href="/movimientos"
-                    class="boton-fefo"
-                >
-                    <svg viewBox="0 0 24 24">
-                        <path :d="iconos.movimientos" />
-                    </svg>
-
-                    Ver movimientos
-                </Link>
-            </section>
+            </div>
 
             <!-- MENSAJE DE ÉXITO -->
 
@@ -433,7 +632,7 @@ function guardarLote() {
                 </div>
             </Transition>
 
-            <!-- FORMULARIO DE REGISTRO -->
+            <!-- FORMULARIO -->
 
             <Transition>
                 <section
@@ -451,10 +650,8 @@ function guardarLote() {
 
                             <div>
                                 <h2>Registrar nuevo lote</h2>
-
                                 <p>
-                                    Completa la información de
-                                    recepción del medicamento.
+                                    Completa la información de recepción.
                                 </p>
                             </div>
                         </div>
@@ -480,9 +677,6 @@ function guardarLote() {
                         </h3>
 
                         <div class="campos-grid">
-
-                            <!-- MEDICAMENTO -->
-
                             <div class="campo campo-completo">
                                 <label for="medicamento_id">
                                     Medicamento
@@ -493,23 +687,18 @@ function guardarLote() {
                                     id="medicamento_id"
                                     v-model="form.medicamento_id"
                                     required
-                                    :class="{
-                                        'input-error':
-                                            form.errors.medicamento_id
-                                    }"
                                 >
                                     <option value="">
                                         Seleccionar medicamento
                                     </option>
 
                                     <option
-                                        v-for="medicamento in props.medicamentos"
+                                        v-for="medicamento in medicamentos"
                                         :key="medicamento.id"
                                         :value="medicamento.id"
                                     >
                                         {{ medicamento.nombre }}
-                                        -
-                                        {{ medicamento.codigo }}
+                                        - {{ medicamento.codigo }}
                                     </option>
                                 </select>
 
@@ -520,8 +709,6 @@ function guardarLote() {
                                     {{ form.errors.medicamento_id }}
                                 </p>
                             </div>
-
-                            <!-- NÚMERO DE LOTE -->
 
                             <div class="campo">
                                 <label for="numero_lote">
@@ -534,17 +721,9 @@ function guardarLote() {
                                     v-model="form.numero_lote"
                                     type="text"
                                     maxlength="100"
-                                    required
                                     placeholder="Ej: PAR-2026-001"
-                                    :class="{
-                                        'input-error':
-                                            form.errors.numero_lote
-                                    }"
+                                    required
                                 />
-
-                                <small>
-                                    Identificador del lote recibido.
-                                </small>
 
                                 <p
                                     v-if="form.errors.numero_lote"
@@ -553,8 +732,6 @@ function guardarLote() {
                                     {{ form.errors.numero_lote }}
                                 </p>
                             </div>
-
-                            <!-- CANTIDAD -->
 
                             <div class="campo">
                                 <label for="cantidad_inicial">
@@ -568,17 +745,9 @@ function guardarLote() {
                                     type="number"
                                     min="1"
                                     step="1"
-                                    required
                                     placeholder="Ej: 100"
-                                    :class="{
-                                        'input-error':
-                                            form.errors.cantidad_inicial
-                                    }"
+                                    required
                                 />
-
-                                <small>
-                                    Número de unidades recibidas.
-                                </small>
 
                                 <p
                                     v-if="form.errors.cantidad_inicial"
@@ -588,6 +757,23 @@ function guardarLote() {
                                 </p>
                             </div>
 
+                            <div class="campo campo-completo">
+                                <label>Ubicación de recepción</label>
+
+                                <div class="ubicacion-recepcion">
+                                    <svg viewBox="0 0 24 24">
+                                        <path :d="iconos.bodega" />
+                                    </svg>
+
+                                    <div>
+                                        <strong>{{ nombreBodega }}</strong>
+                                        <small>
+                                            Asignación automática
+                                            según el entorno seleccionado.
+                                        </small>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
 
                         <h3 class="titulo-grupo segundo-grupo">
@@ -595,9 +781,6 @@ function guardarLote() {
                         </h3>
 
                         <div class="campos-grid">
-
-                            <!-- FECHA DE RECEPCIÓN -->
-
                             <div class="campo">
                                 <label for="fecha_recepcion">
                                     Fecha de recepción
@@ -609,10 +792,6 @@ function guardarLote() {
                                     v-model="form.fecha_recepcion"
                                     type="date"
                                     required
-                                    :class="{
-                                        'input-error':
-                                            form.errors.fecha_recepcion
-                                    }"
                                 />
 
                                 <p
@@ -622,8 +801,6 @@ function guardarLote() {
                                     {{ form.errors.fecha_recepcion }}
                                 </p>
                             </div>
-
-                            <!-- FECHA DE VENCIMIENTO -->
 
                             <div class="campo">
                                 <label for="fecha_vencimiento">
@@ -636,10 +813,6 @@ function guardarLote() {
                                     v-model="form.fecha_vencimiento"
                                     type="date"
                                     required
-                                    :class="{
-                                        'input-error':
-                                            form.errors.fecha_vencimiento
-                                    }"
                                 />
 
                                 <p
@@ -651,20 +824,30 @@ function guardarLote() {
                             </div>
                         </div>
 
+                        <p
+                            v-if="form.errors.ubicacion ||
+                                form.errors.lote ||
+                                form.errors.entorno"
+                            class="error"
+                        >
+                            {{ form.errors.ubicacion ||
+                                form.errors.lote ||
+                                form.errors.entorno }}
+                        </p>
+
                         <div class="aviso-formulario">
                             <svg viewBox="0 0 24 24">
                                 <path :d="iconos.informacion" />
                             </svg>
 
                             <p>
-                                Verifica el número de lote,
-                                las cantidades y las fechas
-                                antes de registrar la recepción.
+                                Verifica las cantidades, fechas y número
+                                de lote antes de registrar la recepción.
                             </p>
                         </div>
 
                         <div class="formulario-inferior">
-                            <span>* Campos obligatorios</span>
+                            <small>* Campos obligatorios</small>
 
                             <div class="acciones-formulario">
                                 <button
@@ -680,11 +863,9 @@ function guardarLote() {
                                     class="boton-principal"
                                     :disabled="form.processing"
                                 >
-                                    {{
-                                        form.processing
-                                            ? 'Guardando...'
-                                            : 'Guardar lote'
-                                    }}
+                                    {{ form.processing
+                                        ? 'Guardando...'
+                                        : 'Guardar lote' }}
                                 </button>
                             </div>
                         </div>
@@ -695,7 +876,6 @@ function guardarLote() {
             <!-- TABLA DE INVENTARIO -->
 
             <section class="tarjeta">
-
                 <div class="tarjeta-encabezado">
                     <div class="titulo-con-icono">
                         <div class="icono-seccion">
@@ -706,10 +886,8 @@ function guardarLote() {
 
                         <div>
                             <h2>Lotes registrados</h2>
-
                             <p>
-                                Inventario ordenado por fecha
-                                de vencimiento (FEFO).
+                                Existencias por ubicación y orden FEFO.
                             </p>
                         </div>
                     </div>
@@ -730,10 +908,34 @@ function guardarLote() {
                         <input
                             v-model="busqueda"
                             type="search"
-                            aria-label="Buscar lotes"
+                            aria-label="Buscar medicamento o lote"
                             placeholder="Buscar medicamento o lote..."
                         />
                     </div>
+
+                    <select
+                        v-model="filtroUbicacion"
+                        aria-label="Filtrar por ubicación"
+                    >
+                        <option value="todos">
+                            Todas las ubicaciones
+                        </option>
+
+                        <option value="bodega">
+                            {{ nombreBodega }}
+                        </option>
+
+                        <option value="salida">
+                            {{ nombreSalida }}
+                        </option>
+
+                        <option
+                            v-if="stockOtrasUbicaciones > 0"
+                            value="otras"
+                        >
+                            Otras ubicaciones
+                        </option>
+                    </select>
 
                     <select
                         v-model="filtroEstado"
@@ -775,7 +977,7 @@ function guardarLote() {
 
                     <button
                         type="button"
-                        class="boton-limpiar"
+                        class="boton-enlace"
                         @click="limpiarFiltros"
                     >
                         Limpiar filtros
@@ -793,7 +995,16 @@ function guardarLote() {
                                 <th>Recepción</th>
                                 <th>Vencimiento</th>
                                 <th>Cantidad inicial</th>
-                                <th>Existencia física</th>
+                                <th>Bodega</th>
+                                <th>
+                                    {{ esCesfam
+                                        ? 'Dispensación'
+                                        : 'Vitrina' }}
+                                </th>
+                                <th v-if="stockOtrasUbicaciones > 0">
+                                    Otras ubicaciones
+                                </th>
+                                <th>Stock total</th>
                                 <th>Estado</th>
                             </tr>
                         </thead>
@@ -813,17 +1024,13 @@ function guardarLote() {
 
                                         <div>
                                             <strong>
-                                                {{
-                                                    lote.medicamento?.nombre
-                                                        ?? 'Sin medicamento'
-                                                }}
+                                                {{ lote.medicamento?.nombre
+                                                    ?? 'Sin medicamento' }}
                                             </strong>
 
                                             <small>
-                                                {{
-                                                    lote.medicamento?.codigo
-                                                        ?? '—'
-                                                }}
+                                                {{ lote.medicamento?.codigo
+                                                    ?? '—' }}
                                             </small>
                                         </div>
                                     </div>
@@ -836,58 +1043,63 @@ function guardarLote() {
                                 </td>
 
                                 <td>
-                                    {{ formatearFecha(lote.fecha_recepcion) }}
+                                    {{ fecha(lote.fecha_recepcion) }}
+                                </td>
+
+                                <td>
+                                    {{ fecha(lote.fecha_vencimiento) }}
+                                </td>
+
+                                <td>
+                                    {{ numero(lote.cantidad_inicial) }}
+                                    <small class="unidad">unidades</small>
                                 </td>
 
                                 <td>
                                     <span
-                                        class="fecha-vencimiento"
+                                        class="stock-etiqueta"
                                         :class="{
-                                            'texto-rojo':
-                                                lote.estado_vencimiento === 'vencido',
-                                            'texto-naranja':
-                                                lote.estado_vencimiento === 'proximo_vencer'
+                                            'stock-cero':
+                                                Number(lote.stock_bodega) === 0
                                         }"
                                     >
-                                        <svg viewBox="0 0 24 24">
-                                            <path :d="iconos.calendario" />
-                                        </svg>
-
-                                        {{
-                                            formatearFecha(
-                                                lote.fecha_vencimiento
-                                            )
-                                        }}
+                                        {{ numero(lote.stock_bodega) }}
                                     </span>
+
+                                    <small class="unidad">unidades</small>
                                 </td>
 
                                 <td>
-                                    {{ formatearNumero(lote.cantidad_inicial) }}
+                                    <span
+                                        class="stock-etiqueta"
+                                        :class="{
+                                            'stock-cero':
+                                                Number(lote.stock_salida) === 0
+                                        }"
+                                    >
+                                        {{ numero(lote.stock_salida) }}
+                                    </span>
 
-                                    <small class="unidad">
-                                        unidades
-                                    </small>
+                                    <small class="unidad">unidades</small>
+                                </td>
+
+                                <td v-if="stockOtrasUbicaciones > 0">
+                                    {{ numero(lote.stock_otras_ubicaciones) }}
                                 </td>
 
                                 <td>
                                     <strong class="existencia">
-                                        {{
-                                            formatearNumero(
-                                                lote.cantidad_disponible
-                                            )
-                                        }}
+                                        {{ numero(lote.cantidad_disponible) }}
                                     </strong>
 
-                                    <small class="unidad">
-                                        unidades
-                                    </small>
+                                    <small class="unidad">unidades</small>
 
-                                    <div
-                                        v-if="Number(lote.cantidad_disponible) === 0"
-                                        class="sin-stock"
+                                    <small
+                                        v-if="Number(lote.diferencia_stock) !== 0"
+                                        class="error"
                                     >
-                                        Sin existencias
-                                    </div>
+                                        Requiere revisión
+                                    </small>
                                 </td>
 
                                 <td>
@@ -895,36 +1107,42 @@ function guardarLote() {
                                         class="estado"
                                         :class="estadoLote(lote).clase"
                                     >
-                                        <span class="punto-estado"></span>
-
+                                        <i></i>
                                         {{ estadoLote(lote).texto }}
                                     </span>
+
+                                    <small
+                                        v-if="lote.medicamento?.activo === false"
+                                        class="unidad"
+                                    >
+                                        Medicamento inactivo
+                                    </small>
                                 </td>
                             </tr>
 
                             <tr v-if="lotesFiltrados.length === 0">
-                                <td colspan="7">
+                                <td
+                                    :colspan="stockOtrasUbicaciones > 0
+                                        ? 10
+                                        : 9"
+                                >
                                     <div class="sin-resultados">
-                                        <div class="icono-vacio">
+                                        <div class="icono-seccion">
                                             <svg viewBox="0 0 24 24">
                                                 <path :d="iconos.inventario" />
                                             </svg>
                                         </div>
 
                                         <strong>
-                                            {{
-                                                totalLotes === 0
-                                                    ? 'No hay lotes registrados'
-                                                    : 'No se encontraron resultados'
-                                            }}
+                                            {{ totalLotes === 0
+                                                ? 'No hay lotes registrados'
+                                                : 'No se encontraron resultados' }}
                                         </strong>
 
                                         <p>
-                                            {{
-                                                totalLotes === 0
-                                                    ? 'Registra un lote para comenzar.'
-                                                    : 'Intenta modificar los filtros.'
-                                            }}
+                                            {{ totalLotes === 0
+                                                ? 'Registra un lote para comenzar.'
+                                                : 'Intenta modificar los filtros.' }}
                                         </p>
 
                                         <button
@@ -961,21 +1179,26 @@ function guardarLote() {
                     <h3>Información sobre el inventario</h3>
 
                     <p>
-                        Las alertas de vencimiento utilizan un
-                        umbral de 30 días. Las existencias físicas
-                        incluyen unidades vencidas, mientras que
-                        las unidades utilizables corresponden a
-                        lotes vigentes o próximos a vencer.
+                        Las existencias físicas incluyen las unidades
+                        vencidas. Las unidades utilizables corresponden
+                        a medicamentos activos con vencimiento posterior
+                        a la fecha actual.
                     </p>
 
                     <p>
-                        Las entradas y salidas se registran con
-                        trazabilidad. Las salidas aplican el método
-                        FEFO y excluyen los lotes vencidos.
+                        Las transferencias internas modifican la
+                        distribución de existencias, pero no disminuyen
+                        el stock total del lote.
+                    </p>
+
+                    <p>
+                        {{ esCesfam
+                            ? 'Las dispensaciones descuentan existencias del área de dispensación.'
+                            : 'Las ventas descuentan existencias de la vitrina principal.' }}
+                        Las salidas utilizan el método FEFO.
                     </p>
                 </div>
             </section>
-
         </div>
     </FarmaLayout>
 </template>
@@ -986,6 +1209,7 @@ function guardarLote() {
     flex-direction: column;
     gap: 24px;
     min-width: 0;
+    padding-bottom: 55px;
 }
 
 svg {
@@ -1001,47 +1225,138 @@ svg {
 
 button {
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: all .2s ease;
 }
 
 button:disabled {
-    opacity: 0.5;
+    opacity: .5;
     cursor: not-allowed;
 }
 
 /* BOTONES */
 
-.boton-principal {
+.boton-principal,
+.boton-secundario,
+.boton-fefo {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 9px;
+    gap: 8px;
     padding: 12px 18px;
     border-radius: 9px;
-    background: var(--fc-accent);
-    color: white;
     font-size: 13px;
     font-weight: 600;
+}
+
+.boton-principal {
+    background: var(--fc-accent);
+    color: white;
 }
 
 .boton-principal:hover:not(:disabled) {
     background: var(--fc-hover);
-    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
 }
 
 .boton-secundario {
-    padding: 11px 18px;
     border: 1px solid #e2e8f0;
-    border-radius: 9px;
     background: white;
     color: #475569;
-    font-size: 13px;
-    font-weight: 600;
 }
 
 .boton-secundario:hover {
     background: var(--fc-light);
-    border-color: var(--fc-border);
+}
+
+.boton-enlace {
+    color: var(--fc-accent);
+    font-size: 12px;
+    font-weight: 650;
+    text-align: left;
+}
+
+.boton-enlace:hover {
+    text-decoration: underline;
+}
+
+.boton-icono {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    color: #64748b;
+}
+
+.boton-icono:hover {
+    background: #f1f5f9;
+}
+
+/* ENCABEZADO */
+
+.panel-fefo {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 20px;
+    padding: 27px;
+    border-radius: 15px;
+    background: linear-gradient(
+        115deg,
+        var(--fc-primary),
+        var(--fc-accent)
+    );
+    color: white;
+}
+
+.fefo-icono {
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    border: 1px solid rgba(255,255,255,.25);
+    border-radius: 15px;
+    background: rgba(255,255,255,.12);
+}
+
+.fefo-icono svg {
+    width: 30px;
+    height: 30px;
+}
+
+.fefo-texto {
+    flex: 1;
+    min-width: 200px;
+}
+
+.etiqueta {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1.4px;
+    font-weight: 600;
+    opacity: .85;
+}
+
+.fefo-texto h2 {
+    margin: 7px 0;
+    font-size: 21px;
+    font-weight: 700;
+}
+
+.fefo-texto p {
+    max-width: 650px;
+    font-size: 12px;
+    line-height: 1.8;
+    color: rgba(255,255,255,.9);
+}
+
+.boton-fefo {
+    border: 1px solid rgba(255,255,255,.3);
+    background: rgba(255,255,255,.12);
+    color: white;
+}
+
+.boton-fefo:hover {
+    background: rgba(255,255,255,.22);
 }
 
 /* INDICADORES */
@@ -1058,20 +1373,7 @@ button:disabled {
     border: 1px solid var(--fc-border);
     border-radius: 14px;
     background: white;
-    text-align: left;
-    box-shadow: 0 3px 15px rgba(15, 23, 42, 0.03);
-    transition: transform 0.2s, box-shadow 0.2s;
-}
-
-.tarjeta-indicador.interactivo:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 8px 22px rgba(15, 23, 42, 0.08);
-    border-color: var(--fc-accent);
-}
-
-.tarjeta-indicador.seleccionado {
-    border-color: var(--fc-accent);
-    box-shadow: 0 0 0 2px var(--fc-light);
+    box-shadow: 0 3px 15px rgba(15,23,42,.03);
 }
 
 .indicador-superior {
@@ -1085,21 +1387,23 @@ button:disabled {
     color: #64748b;
     font-size: 11px;
     font-weight: 600;
-    line-height: 1.5;
+}
+
+.icono-indicador,
+.icono-seccion,
+.icono-ubicacion,
+.medicamento-icono {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    background: var(--fc-light);
+    color: var(--fc-accent);
+    border-radius: 10px;
 }
 
 .icono-indicador {
-    display: grid;
-    place-items: center;
     width: 35px;
     height: 35px;
-    flex-shrink: 0;
-    border-radius: 9px;
-}
-
-.icono-indicador.principal {
-    background: var(--fc-light);
-    color: var(--fc-accent);
 }
 
 .icono-indicador.verde {
@@ -1120,10 +1424,9 @@ button:disabled {
 .cantidad {
     display: block;
     margin: 13px 0 6px;
-    color: var(--fc-primary);
     font-size: 30px;
     font-weight: 750;
-    letter-spacing: -1px;
+    color: var(--fc-primary);
     overflow-wrap: anywhere;
 }
 
@@ -1140,121 +1443,9 @@ button:disabled {
 }
 
 .tarjeta-indicador p {
-    color: #64748b;
-    font-size: 10px;
+    font-size: 11px;
     line-height: 1.6;
-}
-
-/* PANEL FEFO */
-
-.panel-fefo {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 20px;
-    padding: 25px;
-    overflow: hidden;
-    border-radius: 15px;
-    background: linear-gradient(
-        115deg,
-        var(--fc-primary),
-        var(--fc-accent)
-    );
-    color: white;
-}
-
-.panel-fefo::after {
-    position: absolute;
-    right: -45px;
-    top: -100px;
-    width: 260px;
-    height: 260px;
-    border: 35px solid rgba(255, 255, 255, 0.06);
-    border-radius: 50%;
-    content: '';
-    pointer-events: none;
-}
-
-.fefo-icono {
-    display: grid;
-    place-items: center;
-    width: 65px;
-    height: 65px;
-    flex-shrink: 0;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: 16px;
-    background: rgba(255, 255, 255, 0.1);
-}
-
-.fefo-icono svg {
-    width: 32px;
-    height: 32px;
-}
-
-.fefo-texto {
-    position: relative;
-    z-index: 1;
-    flex: 1;
-}
-
-.etiqueta-fefo {
-    font-size: 9px;
-    font-weight: 600;
-    letter-spacing: 1.5px;
-    opacity: 0.8;
-}
-
-.fefo-texto h2 {
-    margin: 6px 0;
-    font-size: 19px;
-    font-weight: 700;
-}
-
-.fefo-texto p {
-    max-width: 650px;
-    font-size: 12px;
-    line-height: 1.8;
-    color: rgba(255, 255, 255, 0.85);
-}
-
-.boton-fefo {
-    position: relative;
-    z-index: 1;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    padding: 11px 15px;
-    flex-shrink: 0;
-    border: 1px solid rgba(255, 255, 255, 0.3);
-    border-radius: 9px;
-    background: rgba(255, 255, 255, 0.1);
-    color: white;
-    font-size: 12px;
-    font-weight: 600;
-    transition: background 0.2s;
-}
-
-.boton-fefo:hover {
-    background: rgba(255, 255, 255, 0.2);
-}
-
-/* MENSAJE DE ÉXITO */
-
-.mensaje-exito {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 16px;
-    border: 1px solid #bbf7d0;
-    border-radius: 10px;
-    background: #ecfdf5;
-    color: #166534;
-    font-size: 13px;
-}
-
-.mensaje-exito span {
-    flex: 1;
+    color: #64748b;
 }
 
 /* TARJETAS */
@@ -1265,7 +1456,7 @@ button:disabled {
     border: 1px solid var(--fc-border);
     border-radius: 14px;
     background: white;
-    box-shadow: 0 3px 15px rgba(15, 23, 42, 0.03);
+    box-shadow: 0 3px 15px rgba(15,23,42,.03);
 }
 
 .tarjeta-encabezado {
@@ -1285,14 +1476,8 @@ button:disabled {
 }
 
 .icono-seccion {
-    display: grid;
-    place-items: center;
     width: 42px;
     height: 42px;
-    flex-shrink: 0;
-    border-radius: 11px;
-    background: var(--fc-light);
-    color: var(--fc-accent);
 }
 
 .tarjeta-encabezado h2 {
@@ -1316,17 +1501,151 @@ button:disabled {
     font-weight: 600;
 }
 
-.boton-icono {
+/* DISTRIBUCIÓN */
+
+.distribucion-contenido {
+    padding: 24px;
+}
+
+.ubicaciones-grid {
     display: grid;
-    place-items: center;
-    width: 34px;
-    height: 34px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.ubicacion {
+    min-width: 0;
+    padding: 22px;
+    border: 1px solid var(--fc-border);
+    border-radius: 13px;
+    background: var(--fc-background);
+}
+
+.ubicacion-superior {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 18px;
+}
+
+.icono-ubicacion {
+    width: 46px;
+    height: 46px;
+    background: white;
+    border: 1px solid var(--fc-border);
+}
+
+.icono-ubicacion svg {
+    width: 24px;
+    height: 24px;
+}
+
+.etiqueta-ubicacion {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: var(--fc-accent);
+}
+
+.ubicacion h3 {
+    color: var(--fc-primary);
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.stock-ubicacion {
+    display: block;
+    margin: 8px 0;
+    color: var(--fc-primary);
+    font-size: 36px;
+    font-weight: 750;
+    letter-spacing: -1px;
+}
+
+.ubicacion p {
+    color: #64748b;
+    font-size: 12px;
+}
+
+.barra-ubicacion {
+    height: 8px;
+    margin: 20px 0 15px;
+    overflow: hidden;
+    border-radius: 10px;
+    background: #e2e8f0;
+}
+
+.barra-bodega,
+.barra-salida,
+.barra-otras {
+    height: 100%;
+    transition: width .3s ease;
+}
+
+.barra-bodega,
+.punto-bodega {
+    background: var(--fc-primary);
+}
+
+.barra-salida,
+.punto-salida {
+    background: var(--fc-accent);
+}
+
+.barra-otras,
+.punto-otras {
+    background: #94a3b8;
+}
+
+.resumen-distribucion {
+    margin-top: 24px;
+    padding: 20px;
+    border: 1px solid #e2e8f0;
+    border-radius: 11px;
+}
+
+.resumen-superior {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    color: #475569;
+    font-size: 12px;
+}
+
+.resumen-superior strong {
+    color: var(--fc-primary);
+}
+
+.barra-distribucion {
+    display: flex;
+    height: 15px;
+    margin: 16px 0;
+    overflow: hidden;
     border-radius: 8px;
+    background: #e2e8f0;
+}
+
+.leyenda {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    font-size: 11px;
     color: #64748b;
 }
 
-.boton-icono:hover {
-    background: #f1f5f9;
+.leyenda span {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.leyenda i {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 3px;
 }
 
 /* FORMULARIO */
@@ -1341,7 +1660,7 @@ button:disabled {
 
 .titulo-grupo {
     margin-bottom: 20px;
-    padding-bottom: 10px;
+    padding-bottom: 12px;
     border-bottom: 1px solid #edf0f5;
     color: var(--fc-primary);
     font-size: 13px;
@@ -1390,7 +1709,6 @@ button:disabled {
     color: #334155;
     font-size: 13px;
     outline: none;
-    transition: border-color 0.2s, box-shadow 0.2s;
 }
 
 .campo input:focus,
@@ -1400,40 +1718,41 @@ button:disabled {
     box-shadow: 0 0 0 3px var(--fc-light);
 }
 
-.campo input::placeholder {
-    color: #94a3b8;
+.ubicacion-recepcion {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 15px;
+    border: 1px solid var(--fc-border);
+    border-radius: 9px;
+    background: var(--fc-light);
+    color: var(--fc-primary);
 }
 
-.campo small {
+.ubicacion-recepcion strong {
     display: block;
-    margin-top: 7px;
-    color: #64748b;
+    font-size: 13px;
+}
+
+.ubicacion-recepcion small {
+    display: block;
+    margin-top: 5px;
     font-size: 11px;
-    line-height: 1.6;
-}
-
-.campo .input-error {
-    border-color: #ef4444;
-}
-
-.error {
-    margin-top: 6px;
-    color: #dc2626;
-    font-size: 12px;
+    color: #64748b;
 }
 
 .aviso-formulario {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
     margin-top: 24px;
-    padding: 14px;
+    padding: 15px;
     border: 1px solid var(--fc-border);
     border-radius: 9px;
     background: var(--fc-light);
     color: var(--fc-primary);
     font-size: 12px;
-    line-height: 1.6;
+    line-height: 1.7;
 }
 
 .formulario-inferior {
@@ -1447,7 +1766,7 @@ button:disabled {
     border-top: 1px solid #edf0f5;
 }
 
-.formulario-inferior > span {
+.formulario-inferior small {
     color: #64748b;
     font-size: 11px;
 }
@@ -1456,6 +1775,42 @@ button:disabled {
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
+}
+
+.error {
+    display: block;
+    margin-top: 6px;
+    color: #dc2626;
+    font-size: 11px;
+}
+
+/* MENSAJES */
+
+.mensaje-exito,
+.alerta-diferencia {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px;
+    border-radius: 10px;
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.mensaje-exito {
+    border: 1px solid #bbf7d0;
+    background: #ecfdf5;
+    color: #166534;
+}
+
+.mensaje-exito span {
+    flex: 1;
+}
+
+.alerta-diferencia {
+    border: 1px solid #fed7aa;
+    background: #fff7ed;
+    color: #9a3412;
 }
 
 /* FILTROS */
@@ -1472,23 +1827,13 @@ button:disabled {
     display: flex;
     align-items: center;
     flex: 1;
-    min-width: 220px;
+    min-width: 210px;
     gap: 10px;
     padding: 0 13px;
     border: 1px solid #e2e8f0;
     border-radius: 8px;
     background: white;
     color: #94a3b8;
-}
-
-.buscador:focus-within {
-    border-color: var(--fc-accent);
-    box-shadow: 0 0 0 3px var(--fc-light);
-}
-
-.buscador svg {
-    width: 17px;
-    height: 17px;
 }
 
 .buscador input {
@@ -1501,26 +1846,15 @@ button:disabled {
     font-size: 12px;
 }
 
-.buscador input::placeholder {
-    color: #94a3b8;
+.buscador:focus-within {
+    border-color: var(--fc-accent);
+    box-shadow: 0 0 0 3px var(--fc-light);
 }
 
 .filtros select {
     width: auto;
-    min-width: 160px;
+    min-width: 150px;
     font-size: 12px;
-    cursor: pointer;
-}
-
-.boton-limpiar {
-    padding: 10px;
-    color: var(--fc-accent);
-    font-size: 12px;
-    font-weight: 600;
-}
-
-.boton-limpiar:hover {
-    text-decoration: underline;
 }
 
 /* TABLA */
@@ -1532,7 +1866,7 @@ button:disabled {
 
 .tabla {
     width: 100%;
-    min-width: 900px;
+    min-width: 1120px;
     border-collapse: collapse;
     text-align: left;
     font-size: 12px;
@@ -1544,21 +1878,17 @@ button:disabled {
 }
 
 .tabla th {
-    padding: 15px 17px;
+    padding: 15px;
     font-size: 11px;
     font-weight: 700;
     white-space: nowrap;
 }
 
 .tabla td {
-    padding: 17px;
+    padding: 17px 15px;
     border-bottom: 1px solid #edf0f5;
     color: #475569;
     vertical-align: middle;
-}
-
-.tabla tbody tr {
-    transition: background 0.2s;
 }
 
 .tabla tbody tr:hover {
@@ -1569,23 +1899,12 @@ button:disabled {
     display: flex;
     align-items: center;
     gap: 10px;
-    min-width: 155px;
+    min-width: 150px;
 }
 
 .medicamento-icono {
-    display: grid;
-    place-items: center;
     width: 34px;
     height: 34px;
-    flex-shrink: 0;
-    border-radius: 9px;
-    background: var(--fc-light);
-    color: var(--fc-accent);
-}
-
-.medicamento-icono svg {
-    width: 18px;
-    height: 18px;
 }
 
 .medicamento-nombre strong {
@@ -1598,65 +1917,49 @@ button:disabled {
 .medicamento-nombre small {
     display: block;
     margin-top: 4px;
-    color: #64748b;
     font-size: 10px;
+    color: #64748b;
 }
 
 .numero-lote {
     display: inline-block;
-    padding: 5px 8px;
+    padding: 6px 8px;
     border: 1px solid #e2e8f0;
     border-radius: 6px;
     background: #f8fafc;
-    color: #475569;
     font-size: 11px;
-    font-weight: 600;
     white-space: nowrap;
 }
 
-.fecha-vencimiento {
+.stock-etiqueta {
     display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    white-space: nowrap;
-}
-
-.fecha-vencimiento svg {
-    width: 15px;
-    height: 15px;
-}
-
-.texto-rojo {
-    color: #b91c1c;
-    font-weight: 600;
-}
-
-.texto-naranja {
-    color: #c2410c;
-    font-weight: 600;
-}
-
-.existencia {
+    justify-content: center;
+    min-width: 38px;
+    padding: 6px 10px;
+    border-radius: 7px;
+    background: var(--fc-light);
     color: var(--fc-primary);
     font-size: 14px;
     font-weight: 700;
 }
 
+.stock-cero {
+    background: #f1f5f9;
+    color: #94a3b8;
+}
+
+.existencia {
+    color: var(--fc-primary);
+    font-size: 16px;
+    font-weight: 750;
+}
+
 .unidad {
     display: block;
-    margin-top: 3px;
+    margin-top: 4px;
     color: #64748b;
     font-size: 10px;
 }
-
-.sin-stock {
-    margin-top: 5px;
-    color: #b91c1c;
-    font-size: 10px;
-    font-weight: 600;
-}
-
-/* ESTADOS */
 
 .estado {
     display: inline-flex;
@@ -1669,10 +1972,9 @@ button:disabled {
     white-space: nowrap;
 }
 
-.punto-estado {
+.estado i {
     width: 6px;
     height: 6px;
-    flex-shrink: 0;
     border-radius: 50%;
     background: currentColor;
 }
@@ -1682,14 +1984,14 @@ button:disabled {
     color: #047857;
 }
 
-.estado-rojo {
-    background: #fef2f2;
-    color: #b91c1c;
-}
-
 .estado-naranja {
     background: #fff7ed;
     color: #c2410c;
+}
+
+.estado-rojo {
+    background: #fef2f2;
+    color: #b91c1c;
 }
 
 .estado-gris {
@@ -1703,8 +2005,6 @@ button:disabled {
     font-size: 11px;
 }
 
-/* SIN RESULTADOS */
-
 .sin-resultados {
     display: flex;
     flex-direction: column;
@@ -1712,16 +2012,6 @@ button:disabled {
     gap: 12px;
     padding: 40px 20px;
     text-align: center;
-}
-
-.icono-vacio {
-    display: grid;
-    place-items: center;
-    width: 55px;
-    height: 55px;
-    border-radius: 15px;
-    background: var(--fc-light);
-    color: var(--fc-accent);
 }
 
 .sin-resultados strong {
@@ -1740,7 +2030,7 @@ button:disabled {
     display: flex;
     align-items: flex-start;
     gap: 15px;
-    padding: 20px;
+    padding: 22px;
     border: 1px solid var(--fc-border);
     border-radius: 12px;
     background: white;
@@ -1754,20 +2044,17 @@ button:disabled {
 }
 
 .informacion-inventario p {
+    margin-top: 6px;
     color: #64748b;
     font-size: 12px;
     line-height: 1.8;
-}
-
-.informacion-inventario p + p {
-    margin-top: 6px;
 }
 
 /* ANIMACIONES */
 
 .v-enter-active,
 .v-leave-active {
-    transition: opacity 0.25s, transform 0.25s;
+    transition: opacity .25s, transform .25s;
 }
 
 .v-enter-from,
@@ -1788,17 +2075,14 @@ button:disabled {
     .indicadores {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-
-    .panel-fefo {
-        flex-wrap: wrap;
-    }
-
-    .boton-fefo {
-        margin-left: 85px;
-    }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 650px) {
+    .ubicaciones-grid,
+    .campos-grid {
+        grid-template-columns: 1fr;
+    }
+
     .indicadores {
         gap: 10px;
     }
@@ -1807,64 +2091,36 @@ button:disabled {
         padding: 13px;
     }
 
-    .indicador-superior > span {
-        font-size: 10px;
-    }
-
-    .icono-indicador {
-        width: 30px;
-        height: 30px;
-    }
-
     .cantidad {
         font-size: 25px;
     }
 
     .panel-fefo {
         padding: 18px;
-        gap: 13px;
-    }
-
-    .fefo-icono {
-        width: 45px;
-        height: 45px;
-    }
-
-    .fefo-icono svg {
-        width: 24px;
-        height: 24px;
-    }
-
-    .fefo-texto {
-        min-width: 180px;
     }
 
     .fefo-texto h2 {
-        font-size: 16px;
+        font-size: 17px;
     }
 
     .boton-fefo {
         width: 100%;
-        margin-left: 0;
-    }
-
-    .campos-grid {
-        grid-template-columns: 1fr;
     }
 
     .tarjeta-encabezado,
     .formulario,
+    .distribucion-contenido,
     .filtros {
         padding: 16px;
+    }
+
+    .buscador {
+        flex-basis: 100%;
     }
 
     .filtros select {
         flex: 1;
         min-width: 130px;
-    }
-
-    .buscador {
-        flex-basis: 100%;
     }
 
     .acciones-formulario {

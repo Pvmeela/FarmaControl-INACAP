@@ -4,13 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\DetalleDispensacion;
 use App\Models\Dispensacion;
-use App\Models\Lote;
 use App\Models\Medicamento;
-use App\Models\MovimientoInventario;
 use App\Models\Paciente;
 use App\Models\ProgramaSalud;
 use App\Models\Receta;
 use App\Services\SaldoRecetaService;
+use App\Services\InventarioService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -910,25 +909,30 @@ class DispensacionController extends Controller
 
         /*
         |--------------------------------------------------------------------------
-        | Servicio compartido de saldo
+        | Obtener servicios del sistema
         |--------------------------------------------------------------------------
         */
 
         $servicioSaldo = app(SaldoRecetaService::class);
 
+        $inventario = app(InventarioService::class);
+
         /*
         |--------------------------------------------------------------------------
         | Transacción de base de datos
         |--------------------------------------------------------------------------
+        |
+        | La dispensación, su detalle, el descuento de inventario
+        | y la actualización de la receta forman una sola operación.
+        |
         */
 
         DB::transaction(function () use (
             $datos,
             $request,
-            $servicioSaldo
+            $servicioSaldo,
+            $inventario
         ) {
-
-            $hoy = Carbon::today()->toDateString();
 
             /*
             |--------------------------------------------------------------------------
@@ -1059,7 +1063,7 @@ class DispensacionController extends Controller
 
             /*
             |--------------------------------------------------------------------------
-            | Validar condición de prescripción y autorización farmacéutica
+            | Validar prescripción y autorización farmacéutica
             |--------------------------------------------------------------------------
             */
 
@@ -1120,44 +1124,6 @@ class DispensacionController extends Controller
 
             /*
             |--------------------------------------------------------------------------
-            | Validar inventario mediante FEFO
-            |--------------------------------------------------------------------------
-            */
-
-            $lotes = Lote::where(
-                'medicamento_id',
-                $medicamento->id
-            )
-                ->whereDate(
-                    'fecha_vencimiento',
-                    '>',
-                    $hoy
-                )
-                ->where(
-                    'cantidad_disponible',
-                    '>',
-                    0
-                )
-                ->orderBy('fecha_vencimiento')
-                ->orderBy('id')
-                ->lockForUpdate()
-                ->get();
-
-            $stockDisponible = $lotes->sum(
-                'cantidad_disponible'
-            );
-
-            if ($stockDisponible < $datos['cantidad']) {
-                throw ValidationException::withMessages([
-                    'cantidad' =>
-                        'Stock insuficiente. Disponible: '
-                        . $stockDisponible
-                        . ' unidades.',
-                ]);
-            }
-
-            /*
-            |--------------------------------------------------------------------------
             | Registrar dispensación
             |--------------------------------------------------------------------------
             */
@@ -1200,95 +1166,82 @@ class DispensacionController extends Controller
 
                 'medicamento_id' => $medicamento->id,
 
-                'cantidad' => $datos['cantidad'],
+                'cantidad' => (int) $datos['cantidad'],
 
             ]);
 
             /*
             |--------------------------------------------------------------------------
-            | Descontar inventario mediante FEFO
+            | Construir motivo del movimiento de inventario
             |--------------------------------------------------------------------------
             */
 
-            $cantidadPendiente = $datos['cantidad'];
+            $motivo =
+                'Dispensación asistencial simulada #'
+                . $dispensacion->id;
 
-            foreach ($lotes as $lote) {
+            $motivo .= ' - Receta '
+                . $receta->codigo_receta;
 
-                if ($cantidadPendiente <= 0) {
-                    break;
-                }
+            if ($dispensacion->programa_id) {
 
-                $stockAnterior =
-                    $lote->cantidad_disponible;
+                $motivo .= ' - Programa '
+                    . $dispensacion->programa_tipo;
+            }
 
-                $cantidadRetirada = min(
-                    $stockAnterior,
-                    $cantidadPendiente
-                );
+            if (
+                $dispensacion->tipo_retiro ===
+                'tercero_autorizado'
+            ) {
 
-                $stockPosterior =
-                    $stockAnterior - $cantidadRetirada;
+                $motivo .=
+                    ' - Retiro por tercero autorizado';
 
-                $lote->cantidad_disponible =
-                    $stockPosterior;
+            } else {
 
-                $lote->save();
+                $motivo .=
+                    ' - Retiro por paciente';
+            }
 
-                /*
-                |--------------------------------------------------------------------------
-                | Registrar movimiento de inventario
-                |--------------------------------------------------------------------------
-                */
+            if ($medicamento->es_controlado) {
 
-                $motivo =
-                    'Dispensación asistencial simulada #'
-                    . $dispensacion->id;
-
-                if ($dispensacion->programa_id) {
-                    $motivo .= ' - Programa '
-                        . $dispensacion->programa_tipo;
-                }
-
-                if (
-                    $dispensacion->tipo_retiro ===
-                    'tercero_autorizado'
-                ) {
-                    $motivo .= ' - Retiro por tercero autorizado';
-                } else {
-                    $motivo .= ' - Retiro por paciente';
-                }
-
-                MovimientoInventario::create([
-
-                    'lote_id' => $lote->id,
-
-                    'user_id' => $request->user()->id,
-
-                    'tipo' => 'salida',
-
-                    'cantidad' => $cantidadRetirada,
-
-                    'stock_anterior' => $stockAnterior,
-
-                    'stock_posterior' => $stockPosterior,
-
-                    'motivo' => $motivo,
-
-                ]);
-
-                $cantidadPendiente -= $cantidadRetirada;
+                $motivo .=
+                    ' - Medicamento controlado';
             }
 
             /*
             |--------------------------------------------------------------------------
-            | Verificar descuento completo de inventario
+            | Descontar inventario asistencial por ubicación
             |--------------------------------------------------------------------------
+            |
+            | Las dispensaciones utilizan exclusivamente el stock
+            | del área de dispensación CESFAM.
+            |
+            | InventarioService centraliza la validación de stock,
+            | la aplicación de FEFO y el registro de movimientos.
+            |
             */
 
-            if ($cantidadPendiente > 0) {
+            try {
+
+                $inventario->registrarSalida(
+                    (int) $medicamento->id,
+                    (int) $datos['cantidad'],
+                    'cesfam',
+                    (int) $request->user()->id,
+                    $motivo,
+                    'CES-DIS-001'
+                );
+
+            } catch (ValidationException $e) {
+
                 throw ValidationException::withMessages([
                     'cantidad' =>
-                        'No fue posible completar el descuento de inventario.',
+                        $medicamento->nombre
+                        . ': '
+                        . collect($e->errors())
+                            ->flatten()
+                            ->implode(' '),
                 ]);
             }
 
@@ -1338,10 +1291,18 @@ class DispensacionController extends Controller
             $datos['tipo_retiro'] ===
             'tercero_autorizado'
         ) {
-            $mensaje .= ' Retiro por tercero autorizado registrado.';
+
+            $mensaje .=
+                ' Retiro por tercero autorizado registrado.';
+
         } else {
-            $mensaje .= ' Retiro por paciente registrado.';
+
+            $mensaje .=
+                ' Retiro por paciente registrado.';
         }
+
+        $mensaje .=
+            ' Inventario del área de dispensación actualizado.';
 
         return redirect()
             ->route('dispensaciones.index')

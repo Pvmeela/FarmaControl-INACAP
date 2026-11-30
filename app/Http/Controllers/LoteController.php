@@ -13,9 +13,6 @@ use Illuminate\Validation\ValidationException;
 
 class LoteController extends Controller
 {
-    /**
-     * Mostrar lotes, medicamentos y alertas de vencimiento.
-     */
     public function index(
         Request $request,
         InventarioService $inventario
@@ -23,6 +20,9 @@ class LoteController extends Controller
         $entorno = (string) $request->session()->get('entorno');
 
         $inventario->validarEntorno($entorno);
+
+        $bodega = $inventario->obtenerBodega($entorno);
+        $salida = $inventario->obtenerUbicacionSalida($entorno);
 
         $hoy = Carbon::today();
         $limiteAlerta = $hoy->copy()->addDays(30);
@@ -38,21 +38,25 @@ class LoteController extends Controller
                 )->with('ubicacion');
             },
         ])
+            ->where('entorno', $entorno)
             ->whereHas(
                 'stocks.ubicacion',
                 function ($query) use ($entorno) {
                     $query->where('entorno', $entorno);
                 }
             )
-            ->where('entorno', $entorno)
             ->orderBy('fecha_vencimiento')
+            ->orderBy('id')
             ->get()
-            ->map(function ($lote) use ($hoy, $limiteAlerta) {
-
+            ->map(function ($lote) use (
+                $hoy,
+                $limiteAlerta,
+                $bodega,
+                $salida
+            ) {
                 $vencimiento = $lote->fecha_vencimiento;
 
-                // Clasificar el estado de vencimiento.
-                if ($vencimiento->lt($hoy)) {
+                if ($vencimiento->lte($hoy)) {
                     $estado = 'vencido';
                 } elseif ($vencimiento->lte($limiteAlerta)) {
                     $estado = 'proximo_vencer';
@@ -60,7 +64,20 @@ class LoteController extends Controller
                     $estado = 'vigente';
                 }
 
-                // Agregar información para la pantalla.
+                $stockBodega = (int) $lote->stocks
+                    ->where('ubicacion_id', $bodega->id)
+                    ->sum('cantidad');
+
+                $stockSalida = (int) $lote->stocks
+                    ->where('ubicacion_id', $salida->id)
+                    ->sum('cantidad');
+
+                $stockTotal = (int) $lote->stocks
+                    ->sum('cantidad');
+
+                $utilizable = $vencimiento->gt($hoy)
+                    && $lote->medicamento?->activo;
+
                 $lote->setAttribute(
                     'estado_vencimiento',
                     $estado
@@ -71,16 +88,44 @@ class LoteController extends Controller
                     (int) $hoy->diffInDays($vencimiento, false)
                 );
 
-                // Mostrar solamente el stock del entorno seleccionado.
+                $lote->setAttribute(
+                    'stock_bodega',
+                    $stockBodega
+                );
+
+                $lote->setAttribute(
+                    'stock_salida',
+                    $stockSalida
+                );
+
+                $lote->setAttribute(
+                    'stock_otras_ubicaciones',
+                    $stockTotal - $stockBodega - $stockSalida
+                );
+
+                $lote->setAttribute(
+                    'diferencia_stock',
+                    (int) $lote->cantidad_disponible - $stockTotal
+                );
+
                 $lote->setAttribute(
                     'cantidad_disponible',
-                    (int) $lote->stocks->sum('cantidad')
+                    $stockTotal
+                );
+
+                $lote->setAttribute(
+                    'cantidad_utilizable',
+                    $utilizable ? $stockTotal : 0
+                );
+
+                $lote->setAttribute(
+                    'stock_salida_utilizable',
+                    $utilizable ? $stockSalida : 0
                 );
 
                 return $lote;
             });
 
-        // Obtener medicamentos activos.
         $medicamentos = Medicamento::where('activo', true)
             ->orderBy('nombre')
             ->get(['id', 'nombre', 'codigo']);
@@ -88,12 +133,24 @@ class LoteController extends Controller
         return inertia('Lotes/Index', [
             'lotes' => $lotes,
             'medicamentos' => $medicamentos,
+            'entorno' => $entorno,
+
+            'ubicaciones' => [
+                'bodega' => [
+                    'id' => $bodega->id,
+                    'codigo' => $bodega->codigo,
+                    'nombre' => $bodega->nombre,
+                ],
+
+                'salida' => [
+                    'id' => $salida->id,
+                    'codigo' => $salida->codigo,
+                    'nombre' => $salida->nombre,
+                ],
+            ],
         ]);
     }
 
-    /**
-     * Registrar un nuevo lote y su movimiento de entrada.
-     */
     public function store(
         Request $request,
         InventarioService $inventario
@@ -104,20 +161,24 @@ class LoteController extends Controller
                 'integer',
                 'exists:medicamentos,id',
             ],
+
             'numero_lote' => [
                 'required',
                 'string',
                 'max:100',
             ],
+
             'fecha_vencimiento' => [
                 'required',
                 'date',
             ],
+
             'fecha_recepcion' => [
                 'required',
                 'date',
                 'before_or_equal:today',
             ],
+
             'cantidad_inicial' => [
                 'required',
                 'integer',
@@ -135,22 +196,19 @@ class LoteController extends Controller
             $inventario,
             $entorno
         ) {
-
-            // Bloquear el medicamento durante el registro.
             $medicamento = Medicamento::whereKey(
                 $datos['medicamento_id']
             )
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            // Validar que el medicamento esté activo.
             if (! $medicamento->activo) {
                 throw ValidationException::withMessages([
-                    'medicamento_id' => 'Debes seleccionar un medicamento activo.',
+                    'medicamento_id' =>
+                        'Debes seleccionar un medicamento activo.',
                 ]);
             }
 
-            // Evitar duplicados del mismo lote y medicamento.
             $existe = Lote::where(
                 'medicamento_id',
                 $datos['medicamento_id']
@@ -164,11 +222,11 @@ class LoteController extends Controller
 
             if ($existe) {
                 throw ValidationException::withMessages([
-                    'numero_lote' => 'Este número de lote ya está registrado para el medicamento.',
+                    'numero_lote' =>
+                        'Este número de lote ya está registrado para el medicamento.',
                 ]);
             }
 
-            // Crear el lote con sus existencias iniciales.
             $lote = Lote::create([
                 'medicamento_id' => $datos['medicamento_id'],
                 'entorno' => $entorno,
@@ -179,13 +237,11 @@ class LoteController extends Controller
                 'cantidad_disponible' => $datos['cantidad_inicial'],
             ]);
 
-            // Asignar el stock a la bodega del entorno seleccionado.
             $stockUbicacion = $inventario->registrarEntrada(
                 $lote,
                 $entorno
             );
 
-            // Registrar automáticamente el movimiento de entrada.
             MovimientoInventario::create([
                 'lote_id' => $lote->id,
                 'ubicacion_id' => $stockUbicacion->ubicacion_id,
@@ -194,7 +250,7 @@ class LoteController extends Controller
                 'cantidad' => $datos['cantidad_inicial'],
                 'stock_anterior' => 0,
                 'stock_posterior' => $datos['cantidad_inicial'],
-                'motivo' => 'Registro inicial del lote '.
+                'motivo' => 'Registro inicial del lote ' .
                     $datos['numero_lote'],
             ]);
 
@@ -204,7 +260,7 @@ class LoteController extends Controller
             ->route('lotes.index')
             ->with(
                 'success',
-                'Lote registrado correctamente y entrada de inventario registrada.'
+                'Lote registrado correctamente en la bodega del entorno.'
             );
     }
 }
