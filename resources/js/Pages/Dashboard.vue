@@ -312,6 +312,95 @@ function cerrarSesion() {
         },
     })
 }
+
+// ORGANIZACIÓN DEL MENÚ POR CATEGORÍAS
+
+const categoriasMenu = [
+    {
+        id: 'farmaceutica',
+        titulo: 'GESTIÓN FARMACÉUTICA',
+        rutas: ['/medicamentos'],
+    },
+    {
+        id: 'logistica',
+        titulo: 'LOGÍSTICA E INVENTARIO',
+        rutas: [
+            '/lotes',
+            '/movimientos',
+            '/transferencias',
+        ],
+    },
+    {
+        id: 'comercial',
+        titulo: 'GESTIÓN COMERCIAL',
+        entornos: ['privada'],
+        rutas: ['/ventas', '/recetas'],
+    },
+    {
+        id: 'asistencial',
+        titulo: 'GESTIÓN ASISTENCIAL',
+        entornos: ['cesfam'],
+        rutas: [
+            '/pacientes',
+            '/recetas',
+            '/programas-salud',
+            '/dispensaciones',
+        ],
+    },
+]
+
+const gruposCerrados = ref({})
+
+const gruposMenu = computed(() => {
+
+    const categorias = categoriasMenu.filter(
+        categoria =>
+            !categoria.entornos ||
+            categoria.entornos.includes(entornoActual.value)
+    )
+
+    const grupos = categorias.map(categoria => ({
+        ...categoria,
+        modulos: categoria.rutas
+            .map(ruta =>
+                modulosVisibles.value.find(
+                    modulo => modulo.enlace === ruta
+                )
+            )
+            .filter(Boolean),
+    }))
+
+    const rutasAsignadas = new Set(
+        categorias.flatMap(categoria => categoria.rutas)
+    )
+
+    const otros = modulosVisibles.value.filter(
+        modulo => !rutasAsignadas.has(modulo.enlace)
+    )
+
+    if (otros.length) {
+        grupos.push({
+            id: 'otros',
+            titulo: 'OTROS MÓDULOS',
+            modulos: otros,
+        })
+    }
+
+    return grupos.filter(
+        grupo => grupo.modulos.length > 0
+    )
+})
+
+function grupoAbierto(id) {
+    return (menuContraido.value && !menuMovil.value) ||
+        !gruposCerrados.value[id]
+}
+
+function alternarGrupo(id) {
+    gruposCerrados.value[id] =
+        !gruposCerrados.value[id]
+}
+
 </script>
 
 <template>
@@ -393,12 +482,39 @@ function cerrarSesion() {
                     <span>Panel principal</span>
                 </Link>
 
-                <p class="grupo-titulo">
-                    GESTIÓN FARMACÉUTICA
-                </p>
+                <template
+                    v-for="grupo in gruposMenu"
+                    :key="grupo.id"
+                >
+                    <button
+                        type="button"
+                        class="grupo-titulo fc-grupo-titulo"
+                        :aria-expanded="grupoAbierto(grupo.id)"
+                        :aria-controls="'menu-' + grupo.id"
+                        @click="alternarGrupo(grupo.id)"
+                    >
+                        <span>{{ grupo.titulo }}</span>
 
-                <Link
-                    v-for="modulo in modulosVisibles"
+                        <svg
+                            viewBox="0 0 24 24"
+                            class="fc-grupo-flecha"
+                            :class="{
+                                'fc-grupo-cerrado':
+                                    !grupoAbierto(grupo.id)
+                            }"
+                            aria-hidden="true"
+                        >
+                            <path d="M6 9l6 6 6-6" />
+                        </svg>
+                    </button>
+
+                    <div
+                        v-show="grupoAbierto(grupo.id)"
+                        :id="'menu-' + grupo.id"
+                        class="fc-grupo-enlaces"
+                    >
+                        <Link
+                    v-for="modulo in grupo.modulos"
                     :key="modulo.enlace"
                     :href="modulo.enlace"
                     :title="modulo.nombre"
@@ -411,6 +527,8 @@ function cerrarSesion() {
 
                     <span>{{ modulo.nombre }}</span>
                 </Link>
+                    </div>
+                </template>
 
                 <!-- ADMINISTRACIÓN -->
 
@@ -2675,4 +2793,87 @@ function cerrarSesion() {
 [data-entorno="cesfam"] .pie-pagina {
     border-top-color: #E6E0EF;
 }
+
+/* AGRUPACIÓN DE MÓDULOS */
+
+.fc-grupo-titulo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    width: calc(100% - 20px);
+    padding: 4px 0;
+    border: 0;
+    background: transparent;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.fc-grupo-titulo span {
+    white-space: normal;
+    line-height: 1.5;
+}
+
+.fc-grupo-titulo:hover {
+    opacity: 1;
+    filter: brightness(1.15);
+}
+
+.fc-grupo-titulo:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+    border-radius: 4px;
+}
+
+.fc-grupo-flecha {
+    width: 13px;
+    height: 13px;
+    flex-shrink: 0;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform .2s ease;
+}
+
+.fc-grupo-cerrado {
+    transform: rotate(-90deg);
+}
+
+.fc-grupo-enlaces {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+[data-entorno="cesfam"] .fc-grupo-titulo {
+    color: #665579;
+}
+
+@media (min-width: 769px) {
+    .menu-contraido .fc-grupo-titulo {
+        display: none;
+    }
+
+    .menu-contraido .fc-grupo-enlaces {
+        margin-top: 8px;
+        padding-top: 8px;
+        border-top: 1px solid rgba(128, 128, 128, .18);
+    }
+}
+
+@media (max-width: 768px) {
+    .menu-contraido .fc-grupo-titulo {
+        display: flex;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fc-grupo-flecha {
+        transition: none;
+    }
+}
+
 </style>
