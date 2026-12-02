@@ -17,6 +17,8 @@ use App\Http\Controllers\DispensacionController;
 use App\Http\Controllers\UsuarioController;
 use App\Http\Controllers\ProgramaSaludController;
 use App\Http\Controllers\CanastaMedicamentoController;
+use App\Http\Controllers\ProveedorController;
+use App\Http\Controllers\OrdenCompraController;
 
 /*
 |--------------------------------------------------------------------------
@@ -93,6 +95,68 @@ Route::middleware([
     'auth',
     'usuario.activo'
 ])->group(function () {
+
+// Gestión de proveedores y órdenes de compra.
+
+Route::middleware(
+    'rol:Administrador,Quimico Farmaceutico,Tecnico en Farmacia'
+)->group(function () {
+
+    Route::get('/proveedores', [
+        ProveedorController::class,
+        'index'
+    ])->name('proveedores.index');
+
+    Route::get('/ordenes-compra', [
+        OrdenCompraController::class,
+        'index'
+    ])->name('ordenes-compra.index');
+
+    Route::post('/ordenes-compra/{orden}/recepcionar', [
+        OrdenCompraController::class,
+        'recepcionar'
+    ])->whereNumber('orden')
+        ->name('ordenes-compra.recepcionar');
+
+});
+
+Route::middleware(
+    'rol:Administrador,Quimico Farmaceutico'
+)->group(function () {
+
+    Route::post('/proveedores', [
+        ProveedorController::class,
+        'store'
+    ])->name('proveedores.store');
+       
+    Route::put('/proveedores/{proveedor}', [
+        ProveedorController::class,
+        'update'
+    ])->name('proveedores.update');
+
+    Route::patch('/proveedores/{proveedor}/estado', [
+        ProveedorController::class,
+        'cambiarEstado'
+    ])->name('proveedores.estado');
+
+    Route::post('/ordenes-compra', [
+        OrdenCompraController::class,
+        'store'
+    ])->name('ordenes-compra.store');
+
+    Route::patch('/ordenes-compra/{orden}/emitir', [
+        OrdenCompraController::class,
+        'emitir'
+    ])->whereNumber('orden')
+        ->name('ordenes-compra.emitir');
+
+    Route::patch('/ordenes-compra/{orden}/cancelar', [
+        OrdenCompraController::class,
+        'cancelar'
+    ])->whereNumber('orden')
+        ->name('ordenes-compra.cancelar');
+
+});
 
     /*
     |--------------------------------------------------------------------------
