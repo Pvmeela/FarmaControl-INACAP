@@ -73,18 +73,6 @@ const modulos = [
         entornos: ['privada', 'cesfam'],
     },
     {
-        nombre: 'Movimientos',
-        ruta: '/movimientos',
-        icono: 'movimientos',
-        entornos: ['privada', 'cesfam'],
-    },
-    {
-        nombre: 'Transferencias',
-        ruta: '/transferencias',
-        icono: 'transferencias',
-        entornos: ['privada', 'cesfam'],
-    },
-    {
         nombre: 'Ventas',
         ruta: '/ventas',
         icono: 'ventas',
@@ -130,7 +118,7 @@ const modulosVisibles = computed(() =>
         }
 
         if (
-            ['Dispensaciones', 'Transferencias'].includes(modulo.nombre)
+            modulo.nombre === 'Dispensaciones'
         ) {
             return puedeConsultarDispensaciones.value
         }
@@ -160,7 +148,11 @@ const iconos = {
 function rutaActiva(ruta) {
     const actual = page.url.split('?')[0]
 
-    return actual === ruta || actual.startsWith(ruta + '/')
+    const rutas = ruta === '/lotes'
+        ? ['/lotes', '/movimientos', '/transferencias', '/proveedores']
+        : [ruta]
+
+    return rutas.some(r => actual === r || actual.startsWith(r + '/'))
 }
 
 function alternarMenu() {
