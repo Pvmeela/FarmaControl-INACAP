@@ -373,6 +373,11 @@ function guardarLote() {
 
             <nav class="accesos-inventario" aria-label="Gestión de inventario">
                 <Link v-if="puedeConsultar" href="/proveedores" class="acceso-inventario">Proveedores</Link>
+                <Link v-if="puedeConsultar"
+                    href="/ordenes-compra"
+                    class="acceso-inventario">
+                    Órdenes de compra
+                </Link>
                 <Link href="/movimientos" class="acceso-inventario">Movimientos</Link>
                 <Link v-if="puedeConsultar" href="/transferencias" class="acceso-inventario">Transferencias</Link>
             </nav>
