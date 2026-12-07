@@ -157,6 +157,108 @@ class InventarioService
         });
     }
 
+    public function incrementarExistencias(
+        int $loteId,
+        int $cantidad,
+        string $entorno,
+        int $usuarioId,
+        string $motivo
+    ): StockUbicacion {
+
+        $this->validarEntorno($entorno);
+
+        if ($cantidad <= 0) {
+            throw ValidationException::withMessages([
+                'cantidad' => 'La cantidad debe ser mayor que cero.',
+            ]);
+        }
+
+        return DB::transaction(function () use (
+            $loteId,
+            $cantidad,
+            $entorno,
+            $usuarioId,
+            $motivo
+        ) {
+            $referencia = Lote::whereKey($loteId)
+                ->where('entorno', $entorno)
+                ->firstOrFail();
+
+            $medicamento = Medicamento::whereKey(
+                $referencia->medicamento_id
+            )->lockForUpdate()->firstOrFail();
+
+            if (!$medicamento->activo) {
+                throw ValidationException::withMessages([
+                    'medicamento_id' =>
+                        'El medicamento está inactivo.',
+                ]);
+            }
+
+            $lote = Lote::whereKey($loteId)
+                ->where('entorno', $entorno)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lote->fecha_vencimiento->lte(Carbon::today())) {
+                throw ValidationException::withMessages([
+                    'lote' => 'No se puede ingresar un lote vencido.',
+                ]);
+            }
+
+            $bodega = $this->obtenerBodega($entorno);
+
+            $stockAnterior = (int) $lote->cantidad_disponible;
+
+            $totalUbicaciones = (int) $lote->stocks()
+                ->sum('cantidad');
+
+            if ($stockAnterior !== $totalUbicaciones) {
+                throw ValidationException::withMessages([
+                    'cantidad' =>
+                        'Se detectó una diferencia de stock en el lote.',
+                ]);
+            }
+
+            $stock = StockUbicacion::where(
+                'lote_id',
+                $lote->id
+            )
+                ->where('ubicacion_id', $bodega->id)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$stock) {
+                $stock = StockUbicacion::create([
+                    'lote_id' => $lote->id,
+                    'ubicacion_id' => $bodega->id,
+                    'cantidad' => 0,
+                ]);
+            }
+
+            $stock->cantidad += $cantidad;
+            $stock->save();
+
+            $lote->cantidad_inicial += $cantidad;
+            $lote->cantidad_disponible += $cantidad;
+            $lote->save();
+
+            MovimientoInventario::create([
+                'lote_id' => $lote->id,
+                'ubicacion_id' => $bodega->id,
+                'user_id' => $usuarioId,
+                'tipo' => 'entrada',
+                'cantidad' => $cantidad,
+                'stock_anterior' => $stockAnterior,
+                'stock_posterior' => $lote->cantidad_disponible,
+                'motivo' => $motivo,
+            ]);
+
+            return $stock;
+
+        }, 3);
+    }
+
     /**
      * Registrar una salida de medicamentos aplicando FEFO.
      */

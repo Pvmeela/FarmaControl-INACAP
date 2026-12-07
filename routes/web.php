@@ -17,6 +17,9 @@ use App\Http\Controllers\DispensacionController;
 use App\Http\Controllers\UsuarioController;
 use App\Http\Controllers\ProgramaSaludController;
 use App\Http\Controllers\CanastaMedicamentoController;
+use App\Http\Controllers\ProveedorController;
+use App\Http\Controllers\OrdenCompraController;
+use App\Http\Controllers\ReposicionStockController;
 
 /*
 |--------------------------------------------------------------------------
@@ -93,6 +96,138 @@ Route::middleware([
     'auth',
     'usuario.activo'
 ])->group(function () {
+
+    /*
+    |--------------------------------------------------------------------------
+    | Reposición y diferencias de stock
+    |--------------------------------------------------------------------------
+    |
+    | Disponible en Farmacia Privada y CESFAM.
+    | La resolución de ajustes está restringida al Administrador
+    | y al Químico Farmacéutico.
+    |
+    */
+
+    Route::middleware(
+        'rol:Administrador,Quimico Farmaceutico,Tecnico en Farmacia'
+    )->group(function () {
+
+        Route::get('/reposicion-stock', [
+            ReposicionStockController::class,
+            'index'
+        ])->name('reposicion-stock.index');
+
+        Route::post('/reposicion-stock/reponer', [
+            ReposicionStockController::class,
+            'reponer'
+        ])->name('reposicion-stock.reponer');
+
+        Route::post('/reposicion-stock/conteos', [
+            ReposicionStockController::class,
+            'registrarConteo'
+        ])->name('reposicion-stock.conteos');
+
+    });
+
+    Route::middleware(
+        'rol:Administrador,Quimico Farmaceutico'
+    )->group(function () {
+
+        Route::patch('/reposicion-stock/ajustes/{ajuste}/resolver', [
+            ReposicionStockController::class,
+            'resolver'
+        ])->whereNumber('ajuste')
+            ->name('reposicion-stock.resolver');
+
+    });
+
+    /*
+    |--------------------------------------------------------------------------
+    | Gestión de proveedores y órdenes de compra
+    |--------------------------------------------------------------------------
+    |
+    | Disponible en ambos entornos.
+    | Los permisos dependen del rol del usuario autenticado.
+    |
+    */
+
+    Route::middleware(
+        'rol:Administrador,Quimico Farmaceutico,Tecnico en Farmacia'
+    )->group(function () {
+
+        // Consultar proveedores.
+
+        Route::get('/proveedores', [
+            ProveedorController::class,
+            'index'
+        ])->name('proveedores.index');
+
+        // Consultar órdenes de compra.
+
+        Route::get('/ordenes-compra', [
+            OrdenCompraController::class,
+            'index'
+        ])->name('ordenes-compra.index');
+
+        // Registrar recepción de medicamentos.
+
+        Route::post('/ordenes-compra/{orden}/recepcionar', [
+            OrdenCompraController::class,
+            'recepcionar'
+        ])->whereNumber('orden')
+            ->name('ordenes-compra.recepcionar');
+
+    });
+
+    Route::middleware(
+        'rol:Administrador,Quimico Farmaceutico'
+    )->group(function () {
+
+        // Registrar proveedores.
+
+        Route::post('/proveedores', [
+            ProveedorController::class,
+            'store'
+        ])->name('proveedores.store');
+
+        // Actualizar proveedores.
+
+        Route::put('/proveedores/{proveedor}', [
+            ProveedorController::class,
+            'update'
+        ])->name('proveedores.update');
+
+        // Activar o desactivar proveedores.
+
+        Route::patch('/proveedores/{proveedor}/estado', [
+            ProveedorController::class,
+            'cambiarEstado'
+        ])->name('proveedores.estado');
+
+        // Crear órdenes de compra.
+
+        Route::post('/ordenes-compra', [
+            OrdenCompraController::class,
+            'store'
+        ])->name('ordenes-compra.store');
+
+        // Emitir órdenes de compra.
+
+        Route::patch('/ordenes-compra/{orden}/emitir', [
+            OrdenCompraController::class,
+            'emitir'
+        ])->whereNumber('orden')
+            ->name('ordenes-compra.emitir');
+
+        // Cancelar órdenes de compra.
+
+        Route::patch('/ordenes-compra/{orden}/cancelar', [
+            OrdenCompraController::class,
+            'cancelar'
+        ])->whereNumber('orden')
+            ->name('ordenes-compra.cancelar');
+
+    });
 
     /*
     |--------------------------------------------------------------------------
@@ -208,7 +343,6 @@ Route::middleware([
         ])->name('transferencias.store');
 
     });
-
 
     /*
     |--------------------------------------------------------------------------

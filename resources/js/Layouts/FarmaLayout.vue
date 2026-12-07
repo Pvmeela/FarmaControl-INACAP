@@ -23,7 +23,13 @@ const logoDisponible = ref(true)
 
 const usuario = computed(() => page.props.auth?.user ?? null)
 const nombreUsuario = computed(() => usuario.value?.name ?? 'Usuario')
-const rolUsuario = computed(() => usuario.value?.rol ?? 'Sin rol asignado')
+
+const rolUsuario = computed(() => {
+    const rol = usuario.value?.rol
+    return typeof rol === 'string'
+        ? rol
+        : rol?.nombre ?? 'Sin rol asignado'
+})
 
 const entorno = computed(() =>
     ['privada', 'cesfam'].includes(page.props.entorno)
@@ -47,17 +53,28 @@ const iniciales = computed(() =>
         .toUpperCase()
 )
 
+// ROLES Y PERMISOS
+
+const rolesOperativos = [
+    'Administrador',
+    'Quimico Farmaceutico',
+    'Tecnico en Farmacia',
+]
+
+const rolesGestion = [
+    'Administrador',
+    'Quimico Farmaceutico',
+]
+
 const esAdministrador = computed(() =>
     rolUsuario.value === 'Administrador'
 )
 
 const puedeConsultarDispensaciones = computed(() =>
-    [
-        'Administrador',
-        'Quimico Farmaceutico',
-        'Tecnico en Farmacia',
-    ].includes(rolUsuario.value)
+    rolesOperativos.includes(rolUsuario.value)
 )
+
+// MÓDULOS DEL SISTEMA
 
 const modulos = [
     {
@@ -83,6 +100,28 @@ const modulos = [
         ruta: '/transferencias',
         icono: 'transferencias',
         entornos: ['privada', 'cesfam'],
+        roles: rolesOperativos,
+    },
+    {
+        nombre: 'Reposición y ajustes',
+        ruta: '/reposicion-stock',
+        icono: 'reposicion',
+        entornos: ['privada', 'cesfam'],
+        roles: rolesOperativos,
+    },
+    {
+        nombre: 'Proveedores',
+        ruta: '/proveedores',
+        icono: 'proveedores',
+        entornos: ['privada', 'cesfam'],
+        roles: rolesOperativos,
+    },
+    {
+        nombre: 'Órdenes de compra',
+        ruta: '/ordenes-compra',
+        icono: 'compras',
+        entornos: ['privada', 'cesfam'],
+        roles: rolesOperativos,
     },
     {
         nombre: 'Ventas',
@@ -101,6 +140,7 @@ const modulos = [
         ruta: '/programas-salud',
         icono: 'pacientes',
         entornos: ['cesfam'],
+        roles: rolesGestion,
     },
     {
         nombre: 'Recetas',
@@ -113,6 +153,7 @@ const modulos = [
         ruta: '/dispensaciones',
         icono: 'dispensaciones',
         entornos: ['cesfam'],
+        roles: rolesOperativos,
     },
 ]
 
@@ -122,22 +163,18 @@ const modulosVisibles = computed(() =>
             return false
         }
 
-        if (modulo.nombre === 'Programas de salud') {
-            return [
-                'Administrador',
-                'Quimico Farmaceutico',
-            ].includes(rolUsuario.value)
-        }
-
         if (
-            ['Dispensaciones', 'Transferencias'].includes(modulo.nombre)
+            modulo.roles &&
+            !modulo.roles.includes(rolUsuario.value)
         ) {
-            return puedeConsultarDispensaciones.value
+            return false
         }
 
         return true
     })
 )
+
+// ICONOS
 
 const iconos = {
     dashboard: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
@@ -145,6 +182,9 @@ const iconos = {
     inventario: 'M3 7l9-4 9 4v10l-9 4-9-4z M3 7l9 4 9-4 M12 11v10',
     movimientos: 'M3 7h17 M16 3l4 4-4 4 M21 17H4 M8 13l-4 4 4 4',
     transferencias: 'M3 7h18 M17 3l4 4-4 4 M21 17H3 M7 13l-4 4 4 4',
+    reposicion: 'M20 7v5h-5 M4 17v-5h5 M5 9a8 8 0 0 1 13-4l2 2 M4 17l2 2a8 8 0 0 0 13-4',
+    proveedores: 'M3 4h12v13H3z M15 8h4l3 4v5h-7 M7 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4 M18 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4',
+    compras: 'M6 3h12v18H6z M9 3V2h6v1 M9 9h6 M9 13h6 M9 17h4',
     ventas: 'M3 3h2l3 12h11l2-9H6 M9 20h.01 M18 20h.01',
     pacientes: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M19 8v6 M16 11h6',
     recetas: 'M6 3h9l5 5v13H6z M14 3v6h6 M9 13h8 M9 17h8',
@@ -204,6 +244,15 @@ const categoriasMenu = [
             '/lotes',
             '/movimientos',
             '/transferencias',
+            '/reposicion-stock',
+        ],
+    },
+    {
+        id: 'abastecimiento',
+        titulo: 'COMPRAS Y ABASTECIMIENTO',
+        rutas: [
+            '/proveedores',
+            '/ordenes-compra',
         ],
     },
     {
@@ -277,6 +326,7 @@ function alternarGrupo(id) {
         !gruposCerrados.value[id]
 }
 
+// FECHA Y HORA DE CHILE
 
 const relojChile = ref(new Date())
 let intervaloRelojChile = null
@@ -417,20 +467,20 @@ onUnmounted(() => {
                         class="fc-grupo-enlaces"
                     >
                         <Link
-                    v-for="modulo in grupo.modulos"
-                    :key="modulo.ruta"
-                    :href="modulo.ruta"
-                    :title="modulo.nombre"
-                    class="enlace-menu"
-                    :class="{ activo: rutaActiva(modulo.ruta) }"
-                    @click="cerrarMenus"
-                >
-                    <svg viewBox="0 0 24 24">
-                        <path :d="iconos[modulo.icono]" />
-                    </svg>
+                            v-for="modulo in grupo.modulos"
+                            :key="modulo.ruta"
+                            :href="modulo.ruta"
+                            :title="modulo.nombre"
+                            class="enlace-menu"
+                            :class="{ activo: rutaActiva(modulo.ruta) }"
+                            @click="cerrarMenus"
+                        >
+                            <svg viewBox="0 0 24 24">
+                                <path :d="iconos[modulo.icono]" />
+                            </svg>
 
-                    <span>{{ modulo.nombre }}</span>
-                </Link>
+                            <span>{{ modulo.nombre }}</span>
+                        </Link>
                     </div>
                 </template>
 
@@ -1246,8 +1296,6 @@ onUnmounted(() => {
     min-width: 0;
 }
 
-
-
 @media (min-width: 769px) {
     .menu-contraido .fc-grupo-titulo {
         display: none;
@@ -1271,7 +1319,6 @@ onUnmounted(() => {
         transition: none;
     }
 }
-
 
 /* FC-IDENTIDAD-UNIFICADA */
 
@@ -1605,7 +1652,6 @@ onUnmounted(() => {
     }
 }
 
-
 /* FC-LAYOUT-FINAL */
 
 .farma-layout {
@@ -1882,7 +1928,6 @@ onUnmounted(() => {
         padding-right: 6px;
     }
 }
-
 
 /* FC-ORDEN-ENCABEZADO-FINAL */
 

@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, nextTick } from 'vue'
-import { Head, Link, useForm } from '@inertiajs/vue3'
+import { Head, Link, useForm, usePage } from '@inertiajs/vue3'
 import FarmaLayout from '../../Layouts/FarmaLayout.vue'
 
 const props = defineProps({
@@ -21,6 +21,9 @@ const props = defineProps({
         default: () => ({}),
     },
 })
+
+const page = usePage()
+const puedeConsultar = computed(() => ['Administrador', 'Quimico Farmaceutico', 'Tecnico en Farmacia'].includes(page.props.auth?.user?.rol))
 
 const esCesfam = computed(() => props.entorno === 'cesfam')
 
@@ -366,13 +369,25 @@ function guardarLote() {
                     </p>
                 </div>
 
-                <Link href="/movimientos" class="boton-fefo">
-                    <svg viewBox="0 0 24 24">
-                        <path :d="iconos.movimientos" />
-                    </svg>
-                    Ver movimientos
-                </Link>
             </section>
+
+            <nav class="accesos-inventario" aria-label="Gestión de inventario">
+                <Link v-if="puedeConsultar" href="/proveedores" class="acceso-inventario">Proveedores</Link>
+                <Link v-if="puedeConsultar"
+                    href="/ordenes-compra"
+                    class="acceso-inventario">
+                    Órdenes de compra
+                </Link>
+                <Link
+                    v-if="puedeConsultar"
+                    href="/reposicion-stock"
+                    class="acceso-inventario"
+            >
+                    Reposición y ajustes
+                </Link>
+                <Link href="/movimientos" class="acceso-inventario">Movimientos</Link>
+                <Link v-if="puedeConsultar" href="/transferencias" class="acceso-inventario">Transferencias</Link>
+            </nav>
 
             <!-- INDICADORES GENERALES -->
 
@@ -1212,6 +1227,26 @@ function guardarLote() {
 </template>
 
 <style scoped>
+.accesos-inventario {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+.acceso-inventario {
+    flex: 1 1 180px;
+    padding: 18px;
+    border: 1px solid var(--fc-border);
+    border-radius: 12px;
+    background: white;
+    color: var(--fc-primary);
+    font-weight: 650;
+    text-align: center;
+}
+.acceso-inventario:hover {
+    background: var(--fc-light);
+    border-color: var(--fc-accent);
+}
+
 .modulo-inventario {
     display: flex;
     flex-direction: column;
