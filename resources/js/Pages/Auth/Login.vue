@@ -708,7 +708,7 @@ const iniciarSesion = () => {
         ),
         var(--fc-background);
 
-    font-family: 'Inter', sans-serif;
+    font-family: 'Roboto', Arial, sans-serif;
 }
 
 .login-page * {

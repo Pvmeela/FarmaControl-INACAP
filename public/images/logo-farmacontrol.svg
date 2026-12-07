@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 220">
+    <defs>
+        <linearGradient id="gradiente" x1="0%" y1="100%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#20B7B3"/>
+            <stop offset="100%" stop-color="#6654B5"/>
+        </linearGradient>
+    </defs>
+
+    <g fill="none"
+       stroke="url(#gradiente)"
+       stroke-width="9"
+       stroke-linejoin="round">
+
+        <path d="M142 119V44Q142 20 118 20H77V77H44Q20 77 20 101V143H77V177Q77 200 100 200H142V153"/>
+
+        <path d="M142 77H200V117Q200 143 174 143H106C79 143 79 112 101 108C101 82 142 82 142 108V132"/>
+
+    </g>
+</svg>

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, onMounted, onUnmounted } from 'vue'
 import { Link, router, usePage } from '@inertiajs/vue3'
 
 const page = usePage()
@@ -277,6 +277,45 @@ function alternarGrupo(id) {
         !gruposCerrados.value[id]
 }
 
+
+const relojChile = ref(new Date())
+let intervaloRelojChile = null
+
+const fechaChile = computed(() => {
+    const fecha = new Intl.DateTimeFormat('es-CL', {
+        timeZone: 'America/Santiago',
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+    }).format(relojChile.value)
+
+    return fecha.charAt(0).toUpperCase() + fecha.slice(1)
+})
+
+const horaChile = computed(() =>
+    new Intl.DateTimeFormat('es-CL', {
+        timeZone: 'America/Santiago',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+    }).format(relojChile.value) + ' hrs.'
+)
+
+onMounted(() => {
+    relojChile.value = new Date()
+
+    intervaloRelojChile = setInterval(() => {
+        relojChile.value = new Date()
+    }, 1000)
+})
+
+onUnmounted(() => {
+    if (intervaloRelojChile !== null) {
+        clearInterval(intervaloRelojChile)
+    }
+})
+
 </script>
 
 <template>
@@ -306,9 +345,10 @@ function alternarGrupo(id) {
                 @click="cerrarMenus"
             >
                 <div class="marca-icono">
-                    <svg viewBox="0 0 24 24" fill="currentColor">
-                        <path :d="iconos.cruz" />
-                    </svg>
+                    <img
+                        :src="'/images/logo-farmacontrol-blanco.svg'"
+                        alt="FarmaControl"
+                    />
                 </div>
 
                 <div class="texto-marca">
@@ -479,6 +519,11 @@ function alternarGrupo(id) {
 
                 <div class="barra-derecha">
 
+                    <div class="fc-reloj-header">
+                        <strong>{{ fechaChile }}</strong>
+                        <span>{{ horaChile }}</span>
+                    </div>
+
                     <div class="logo-institucional">
                         <img
                             v-if="logoDisponible"
@@ -589,7 +634,7 @@ function alternarGrupo(id) {
     min-height: 100vh;
     background: var(--fc-background);
     color: #1e293b;
-    font-family: 'Inter', sans-serif;
+    font-family: 'Roboto', Arial, sans-serif;
 }
 
 .farma-layout.menu-contraido {
@@ -643,7 +688,7 @@ function alternarGrupo(id) {
 
 .texto-marca strong {
     font-size: 19px;
-    font-weight: 750;
+    font-weight: 700;
     letter-spacing: -0.6px;
 }
 
@@ -756,7 +801,7 @@ function alternarGrupo(id) {
 .enlace-menu.activo {
     background: rgba(255, 255, 255, 0.15);
     color: white;
-    font-weight: 650;
+    font-weight: 600;
     box-shadow: inset 3px 0 0 #dbeafe;
 }
 
@@ -894,7 +939,7 @@ function alternarGrupo(id) {
     background: var(--fc-light);
     color: var(--fc-primary);
     font-size: 13px;
-    font-weight: 750;
+    font-weight: 700;
 }
 
 .datos-perfil {
@@ -905,7 +950,7 @@ function alternarGrupo(id) {
 
 .datos-perfil strong {
     font-size: 12px;
-    font-weight: 650;
+    font-weight: 600;
     color: #1e293b;
 }
 
@@ -994,7 +1039,7 @@ function alternarGrupo(id) {
 .encabezado-pagina h1 {
     color: var(--fc-primary);
     font-size: 27px;
-    font-weight: 750;
+    font-weight: 700;
     letter-spacing: -0.8px;
 }
 
@@ -1147,119 +1192,6 @@ function alternarGrupo(id) {
     }
 }
 
-/* ==========================================
-   CESFAM - LAVANDA CLARO
-   ========================================== */
-
-[data-entorno="cesfam"] .sidebar {
-    background: #E3D5F5;
-    color: #333344;
-    border-right: 1px solid #D2BFEA;
-}
-
-[data-entorno="cesfam"] .marca {
-    color: #333344;
-}
-
-[data-entorno="cesfam"] .marca-icono {
-    background: #FFFFFF;
-    color: #665579;
-}
-
-[data-entorno="cesfam"] .texto-marca strong {
-    color: #333344;
-}
-
-[data-entorno="cesfam"] .texto-marca span {
-    color: #665579;
-    opacity: 1;
-}
-
-[data-entorno="cesfam"] .entorno-sidebar {
-    background: #F8F7FC;
-    border-color: #D2BFEA;
-}
-
-[data-entorno="cesfam"] .punto-entorno {
-    background: #665579;
-}
-
-[data-entorno="cesfam"] .texto-entorno strong {
-    color: #333344;
-}
-
-[data-entorno="cesfam"] .texto-entorno small,
-[data-entorno="cesfam"] .texto-entorno span {
-    color: #665579;
-    opacity: 1;
-}
-
-[data-entorno="cesfam"] .etiqueta-menu {
-    color: #665579;
-}
-
-[data-entorno="cesfam"] .enlace-menu {
-    color: #333344;
-}
-
-[data-entorno="cesfam"] .enlace-menu:hover {
-    background: #D2BFEA;
-    color: #333344;
-}
-
-[data-entorno="cesfam"] .enlace-menu.activo {
-    background: #FFFFFF;
-    color: #333344;
-    box-shadow: inset 3px 0 0 #665579;
-}
-
-[data-entorno="cesfam"] .sidebar-inferior {
-    border-top-color: #D2BFEA;
-}
-
-[data-entorno="cesfam"] .boton-salir:hover {
-    background: #FEE2E2;
-    color: #B91C1C;
-}
-
-[data-entorno="cesfam"] .nota-academica {
-    color: #665579;
-}
-
-[data-entorno="cesfam"] .navegacion {
-    scrollbar-color: #BDAAD5 transparent;
-}
-
-[data-entorno="cesfam"] .barra-superior {
-    background: #FFFFFF;
-    border-bottom-color: #E6E0EF;
-}
-
-[data-entorno="cesfam"] .boton-menu {
-    color: #333344;
-    border-color: #E6E0EF;
-}
-
-[data-entorno="cesfam"] .boton-menu:hover {
-    background: #E3D5F5;
-}
-
-[data-entorno="cesfam"] .avatar {
-    background: #E3D5F5;
-    color: #333344;
-}
-
-[data-entorno="cesfam"] .area-principal {
-    background: #F8F7FC;
-}
-
-[data-entorno="cesfam"] .sidebar a:focus-visible,
-[data-entorno="cesfam"] .sidebar button:focus-visible {
-    outline: 2px solid #665579;
-    outline-offset: 2px;
-}
-
-
 /* AGRUPACIÓN DE MÓDULOS */
 
 .fc-grupo-titulo {
@@ -1314,9 +1246,7 @@ function alternarGrupo(id) {
     min-width: 0;
 }
 
-[data-entorno="cesfam"] .fc-grupo-titulo {
-    color: #665579;
-}
+
 
 @media (min-width: 769px) {
     .menu-contraido .fc-grupo-titulo {
@@ -1339,6 +1269,659 @@ function alternarGrupo(id) {
 @media (prefers-reduced-motion: reduce) {
     .fc-grupo-flecha {
         transition: none;
+    }
+}
+
+
+/* FC-IDENTIDAD-UNIFICADA */
+
+.farma-layout {
+    background: #FFFFFF;
+    --ancho-sidebar: 252px;
+}
+
+.farma-layout.menu-contraido {
+    --ancho-sidebar: 76px;
+}
+
+.farma-layout[data-entorno="privada"] {
+    --fc-sidebar-activo: #49769F;
+    --fc-sidebar-detalle: #BDD8E9;
+}
+
+.farma-layout[data-entorno="cesfam"] {
+    --fc-sidebar-activo: #7B466A;
+    --fc-sidebar-detalle: #D391B0;
+}
+
+.sidebar {
+    background: var(--fc-primary);
+    color: #FFFFFF;
+    border-right: 0;
+}
+
+.marca {
+    padding: 24px 18px;
+    gap: 12px;
+}
+
+.marca-icono {
+    width: 43px;
+    height: 43px;
+    background: transparent;
+    border-radius: 10px;
+}
+
+.marca-icono img {
+    width: 39px;
+    height: 39px;
+    object-fit: contain;
+}
+
+.texto-marca strong {
+    font-size: 20px;
+    color: #FFFFFF;
+}
+
+.texto-marca span {
+    font-size: 10px;
+    color: var(--fc-sidebar-detalle);
+    opacity: 1;
+}
+
+.entorno-sidebar {
+    margin: 0 14px 14px;
+    padding: 14px 12px;
+    background: rgba(255,255,255,.08);
+    border-color: rgba(255,255,255,.13);
+}
+
+.texto-entorno strong {
+    font-size: 13px;
+    white-space: normal;
+}
+
+.texto-entorno small {
+    color: var(--fc-sidebar-detalle);
+    opacity: 1;
+}
+
+.punto-entorno {
+    background: var(--fc-sidebar-detalle);
+}
+
+.navegacion {
+    padding: 0 12px 14px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255,255,255,.2) transparent;
+}
+
+.etiqueta-menu {
+    margin: 19px 10px 8px;
+    color: var(--fc-sidebar-detalle);
+    font-size: 10px;
+    letter-spacing: .6px;
+    line-height: 1.5;
+}
+
+.fc-grupo-titulo {
+    padding-top: 10px;
+    border-top: 1px solid rgba(255,255,255,.1);
+}
+
+.enlace-menu {
+    min-height: 44px;
+    margin-bottom: 3px;
+    padding: 11px 12px;
+    gap: 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    color: rgba(255,255,255,.86);
+}
+
+.enlace-menu:hover {
+    background: rgba(255,255,255,.1);
+    color: #FFFFFF;
+}
+
+.enlace-menu.activo {
+    background: var(--fc-sidebar-activo);
+    color: #FFFFFF;
+    box-shadow: inset 3px 0 0 var(--fc-sidebar-detalle);
+}
+
+.sidebar a:focus-visible,
+.sidebar button:focus-visible {
+    outline: 2px solid var(--fc-sidebar-detalle);
+    outline-offset: 2px;
+}
+
+.sidebar-inferior {
+    padding: 12px;
+    border-top-color: rgba(255,255,255,.15);
+}
+
+.boton-salir:hover {
+    color: #FECACA;
+    background: rgba(239,68,68,.12);
+}
+
+/* ENCABEZADO */
+
+.area-principal {
+    background: #FFFFFF;
+    min-width: 0;
+}
+
+.barra-superior {
+    min-height: 82px;
+    padding: 14px 30px;
+    background: #FFFFFF;
+    border-bottom: 1px solid #E2E8F0;
+}
+
+.barra-derecha {
+    gap: 22px;
+}
+
+.logo-institucional {
+    padding-right: 20px;
+    border-right: 1px solid #E2E8F0;
+}
+
+.logo-institucional img {
+    width: 110px;
+    height: auto;
+    object-fit: contain;
+}
+
+.fc-reloj-header {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    padding-right: 22px;
+    border-right: 1px solid #E2E8F0;
+}
+
+.fc-reloj-header strong {
+    font-size: 17px;
+    line-height: 1.4;
+    font-weight: 700;
+    color: var(--fc-primary);
+}
+
+.fc-reloj-header span {
+    font-size: 13px;
+    font-weight: 500;
+    color: #64748B;
+    font-variant-numeric: tabular-nums;
+}
+
+.avatar {
+    width: 43px;
+    height: 43px;
+    background: var(--fc-light);
+    color: var(--fc-primary);
+}
+
+.datos-perfil strong {
+    font-size: 13px;
+}
+
+.datos-perfil span {
+    font-size: 11px;
+}
+
+/* CONTENIDO DE LOS MODULOS */
+
+.contenido-principal {
+    max-width: 1600px;
+    padding: 32px 32px 85px;
+    background: #FFFFFF;
+}
+
+.encabezado-pagina {
+    margin-bottom: 30px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid #E2E8F0;
+    gap: 20px;
+}
+
+.encabezado-pagina h1 {
+    font-size: 30px;
+    line-height: 1.25;
+    font-weight: 700;
+    color: var(--fc-primary);
+}
+
+.encabezado-pagina p {
+    font-size: 14px;
+    line-height: 1.7;
+    margin-top: 8px;
+}
+
+.pie-pagina {
+    border-top: 1px solid #F1F5F9;
+    padding: 20px 32px 75px;
+    background: #FFFFFF;
+}
+
+@media (min-width: 769px) {
+    .menu-contraido .marca {
+        padding: 24px 10px;
+    }
+
+    .menu-contraido .enlace-menu {
+        justify-content: center;
+        padding: 12px 5px;
+    }
+
+    .menu-contraido .fc-grupo-titulo {
+        display: none;
+    }
+}
+
+@media (max-width: 1200px) {
+    .ruta-navegacion {
+        display: none;
+    }
+
+    .barra-derecha {
+        gap: 15px;
+    }
+
+    .fc-reloj-header {
+        padding-right: 15px;
+    }
+
+    .fc-reloj-header strong {
+        font-size: 14px;
+    }
+}
+
+@media (max-width: 768px) {
+    .barra-superior {
+        padding: 12px 16px;
+        gap: 12px;
+        min-height: 76px;
+        flex-wrap: wrap;
+    }
+
+    .barra-derecha {
+        flex: 1;
+        justify-content: flex-end;
+        gap: 12px;
+    }
+
+    .logo-institucional {
+        padding-right: 10px;
+    }
+
+    .logo-institucional img {
+        width: 80px;
+    }
+
+    .fc-reloj-header {
+        padding-right: 0;
+        border: 0;
+    }
+
+    .fc-reloj-header strong {
+        font-size: 11px;
+    }
+
+    .fc-reloj-header span {
+        font-size: 10px;
+    }
+
+    .contenido-principal {
+        padding: 24px 16px 85px;
+    }
+
+    .encabezado-pagina {
+        margin-bottom: 22px;
+        padding-bottom: 18px;
+    }
+
+    .encabezado-pagina h1 {
+        font-size: 25px;
+    }
+
+    .encabezado-pagina p {
+        font-size: 13px;
+    }
+}
+
+@media (max-width: 480px) {
+    .barra-derecha {
+        flex-wrap: wrap;
+    }
+
+    .fc-reloj-header {
+        order: 3;
+        flex-basis: 100%;
+        align-items: flex-end;
+    }
+}
+
+
+/* FC-LAYOUT-FINAL */
+
+.farma-layout {
+    font-family: 'Roboto', Arial, sans-serif;
+    font-weight: 400;
+    background: #FFFFFF;
+}
+
+.farma-layout[data-entorno="privada"] {
+    --fc-primary: #001D39;
+    --fc-accent: #0A4174;
+    --fc-hover: #49769F;
+    --fc-light: #E5F1F8;
+    --fc-background: #FFFFFF;
+    --fc-border: #DCE8EF;
+    --fc-sidebar-activo: #49769F;
+    --fc-sidebar-detalle: #BDD8E9;
+}
+
+.farma-layout[data-entorno="cesfam"] {
+    --fc-primary: #0C0420;
+    --fc-accent: #7B466A;
+    --fc-hover: #5D3C64;
+    --fc-light: #F3E5ED;
+    --fc-background: #FFFFFF;
+    --fc-border: #E8DCE5;
+    --fc-sidebar-activo: #7B466A;
+    --fc-sidebar-detalle: #E8D5E5;
+}
+
+/* MENÚ LATERAL */
+
+.sidebar {
+    background: var(--fc-primary);
+}
+
+.marca {
+    padding: 28px 20px 22px;
+}
+
+.marca-icono {
+    width: 44px;
+    height: 44px;
+}
+
+.marca-icono img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.texto-marca strong {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -.3px;
+}
+
+.texto-marca span {
+    font-size: 10px;
+}
+
+.etiqueta-menu {
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: .5px;
+}
+
+.enlace-menu {
+    min-height: 40px;
+    padding: 10px 12px;
+    font-weight: 500;
+    font-size: 13px;
+}
+
+.enlace-menu.activo {
+    font-weight: 500;
+    background: var(--fc-sidebar-activo);
+    color: #FFFFFF;
+}
+
+.boton-salir {
+    color: #FECACA;
+}
+
+/* ENCABEZADO */
+
+.barra-superior {
+    min-height: 76px;
+    padding: 12px 28px;
+    gap: 14px;
+    background: #FFFFFF;
+}
+
+.barra-derecha {
+    gap: 16px;
+    min-width: 0;
+}
+
+.fc-reloj-header {
+    order: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 3px;
+    padding-right: 20px;
+    border-right: 1px solid #E2E8F0;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.fc-reloj-header strong {
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--fc-primary);
+}
+
+.fc-reloj-header span {
+    font-size: 13px;
+    font-weight: 400;
+    color: #64748B;
+}
+
+.logo-institucional {
+    order: 1;
+    padding-right: 20px;
+    border-right: 1px solid #E2E8F0;
+    flex-shrink: 0;
+}
+
+.logo-institucional img {
+    width: 105px;
+    height: auto;
+    object-fit: contain;
+}
+
+.perfil {
+    order: 2;
+    flex-shrink: 0;
+}
+
+.avatar {
+    width: 39px;
+    height: 39px;
+    font-weight: 600;
+    background: var(--fc-light);
+    color: var(--fc-primary);
+}
+
+.datos-perfil strong {
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.datos-perfil span {
+    font-size: 11px;
+    font-weight: 400;
+}
+
+/* CONTENIDO GENERAL */
+
+.area-principal,
+.contenido-principal {
+    background: #FFFFFF;
+    min-width: 0;
+}
+
+.contenido-principal {
+    max-width: 1600px;
+    padding: 26px 28px 95px;
+}
+
+.encabezado-pagina {
+    margin-bottom: 24px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid #E2E8F0;
+    gap: 16px;
+}
+
+.encabezado-pagina h1 {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -.4px;
+    color: var(--fc-primary);
+}
+
+.encabezado-pagina p {
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.6;
+    margin-top: 6px;
+    color: #64748B;
+}
+
+.pie-pagina {
+    padding: 20px 28px 75px;
+}
+
+/* ADAPTACIÓN RESPONSIVA */
+
+@media (max-width: 1450px) {
+    .fc-reloj-header strong {
+        font-size: 14px;
+    }
+
+    .barra-derecha {
+        gap: 12px;
+    }
+}
+
+@media (max-width: 768px) {
+    .barra-superior {
+        padding: 12px 16px;
+        flex-wrap: nowrap;
+    }
+
+    .barra-derecha {
+        gap: 10px;
+        flex-wrap: nowrap;
+    }
+
+    .fc-reloj-header {
+        order: 0;
+        flex-basis: auto;
+        white-space: normal;
+        padding-right: 10px;
+        border-right: 1px solid #E2E8F0;
+    }
+
+    .fc-reloj-header strong {
+        font-size: 11px;
+    }
+
+    .fc-reloj-header span {
+        font-size: 10px;
+    }
+
+    .logo-institucional {
+        padding-right: 10px;
+    }
+
+    .logo-institucional img {
+        width: 80px;
+    }
+
+    .contenido-principal {
+        padding: 20px 16px 90px;
+    }
+
+    .encabezado-pagina h1 {
+        font-size: 24px;
+    }
+
+    .encabezado-pagina {
+        margin-bottom: 20px;
+    }
+}
+
+@media (max-width: 400px) {
+    .barra-superior {
+        padding: 10px;
+        gap: 8px;
+    }
+
+    .barra-derecha {
+        gap: 8px;
+    }
+
+    .logo-institucional img {
+        width: 65px;
+    }
+
+    .fc-reloj-header,
+    .logo-institucional {
+        padding-right: 6px;
+    }
+}
+
+
+/* FC-ORDEN-ENCABEZADO-FINAL */
+
+.barra-derecha {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.barra-derecha > .fc-reloj-header {
+    order: -3;
+    padding-right: 20px;
+    border-right: 1px solid #E2E8F0;
+}
+
+.barra-derecha > .logo-institucional,
+.barra-derecha > .logo-inacap {
+    order: -2;
+    padding-right: 20px;
+    border-right: 1px solid #E2E8F0;
+}
+
+.barra-derecha > .perfil {
+    order: -1;
+}
+
+.barra-derecha > .separador-vertical {
+    display: none;
+}
+
+@media (max-width: 768px) {
+    .barra-derecha {
+        gap: 10px;
+    }
+
+    .barra-derecha > .fc-reloj-header,
+    .barra-derecha > .logo-institucional,
+    .barra-derecha > .logo-inacap {
+        padding-right: 10px;
     }
 }
 

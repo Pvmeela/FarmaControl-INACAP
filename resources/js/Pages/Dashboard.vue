@@ -1,6 +1,6 @@
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, onMounted, onUnmounted } from 'vue'
 import { Head, Link, router, usePage } from '@inertiajs/vue3'
 
 const page = usePage()
@@ -401,6 +401,42 @@ function alternarGrupo(id) {
         !gruposCerrados.value[id]
 }
 
+
+const relojDashboard = ref(new Date())
+
+let intervaloDashboard = null
+
+const fechaDashboard = computed(() => {
+    const fecha = new Intl.DateTimeFormat('es-CL', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+        timeZone: 'America/Santiago'
+    }).format(relojDashboard.value)
+
+    return fecha.charAt(0).toUpperCase() + fecha.slice(1)
+})
+
+const horaDashboard = computed(() => {
+    return new Intl.DateTimeFormat('es-CL', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+        timeZone: 'America/Santiago'
+    }).format(relojDashboard.value)
+})
+
+onMounted(() => {
+    intervaloDashboard = setInterval(() => {
+        relojDashboard.value = new Date()
+    }, 1000)
+})
+
+onUnmounted(() => {
+    clearInterval(intervaloDashboard)
+})
+
 </script>
 
 <template>
@@ -435,9 +471,10 @@ function alternarGrupo(id) {
             <Link href="/dashboard" class="marca">
 
                 <div class="marca-icono">
-                    <svg viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M9 3H15V9H21V15H15V21H9V15H3V9H9Z"/>
-                    </svg>
+                    <img
+                        :src="'/images/logo-farmacontrol-blanco.svg'"
+                        alt="FarmaControl"
+                    />
                 </div>
 
                 <div class="texto-marca">
@@ -654,6 +691,13 @@ function alternarGrupo(id) {
 
                     <div class="separador-vertical"></div>
 
+                    <div class="fc-reloj">
+                        <strong>{{ fechaDashboard }}</strong>
+                        <small>{{ horaDashboard }} hrs.</small>
+                    </div>
+
+                    <div class="separador-vertical"></div>
+
                     <!-- PERFIL DEL USUARIO -->
 
                     <div class="perfil-contenedor">
@@ -758,34 +802,6 @@ function alternarGrupo(id) {
 
             <main class="contenido">
 
-                <!-- TÍTULO Y FECHA -->
-
-                <div class="encabezado-pagina">
-
-                    <div>
-                        <p class="etiqueta-pagina">
-                            ESPACIO DE TRABAJO
-                        </p>
-
-                        <h1>Panel principal</h1>
-
-                        <p class="subtitulo">
-                            Resumen general de la gestión farmacéutica.
-                        </p>
-                    </div>
-
-                    <div class="fecha">
-
-                        <svg class="icono" viewBox="0 0 24 24">
-                            <path :d="iconos.calendario"/>
-                        </svg>
-
-                        {{ fechaActual }}
-
-                    </div>
-
-                </div>
-
                 <!-- BIENVENIDA -->
 
                 <section class="bienvenida">
@@ -855,10 +871,7 @@ function alternarGrupo(id) {
 
                     <div class="bienvenida-contenido">
 
-                        <div class="entorno-badge">
-                            <span></span>
-                            {{ nombreEntorno }}
-                        </div>
+
 
                         <h2>
                             ¡Bienvenido/a, {{ nombreUsuario }}!
@@ -890,7 +903,7 @@ function alternarGrupo(id) {
 
                 </section>
 
-                <!-- ALERTAS DE INVENTARIO -->
+<!-- ALERTAS DE INVENTARIO -->
 
                 <section
                     class="seccion"
@@ -909,18 +922,46 @@ function alternarGrupo(id) {
                             </p>
                         </div>
 
-                        <div
-                            class="estado-alertas"
-                            :class="totalAlertas > 0
-                                ? 'estado-pendiente'
-                                : 'estado-correcto'"
-                        >
-                            <span class="estado-punto"></span>
 
-                            {{ totalAlertas > 0
-                                ? totalAlertas + ' alertas registradas'
-                                : 'Sin alertas registradas' }}
+                    </div>
+
+                    <div
+                        class="fc-aviso-inventario"
+                        :class="totalAlertas > 0
+                            ? 'fc-aviso-pendiente'
+                            : 'fc-aviso-correcto'"
+                        role="status"
+                    >
+                        <div class="fc-aviso-icono">
+                            <svg class="icono" viewBox="0 0 24 24">
+                                <path :d="totalAlertas > 0
+                                    ? iconos.alerta
+                                    : iconos.check"/>
+                            </svg>
                         </div>
+
+                        <div class="fc-aviso-texto">
+                            <strong>
+                                {{ totalAlertas > 0
+                                    ? '¡Atención! El inventario requiere revisión'
+                                    : 'Inventario sin alertas registradas' }}
+                            </strong>
+
+                            <p>
+                                {{ totalAlertas > 0
+                                    ? 'Se registran ' + totalAlertas +
+                                      ' alertas de stock y vencimiento.'
+                                    : 'No se registran alertas de stock ni vencimiento.' }}
+                            </p>
+                        </div>
+
+                        <Link href="/lotes" class="fc-aviso-boton">
+                            Revisar inventario
+                            <svg class="icono" viewBox="0 0 24 24">
+                                <path :d="iconos.flecha"/>
+                            </svg>
+                        </Link>
+
 
                     </div>
 
@@ -930,6 +971,10 @@ function alternarGrupo(id) {
                             v-for="indicador in indicadores"
                             :key="indicador.nombre"
                             class="indicador"
+                            :class="{
+                                'indicador-sin-alertas':
+                                    indicador.cantidad === 0
+                            }"
                             :style="{
                                 '--indicador-color': indicador.color,
                                 '--indicador-fondo': indicador.fondo
@@ -1000,7 +1045,7 @@ function alternarGrupo(id) {
 
                 </section>
 
-                <!-- ACCESOS RÁPIDOS -->
+<!-- ACCESOS RÁPIDOS -->
 
                 <section
                     class="seccion"
@@ -1077,44 +1122,7 @@ function alternarGrupo(id) {
 
                 </section>
 
-                <!-- INFORMACIÓN DEL ENTORNO -->
-
-                <section class="tarjeta-entorno">
-
-                    <div class="tarjeta-entorno-icono">
-
-                        <svg class="icono" viewBox="0 0 24 24">
-                            <path :d="iconos.farmacia"/>
-                        </svg>
-
-                    </div>
-
-                    <div class="tarjeta-entorno-texto">
-
-                        <h3>Entorno de trabajo actual</h3>
-
-                        <strong>{{ nombreEntorno }}</strong>
-
-                        <p>
-                            Los módulos disponibles dependen del
-                            entorno seleccionado y del rol del usuario.
-                        </p>
-
-                    </div>
-
-                    <Link href="/" class="boton-cambiar">
-
-                        <svg class="icono" viewBox="0 0 24 24">
-                            <path :d="iconos.cambiar"/>
-                        </svg>
-
-                        Cambiar entorno
-
-                    </Link>
-
-                </section>
-
-                <!-- PIE DE PÁGINA -->
+<!-- PIE DE PÁGINA -->
 
                 <footer class="pie-pagina">
 
@@ -1159,7 +1167,7 @@ function alternarGrupo(id) {
     min-height: 100vh;
     background: var(--fc-background);
     color: #1E293B;
-    font-family: 'Inter', sans-serif;
+    font-family: 'Roboto', Arial, sans-serif;
 }
 
 .dashboard * {
@@ -1167,21 +1175,25 @@ function alternarGrupo(id) {
 }
 
 .dashboard[data-entorno="privada"] {
-    --fc-primary: #172554;
-    --fc-accent: #1D4ED8;
-    --fc-hover: #1E40AF;
-    --fc-light: #EFF6FF;
-    --fc-background: #F8FAFC;
-    --fc-border: #DBEAFE;
+    --fc-primary: #001D39;
+    --fc-accent: #0A4174;
+    --fc-hover: #49769F;
+    --fc-light: #E5F1F8;
+    --fc-background: #FFFFFF;
+    --fc-border: #DCE8EF;
+    --fc-decoracion: #4E8EA2;
+    --fc-sidebar-texto: #BDD8E9;
 }
 
 .dashboard[data-entorno="cesfam"] {
-    --fc-primary: #333344;
-    --fc-accent: #665579;
-    --fc-hover: #51435F;
-    --fc-light: #E3D5F5;
-    --fc-background: #F8F7FC;
-    --fc-border: #E6E0EF;
+    --fc-primary: #0C0420;
+    --fc-accent: #7B466A;
+    --fc-hover: #5D3C64;
+    --fc-light: #F3E5ED;
+    --fc-background: #FFFFFF;
+    --fc-border: #E8DCE5;
+    --fc-decoracion: #9F6496;
+    --fc-sidebar-texto: #E8D5E5;
 }
 
 .icono {
@@ -2557,243 +2569,6 @@ function alternarGrupo(id) {
 }
 
 
-/* ==========================================
-   DASHBOARD CESFAM - LAVANDA CLARO
-   ========================================== */
-
-.dashboard[data-entorno="cesfam"] {
-    background: #F8F7FC;
-    color: #333344;
-}
-
-/* MENU LATERAL */
-
-[data-entorno="cesfam"] .sidebar {
-    background: #E3D5F5;
-    color: #333344;
-    border-right: 1px solid #D2BFEA;
-}
-
-[data-entorno="cesfam"] .marca {
-    color: #333344;
-}
-
-[data-entorno="cesfam"] .marca-icono {
-    background: #FFFFFF;
-    color: #665579;
-}
-
-[data-entorno="cesfam"] .texto-marca strong {
-    color: #333344;
-}
-
-[data-entorno="cesfam"] .texto-marca small {
-    color: #665579;
-}
-
-[data-entorno="cesfam"] .entorno-sidebar {
-    background: #F8F7FC;
-    border-color: #D2BFEA;
-}
-
-[data-entorno="cesfam"] .entorno-sidebar > .icono {
-    color: #665579;
-}
-
-[data-entorno="cesfam"] .texto-entorno strong {
-    color: #333344;
-}
-
-[data-entorno="cesfam"] .texto-entorno small {
-    color: #665579;
-}
-
-[data-entorno="cesfam"] .grupo-titulo {
-    color: #665579;
-}
-
-[data-entorno="cesfam"] .nav-item {
-    color: #333344;
-}
-
-[data-entorno="cesfam"] .nav-item:hover {
-    background: #D2BFEA;
-    color: #333344;
-}
-
-[data-entorno="cesfam"] .nav-item.activo {
-    background: #FFFFFF;
-    color: #333344;
-    font-weight: 650;
-}
-
-[data-entorno="cesfam"] .nav-item.activo::before {
-    background: #665579;
-}
-
-[data-entorno="cesfam"] .sidebar-inferior {
-    border-top-color: #D2BFEA;
-}
-
-[data-entorno="cesfam"] .boton-salir {
-    color: #333344;
-}
-
-[data-entorno="cesfam"] .boton-salir:hover {
-    background: #FEE2E2;
-    color: #B91C1C;
-}
-
-[data-entorno="cesfam"] .sidebar-academico {
-    color: #665579;
-}
-
-[data-entorno="cesfam"] .navegacion {
-    scrollbar-color: #BDAAD5 transparent;
-}
-
-[data-entorno="cesfam"] .sidebar a:focus-visible,
-[data-entorno="cesfam"] .sidebar button:focus-visible {
-    outline-color: #665579;
-}
-
-/* BARRA SUPERIOR */
-
-[data-entorno="cesfam"] .barra-superior {
-    background: #FFFFFF;
-    border-bottom-color: #E6E0EF;
-}
-
-[data-entorno="cesfam"] .boton-menu {
-    background: #FFFFFF;
-    color: #333344;
-    border-color: #E6E0EF;
-}
-
-[data-entorno="cesfam"] .boton-menu:hover {
-    background: #E3D5F5;
-}
-
-[data-entorno="cesfam"] .avatar {
-    background: #E3D5F5;
-    color: #333344;
-}
-
-[data-entorno="cesfam"] .perfil:hover {
-    background: #F8F7FC;
-}
-
-[data-entorno="cesfam"] .menu-perfil {
-    border-color: #E6E0EF;
-}
-
-/* CONTENIDO PRINCIPAL */
-
-[data-entorno="cesfam"] .area-principal {
-    background: #F8F7FC;
-}
-
-[data-entorno="cesfam"] .encabezado-pagina h1 {
-    color: #333344;
-}
-
-/* BANNER DE BIENVENIDA */
-
-[data-entorno="cesfam"] .bienvenida {
-    background: linear-gradient(
-        115deg,
-        #E3D5F5 0%,
-        #F1EAF9 100%
-    );
-
-    border: 1px solid #DCCCEB;
-    color: #333344;
-}
-
-[data-entorno="cesfam"] .bienvenida h2 {
-    color: #333344;
-}
-
-[data-entorno="cesfam"] .bienvenida-contenido > p {
-    color: #51475F;
-}
-
-[data-entorno="cesfam"] .bienvenida-inferior span {
-    color: #51475F;
-}
-
-[data-entorno="cesfam"] .bienvenida-decoracion {
-    opacity: 0.65;
-}
-
-[data-entorno="cesfam"] .bienvenida-decoracion svg {
-    filter: brightness(0) saturate(100%);
-    opacity: 0.18;
-}
-
-[data-entorno="cesfam"] .entorno-badge {
-    background: #F8F7FC;
-    border-color: #D2BFEA;
-    color: #333344;
-}
-
-[data-entorno="cesfam"] .entorno-badge span {
-    background: #665579;
-}
-
-/* ACCESOS RAPIDOS */
-
-[data-entorno="cesfam"] .modulo {
-    background: #FFFFFF;
-    border-color: #E6E0EF;
-}
-
-[data-entorno="cesfam"] .modulo:hover {
-    border-color: #BDAAD5;
-    box-shadow: 0 6px 20px rgba(102, 85, 121, 0.10);
-}
-
-[data-entorno="cesfam"] .modulo-icono {
-    background: #E3D5F5;
-    color: #665579;
-}
-
-[data-entorno="cesfam"] .modulo:hover .modulo-icono {
-    background: #D2BFEA;
-    color: #333344;
-}
-
-[data-entorno="cesfam"] .modulo-texto h3 {
-    color: #333344;
-}
-
-/* TARJETA DE ENTORNO */
-
-[data-entorno="cesfam"] .tarjeta-entorno {
-    background: #FFFFFF;
-    border-color: #E6E0EF;
-}
-
-[data-entorno="cesfam"] .tarjeta-entorno-icono {
-    background: #E3D5F5;
-    color: #665579;
-}
-
-[data-entorno="cesfam"] .boton-cambiar {
-    background: #E3D5F5;
-    border-color: #D2BFEA;
-    color: #333344;
-}
-
-[data-entorno="cesfam"] .boton-cambiar:hover {
-    background: #D2BFEA;
-    color: #333344;
-}
-
-[data-entorno="cesfam"] .pie-pagina {
-    border-top-color: #E6E0EF;
-}
-
 /* AGRUPACIÓN DE MÓDULOS */
 
 .fc-grupo-titulo {
@@ -2873,6 +2648,580 @@ function alternarGrupo(id) {
 @media (prefers-reduced-motion: reduce) {
     .fc-grupo-flecha {
         transition: none;
+    }
+}
+
+
+
+/* =========================================
+   DASHBOARD - DISTRIBUCIÓN DEFINITIVA
+   ========================================= */
+
+.dashboard,
+.area-principal,
+.contenido {
+    background: #FFFFFF;
+}
+
+.contenido {
+    max-width: 1600px;
+    padding: 26px 28px 95px;
+}
+
+/* IDENTIDAD Y MENÚ LATERAL */
+
+.sidebar {
+    background: var(--fc-primary);
+    padding-top: 22px;
+}
+
+.marca {
+    padding-bottom: 22px;
+}
+
+.marca-icono {
+    width: 44px;
+    height: 44px;
+    background: transparent;
+}
+
+.marca-icono img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.texto-marca strong {
+    color: #FFFFFF;
+}
+
+.texto-marca small,
+.texto-entorno small,
+.grupo-titulo,
+[data-entorno="cesfam"] .fc-grupo-titulo {
+    color: var(--fc-sidebar-texto);
+}
+
+.grupo-titulo {
+    font-size: 10px;
+    letter-spacing: .7px;
+    margin-top: 18px;
+    margin-bottom: 8px;
+}
+
+.nav-item {
+    min-height: 40px;
+    padding: 10px 12px;
+    font-size: 13px;
+    color: var(--fc-sidebar-texto);
+}
+
+.nav-item.activo {
+    background: var(--fc-accent);
+    color: #FFFFFF;
+}
+
+.nav-item:hover {
+    background: rgba(255,255,255,.12);
+    color: #FFFFFF;
+}
+
+.boton-salir {
+    color: #FECACA;
+}
+
+.entorno-sidebar {
+    margin-bottom: 18px;
+}
+
+/* ENCABEZADO Y RELOJ */
+
+.barra-superior {
+    background: #FFFFFF;
+    gap: 14px;
+}
+
+.barra-derecha {
+    gap: 16px;
+}
+
+.fc-reloj {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 3px;
+    white-space: nowrap;
+}
+
+.fc-reloj strong {
+    color: var(--fc-primary);
+    font-size: 17px;
+    font-weight: 650;
+}
+
+.fc-reloj small {
+    color: #64748B;
+    font-size: 13px;
+}
+
+/* BIENVENIDA COMPACTA */
+
+.bienvenida {
+    display: flex;
+    align-items: center;
+    min-height: 145px;
+    padding: 24px 28px;
+    background: var(--fc-light);
+    border: 1px solid var(--fc-border);
+    border-radius: 14px;
+    color: var(--fc-primary);
+}
+
+.bienvenida-contenido {
+    max-width: 85%;
+}
+
+.bienvenida h2 {
+    margin: 0;
+    color: var(--fc-primary);
+    font-size: clamp(24px, 2.2vw, 32px);
+    font-weight: 750;
+}
+
+.bienvenida-contenido > p {
+    margin-top: 8px;
+    color: #475569;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.bienvenida-inferior {
+    margin-top: 12px;
+    gap: 18px;
+}
+
+.bienvenida-inferior span {
+    color: var(--fc-primary);
+    font-size: 12px;
+}
+
+.bienvenida-decoracion {
+    width: 235px;
+    right: 10px;
+    opacity: .8;
+}
+
+.bienvenida-decoracion svg [stroke="white"] {
+    stroke: var(--fc-decoracion);
+}
+
+.bienvenida-decoracion svg [fill="white"] {
+    fill: var(--fc-decoracion);
+}
+
+/* SECCIONES PRINCIPALES */
+
+.seccion {
+    margin-top: 26px;
+}
+
+.seccion-encabezado {
+    margin-bottom: 16px;
+}
+
+.seccion-encabezado h2 {
+    font-size: 22px;
+    color: var(--fc-primary);
+    font-weight: 750;
+}
+
+.seccion-encabezado p {
+    font-size: 13px;
+    margin-top: 4px;
+}
+
+/* MENSAJE DE ALERTA */
+
+.fc-aviso-inventario {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 20px;
+    margin-bottom: 18px;
+    border: 1px solid;
+    border-left: 5px solid;
+    border-radius: 10px;
+}
+
+.fc-aviso-pendiente {
+    background: #FEF2F2;
+    border-color: #FECACA;
+    border-left-color: #DC2626;
+    color: #991B1B;
+}
+
+.fc-aviso-correcto {
+    background: #F0FDF4;
+    border-color: #BBF7D0;
+    border-left-color: #15803D;
+    color: #166534;
+}
+
+.fc-aviso-icono {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    background: rgba(255,255,255,.7);
+    border-radius: 12px;
+}
+
+.fc-aviso-icono .icono {
+    width: 29px;
+    height: 29px;
+}
+
+.fc-aviso-texto {
+    flex: 1;
+    min-width: 0;
+}
+
+.fc-aviso-texto strong {
+    display: block;
+    font-size: 17px;
+    font-weight: 750;
+    line-height: 1.4;
+}
+
+.fc-aviso-texto p {
+    margin-top: 5px;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.fc-aviso-boton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    padding: 12px 16px;
+    background: #B91C1C;
+    color: #FFFFFF;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 650;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.fc-aviso-correcto .fc-aviso-boton {
+    background: #166534;
+}
+
+.fc-aviso-boton:hover {
+    filter: brightness(.9);
+}
+
+.fc-aviso-boton .icono {
+    width: 17px;
+    height: 17px;
+}
+
+/* INDICADORES GRANDES */
+
+.indicadores-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.indicador {
+    display: flex;
+    flex-direction: column;
+    min-height: 190px;
+    padding: 18px;
+    background: var(--indicador-fondo);
+    border: 1px solid var(--indicador-color);
+    border-top: 4px solid var(--indicador-color);
+    border-radius: 12px;
+    box-shadow: none;
+}
+
+.indicador:hover {
+    transform: none;
+    box-shadow: none;
+}
+
+.indicador-superior {
+    margin-bottom: 12px;
+}
+
+.indicador-icono {
+    width: 40px;
+    height: 40px;
+    background: rgba(255,255,255,.8);
+}
+
+.indicador-estado {
+    background: transparent;
+    color: var(--indicador-color);
+    font-size: 10px;
+    font-weight: 750;
+    text-transform: uppercase;
+}
+
+.indicador-nombre {
+    font-size: 14px;
+    font-weight: 700;
+    color: #334155;
+}
+
+.indicador-numero {
+    font-size: 46px;
+    font-weight: 800;
+    line-height: 1.1;
+    margin-top: 10px;
+}
+
+.indicador-descripcion {
+    font-size: 11px;
+    line-height: 1.5;
+    margin-top: 9px;
+}
+
+.indicador-sin-alertas {
+    --indicador-color: #15803D !important;
+    --indicador-fondo: #F0FDF4 !important;
+}
+
+.nota-inventario {
+    padding: 12px 0;
+    margin-top: 8px;
+    background: transparent;
+    border: 0;
+}
+
+.nota-inventario p,
+.enlace-inventario {
+    font-size: 12px;
+}
+
+/* ACCESOS RÁPIDOS ORDENADOS */
+
+.modulos-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    grid-auto-rows: 1fr;
+}
+
+.modulo {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 13px;
+    min-height: 96px;
+    padding: 15px;
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 11px;
+    box-shadow: 0 2px 8px rgba(15,23,42,.025);
+}
+
+.modulo-icono {
+    width: 45px;
+    height: 45px;
+    background: var(--fc-light);
+    color: var(--fc-accent);
+}
+
+.modulo-texto h3 {
+    color: var(--fc-primary);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.modulo-texto p {
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.modulo-flecha {
+    position: static;
+    color: var(--fc-accent);
+}
+
+.pie-pagina {
+    margin-top: 26px;
+}
+
+/* ADAPTACIÓN A DISTINTAS PANTALLAS */
+
+@media (max-width: 1450px) {
+    .fc-reloj strong {
+        font-size: 14px;
+    }
+
+    .barra-derecha {
+        gap: 12px;
+    }
+}
+
+@media (max-width: 1200px) {
+    .indicadores-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .modulos-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .indicador {
+        min-height: 175px;
+    }
+}
+
+@media (max-width: 950px) {
+    .ruta-actual {
+        display: none;
+    }
+
+    .bienvenida-contenido {
+        max-width: 100%;
+    }
+
+    .bienvenida-decoracion {
+        opacity: .3;
+    }
+}
+
+@media (max-width: 768px) {
+    .contenido {
+        padding: 20px 16px 90px;
+    }
+
+    .bienvenida {
+        padding: 20px;
+    }
+
+    .bienvenida h2 {
+        font-size: 24px;
+    }
+
+    .fc-reloj {
+        white-space: normal;
+        text-align: right;
+    }
+
+    .fc-reloj strong {
+        font-size: 11px;
+    }
+
+    .fc-reloj small {
+        font-size: 10px;
+    }
+
+    .barra-derecha {
+        gap: 8px;
+    }
+
+    .barra-derecha .separador-vertical {
+        display: none;
+    }
+
+    .fc-aviso-inventario {
+        flex-wrap: wrap;
+        padding: 16px;
+        gap: 12px;
+    }
+
+    .fc-aviso-boton {
+        width: 100%;
+    }
+
+    .fc-aviso-texto strong {
+        font-size: 15px;
+    }
+
+    .indicadores-grid {
+        gap: 12px;
+    }
+
+    .indicador {
+        padding: 14px;
+    }
+
+    .indicador-numero {
+        font-size: 38px;
+    }
+
+    .modulos-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 400px) {
+    .indicadores-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .bienvenida-decoracion {
+        display: none;
+    }
+
+    .logo-inacap img {
+        width: 65px;
+    }
+
+    .barra-superior {
+        padding: 10px;
+    }
+
+    .perfil-flecha {
+        display: none;
+    }
+}
+
+
+/* FC-ORDEN-ENCABEZADO-FINAL */
+
+.barra-derecha {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.barra-derecha > .fc-reloj {
+    order: -3;
+    padding-right: 20px;
+    border-right: 1px solid #E2E8F0;
+}
+
+.barra-derecha > .logo-institucional,
+.barra-derecha > .logo-inacap {
+    order: -2;
+    padding-right: 20px;
+    border-right: 1px solid #E2E8F0;
+}
+
+.barra-derecha > .perfil {
+    order: -1;
+}
+
+.barra-derecha > .separador-vertical {
+    display: none;
+}
+
+@media (max-width: 768px) {
+    .barra-derecha {
+        gap: 10px;
+    }
+
+    .barra-derecha > .fc-reloj,
+    .barra-derecha > .logo-institucional,
+    .barra-derecha > .logo-inacap {
+        padding-right: 10px;
     }
 }
 

@@ -641,6 +641,30 @@
 
     </table>
 
+
+    <!-- RECETA MEDICA ASOCIADA -->
+
+    @if ($receta ?? null)
+        <div style="
+            margin-top: 15px;
+            margin-bottom: 15px;
+            padding: 12px;
+            background-color: #EFF6FF;
+            border: 1px solid #DBEAFE;
+            border-left: 4px solid #172554;
+            border-radius: 5px;
+            font-size: 11px;
+            color: #172554;
+        ">
+            <strong>RECETA MÉDICA ASOCIADA</strong>
+
+            <p style="margin: 6px 0 0;">
+                Código de receta:
+                <strong>{{ $receta->codigo_receta }}</strong>
+            </p>
+        </div>
+    @endif
+
     <!-- RESUMEN DE IMPORTES -->
 
     <div class="bloque-totales">

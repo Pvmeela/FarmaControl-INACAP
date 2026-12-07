@@ -18,7 +18,6 @@ const props = defineProps({
 const page = usePage()
 
 const form = useForm({
-    codigo_paciente: '',
     rut: '',
     nombres: '',
     apellidos: '',
@@ -272,7 +271,6 @@ async function editarPaciente(paciente) {
     pacienteEditando.value = paciente.id
     form.clearErrors()
 
-    form.codigo_paciente = paciente.codigo_paciente
     form.rut = paciente.rut ?? ''
     form.nombres = paciente.nombres
     form.apellidos = paciente.apellidos
@@ -392,13 +390,6 @@ function inicialesPaciente(paciente) {
 }
 
 const campos = [
-    {
-        nombre: 'codigo_paciente',
-        etiqueta: 'Código del paciente',
-        placeholder: 'Ej.: PAC-001',
-        maximo: 30,
-        requerido: true,
-    },
     {
         nombre: 'rut',
         etiqueta: 'RUT del paciente',

@@ -2286,7 +2286,7 @@ function limpiarFiltros() {
     min-width: 0;
     padding-bottom: 90px;
     color: var(--texto);
-    font-family: 'Inter', Arial, sans-serif;
+    font-family: 'Roboto', Arial, sans-serif;
 }
 
 svg {

@@ -571,6 +571,14 @@ function cambiarEstadoMedicamento(medicamento) {
                     v-for="indicador in indicadores"
                     :key="indicador.titulo"
                     class="tarjeta-indicador"
+                    :class="[
+                        'indicador-' + indicador.color,
+                        {
+                            'indicador-alerta-activa':
+                                indicador.color === 'naranja' &&
+                                indicador.cantidad > 0
+                        }
+                    ]"
                 >
                     <div class="indicador-superior">
                         <span>{{ indicador.titulo }}</span>
@@ -592,6 +600,31 @@ function cambiarEstadoMedicamento(medicamento) {
                     <p>{{ indicador.descripcion }}</p>
                 </article>
             </section>
+
+
+            <div
+                v-if="totalAlertas > 0"
+                class="fc-alerta-medicamentos"
+                role="status"
+            >
+                <div class="fc-alerta-icono">
+                    <svg viewBox="0 0 24 24">
+                        <path :d="iconos.alerta" />
+                    </svg>
+                </div>
+
+                <div class="fc-alerta-texto">
+                    <strong>
+                        Medicamentos que requieren revisión
+                    </strong>
+
+                    <p>
+                        {{ totalAlertas }}
+                        medicamentos presentan quiebres
+                        o stock bajo.
+                    </p>
+                </div>
+            </div>
 
             <!-- MENSAJES -->
 
@@ -1001,7 +1034,7 @@ function cambiarEstadoMedicamento(medicamento) {
     </div>
 
  </div>
-   
+
                         <div class="formulario-inferior">
                             <span>
                                 * Campos obligatorios
@@ -1062,7 +1095,6 @@ function cambiarEstadoMedicamento(medicamento) {
                 </div>
 
                 <!-- FILTROS -->
-<!-- FILTROS -->
 
 <div class="filtros">
 
@@ -1075,7 +1107,7 @@ function cambiarEstadoMedicamento(medicamento) {
             v-model="busqueda"
             type="search"
             aria-label="Buscar medicamento"
-            placeholder="Buscar medicamento, código..."
+            placeholder="Buscar medicamento, código o principio activo..."
         />
     </div>
 
@@ -1155,7 +1187,7 @@ function cambiarEstadoMedicamento(medicamento) {
     </button>
 
 </div>
-                
+
 <!-- TABLA -->
 
 <div class="tabla-contenedor">
@@ -1429,7 +1461,7 @@ function cambiarEstadoMedicamento(medicamento) {
     </table>
 
 </div>
-                
+
                 <div class="tabla-inferior">
                     Mostrando {{ medicamentosFiltrados.length }}
                     de {{ totalMedicamentos }} medicamentos
@@ -2443,4 +2475,492 @@ button:disabled {
         font-size: 11px;
     }
 }
+
+/* FC-MEDICAMENTOS-REDISENO */
+
+.modulo-medicamentos {
+    font-family: 'Roboto', Arial, sans-serif;
+    gap: 22px;
+    color: #334155;
+}
+
+/* BOTONES */
+
+.boton-principal,
+.boton-secundario {
+    min-height: 43px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.boton-principal {
+    border: 1px solid transparent;
+    background: var(--fc-accent);
+}
+
+/* INDICADORES */
+
+.indicadores {
+    gap: 16px;
+}
+
+.tarjeta-indicador {
+    min-height: 155px;
+    padding: 20px;
+    border-radius: 12px;
+    border: 1px solid var(--fc-border);
+    border-top: 3px solid var(--fc-accent);
+    box-shadow: none;
+}
+
+.tarjeta-indicador:hover {
+    transform: none;
+    box-shadow: none;
+}
+
+.indicador-principal {
+    background: var(--fc-light);
+}
+
+.indicador-verde {
+    background: #F0FDF4;
+    border-color: #BBF7D0;
+    border-top-color: #15803D;
+}
+
+.indicador-gris {
+    background: #F8FAFC;
+    border-color: #E2E8F0;
+    border-top-color: #64748B;
+}
+
+.indicador-naranja {
+    background: #F0FDF4;
+    border-color: #BBF7D0;
+    border-top-color: #15803D;
+}
+
+.indicador-alerta-activa {
+    background: #FEF2F2;
+    border-color: #FECACA;
+    border-top-color: #B91C1C;
+}
+
+.indicador-superior > span {
+    font-size: 14px;
+    font-weight: 500;
+    color: #334155;
+}
+
+.icono-indicador {
+    width: 40px;
+    height: 40px;
+    border-radius: 9px;
+    background: rgba(255,255,255,.8);
+}
+
+.indicador-naranja .icono-indicador {
+    background: #FFFFFF;
+    color: #15803D;
+}
+
+.indicador-alerta-activa .icono-indicador {
+    color: #B91C1C;
+}
+
+.cantidad {
+    font-size: 40px;
+    font-weight: 700;
+    letter-spacing: -.5px;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+}
+
+.indicador-verde .cantidad,
+.indicador-naranja .cantidad {
+    color: #15803D;
+}
+
+.indicador-gris .cantidad {
+    color: #475569;
+}
+
+.indicador-alerta-activa .cantidad {
+    color: #B91C1C;
+}
+
+.tarjeta-indicador p {
+    color: #64748B;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+/* MENSAJE DE ALERTA */
+
+.fc-alerta-medicamentos {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 18px 20px;
+    border: 1px solid #FECACA;
+    border-left: 5px solid #DC2626;
+    border-radius: 10px;
+    background: #FEF2F2;
+    color: #991B1B;
+}
+
+.fc-alerta-icono {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    background: #FFFFFF;
+    border-radius: 9px;
+}
+
+.fc-alerta-icono svg {
+    width: 25px;
+    height: 25px;
+}
+
+.fc-alerta-texto strong {
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.fc-alerta-texto p {
+    margin-top: 5px;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+/* TARJETAS Y ENCABEZADOS */
+
+.tarjeta {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    box-shadow: none;
+}
+
+.tarjeta-encabezado {
+    padding: 20px 22px;
+}
+
+.tarjeta-encabezado h2 {
+    font-size: 19px;
+    font-weight: 600;
+}
+
+.tarjeta-encabezado p {
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.contador {
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+/* BUSCADOR Y FILTROS */
+
+.filtros {
+    display: grid;
+    grid-template-columns:
+        repeat(3, minmax(0, 1fr)) auto;
+    gap: 12px;
+    padding: 20px 22px;
+    background: #F8FAFC;
+    border-bottom: 1px solid #E2E8F0;
+}
+
+.filtros .buscador {
+    grid-column: 1 / -1;
+    width: 100%;
+    min-width: 0;
+}
+
+.buscador input {
+    min-height: 46px;
+    font-size: 14px;
+}
+
+.filtros select {
+    min-height: 44px;
+    font-size: 13px;
+    padding: 10px 12px;
+}
+
+.boton-limpiar {
+    min-height: 44px;
+    padding: 10px 15px;
+    border: 1px solid var(--fc-border);
+    border-radius: 8px;
+    background: #FFFFFF;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.boton-limpiar:hover {
+    background: var(--fc-light);
+    text-decoration: none;
+}
+
+/* TABLA */
+
+.tabla-contenedor {
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.tabla {
+    min-width: 1550px;
+    font-size: 13px;
+}
+
+.tabla thead {
+    background: var(--fc-light);
+}
+
+.tabla th {
+    padding: 13px 12px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.tabla td {
+    padding: 13px 12px;
+    line-height: 1.5;
+    border-bottom: 1px solid #E2E8F0;
+}
+
+.tabla tbody tr:nth-child(even) {
+    background: #F8FAFC;
+}
+
+.tabla tbody tr:hover {
+    background: var(--fc-light);
+}
+
+.codigo {
+    color: #475569;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.medicamento-nombre {
+    min-width: 165px;
+}
+
+.medicamento-nombre strong {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.medicamento-nombre small {
+    font-size: 11px;
+    color: #64748B;
+}
+
+.medicamento-icono {
+    width: 32px;
+    height: 32px;
+    border-radius: 7px;
+}
+
+.precio {
+    font-weight: 600;
+}
+
+.estado {
+    border-radius: 6px;
+    padding: 5px 8px;
+    font-size: 11px;
+    font-weight: 500;
+    white-space: normal;
+    line-height: 1.4;
+}
+
+.acciones-tabla {
+    gap: 6px;
+    min-width: 100px;
+}
+
+.boton-editar,
+.boton-estado {
+    min-height: 32px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 500;
+}
+
+.tabla-inferior {
+    padding: 16px 22px;
+    font-size: 12px;
+    color: #64748B;
+    background: #FFFFFF;
+}
+
+/* FORMULARIOS */
+
+.formulario {
+    padding: 24px;
+}
+
+.titulo-grupo {
+    margin-bottom: 18px;
+    padding: 12px 15px;
+    border: 0;
+    border-left: 3px solid var(--fc-accent);
+    border-radius: 5px;
+    background: var(--fc-light);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.segundo-grupo {
+    margin-top: 26px;
+}
+
+.campos-grid {
+    gap: 18px;
+}
+
+.campo label {
+    font-size: 13px;
+    font-weight: 500;
+    color: #334155;
+}
+
+.campo input,
+.campo select {
+    min-height: 45px;
+    font-size: 14px;
+    border-color: #CBD5E1;
+    border-radius: 7px;
+}
+
+.campo small {
+    color: #64748B;
+    font-size: 12px;
+}
+
+.campo input::placeholder,
+.buscador input::placeholder {
+    color: #64748B;
+}
+
+.campo .input-error {
+    border-color: #DC2626;
+}
+
+.panel-clasificacion {
+    padding: 20px;
+    background: #F8FAFC;
+    border-radius: 10px;
+}
+
+.clasificacion-encabezado h3 {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.clasificacion-encabezado p {
+    font-size: 13px;
+}
+
+.aviso-controlado {
+    border-left: 4px solid #C2410C;
+}
+
+.nota-clasificacion {
+    font-size: 12px;
+}
+
+.formulario-inferior > span {
+    color: #64748B;
+    font-size: 12px;
+}
+
+/* ACCESIBILIDAD */
+
+button:focus-visible {
+    outline: 2px solid var(--fc-accent);
+    outline-offset: 3px;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 1250px) {
+    .indicadores {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .filtros {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .boton-limpiar {
+        justify-self: start;
+    }
+}
+
+@media (max-width: 900px) {
+    .filtros {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    .modulo-medicamentos {
+        gap: 16px;
+    }
+
+    .tarjeta-indicador {
+        min-height: 135px;
+        padding: 14px;
+    }
+
+    .indicador-superior > span {
+        font-size: 12px;
+    }
+
+    .cantidad {
+        font-size: 32px;
+    }
+
+    .filtros {
+        grid-template-columns: 1fr;
+        padding: 16px;
+    }
+
+    .boton-limpiar {
+        width: 100%;
+    }
+
+    .formulario,
+    .panel-clasificacion,
+    .tarjeta-encabezado {
+        padding: 16px;
+    }
+
+    .fc-alerta-medicamentos {
+        padding: 14px;
+        gap: 10px;
+    }
+
+    .fc-alerta-texto strong {
+        font-size: 14px;
+    }
+}
+
+@media (max-width: 380px) {
+    .indicadores {
+        grid-template-columns: 1fr;
+    }
+}
+
 </style>

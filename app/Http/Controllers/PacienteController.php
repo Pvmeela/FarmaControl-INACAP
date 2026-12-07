@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Paciente;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
@@ -28,6 +29,7 @@ class PacienteController extends Controller
 
         Paciente::create([
             ...$datos,
+            'codigo_paciente' => 'PAC-' . (string) Str::ulid(),
             'activo' => true,
         ]);
 
@@ -95,28 +97,15 @@ class PacienteController extends Controller
             ]);
         }
 
-        $codigoUnico = Rule::unique(
-            'pacientes',
-            'codigo_paciente'
-        );
-
         $rutUnico = Rule::unique('pacientes', 'rut');
 
         // Al editar, excluir al paciente actual
         // de la validación de registros duplicados.
         if ($paciente) {
-            $codigoUnico->ignore($paciente->id);
             $rutUnico->ignore($paciente->id);
         }
 
         $datos = $request->validate([
-            'codigo_paciente' => [
-                'required',
-                'string',
-                'max:30',
-                $codigoUnico,
-            ],
-
             'rut' => [
                 'bail',
                 'nullable',
@@ -165,12 +154,6 @@ class PacienteController extends Controller
             ],
 
         ], [
-            'codigo_paciente.required' =>
-                'Debes ingresar un código de paciente.',
-
-            'codigo_paciente.unique' =>
-                'Este código de paciente ya está registrado.',
-
             'rut.unique' =>
                 'Este RUT ya está registrado.',
 

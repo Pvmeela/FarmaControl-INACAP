@@ -2173,7 +2173,7 @@ function cambiarEstadoMedicamento(programa, medicamento) {
     --salud-text: #333344;
     --salud-muted: #777181;
 
-    font-family: 'Inter', Arial, sans-serif;
+    font-family: 'Roboto', Arial, sans-serif;
     color: var(--salud-text);
 }
 

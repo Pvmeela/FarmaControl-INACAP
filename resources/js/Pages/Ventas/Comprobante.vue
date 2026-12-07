@@ -563,7 +563,7 @@ function imprimir() {
     padding: 32px 24px 60px;
     background: #f1f5f9;
     color: #334155;
-    font-family: 'Inter', sans-serif;
+    font-family: 'Roboto', Arial, sans-serif;
 }
 
 .contenedor {

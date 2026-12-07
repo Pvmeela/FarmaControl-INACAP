@@ -381,6 +381,14 @@ function guardarLote() {
                     v-for="indicador in indicadores"
                     :key="indicador.titulo"
                     class="tarjeta-indicador"
+                    :class="[
+                        'indicador-' + indicador.color,
+                        {
+                            'indicador-sin-alertas':
+                                indicador.cantidad === 0 &&
+                                ['naranja', 'rojo'].includes(indicador.color)
+                        }
+                    ]"
                 >
                     <div class="indicador-superior">
                         <span>{{ indicador.titulo }}</span>
@@ -1270,7 +1278,7 @@ button:disabled {
 .boton-enlace {
     color: var(--fc-accent);
     font-size: 12px;
-    font-weight: 650;
+    font-weight: 600;
     text-align: left;
 }
 
@@ -1425,7 +1433,7 @@ button:disabled {
     display: block;
     margin: 13px 0 6px;
     font-size: 30px;
-    font-weight: 750;
+    font-weight: 700;
     color: var(--fc-primary);
     overflow-wrap: anywhere;
 }
@@ -1559,7 +1567,7 @@ button:disabled {
     margin: 8px 0;
     color: var(--fc-primary);
     font-size: 36px;
-    font-weight: 750;
+    font-weight: 700;
     letter-spacing: -1px;
 }
 
@@ -1911,7 +1919,7 @@ button:disabled {
     display: block;
     color: var(--fc-primary);
     font-size: 12px;
-    font-weight: 650;
+    font-weight: 600;
 }
 
 .medicamento-nombre small {
@@ -1951,7 +1959,7 @@ button:disabled {
 .existencia {
     color: var(--fc-primary);
     font-size: 16px;
-    font-weight: 750;
+    font-weight: 700;
 }
 
 .unidad {
@@ -2140,4 +2148,640 @@ button:disabled {
         animation: none !important;
     }
 }
+
+/* FC-INVENTARIO-FINAL */
+
+.modulo-inventario {
+    font-family: 'Roboto', Arial, sans-serif;
+    font-weight: 400;
+    gap: 20px;
+    padding-bottom: 30px;
+}
+
+/* ENCABEZADO DEL MODULO */
+
+.panel-fefo {
+    gap: 18px;
+    padding: 22px 24px;
+    border: 1px solid var(--fc-border);
+    border-radius: 12px;
+    background: var(--fc-light);
+    color: var(--fc-primary);
+}
+
+.fefo-icono {
+    width: 54px;
+    height: 54px;
+    border: 1px solid var(--fc-border);
+    border-radius: 12px;
+    background: #FFFFFF;
+    color: var(--fc-accent);
+}
+
+.fefo-icono svg {
+    width: 27px;
+    height: 27px;
+}
+
+.etiqueta {
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 1px;
+    color: var(--fc-accent);
+    opacity: 1;
+}
+
+.fefo-texto h2 {
+    margin: 5px 0;
+    font-size: 21px;
+    font-weight: 600;
+    letter-spacing: -.3px;
+}
+
+.fefo-texto p {
+    color: #475569;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.boton-fefo {
+    background: #FFFFFF;
+    border: 1px solid var(--fc-border);
+    color: var(--fc-accent);
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.boton-fefo:hover {
+    background: var(--fc-light);
+    border-color: var(--fc-accent);
+}
+
+/* BOTONES */
+
+.boton-principal,
+.boton-secundario,
+.boton-fefo {
+    min-height: 40px;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-family: 'Roboto', Arial, sans-serif;
+    font-weight: 500;
+    font-size: 13px;
+}
+
+.boton-principal {
+    background: var(--fc-accent);
+    color: #FFFFFF;
+}
+
+.boton-principal:hover:not(:disabled) {
+    background: var(--fc-hover);
+}
+
+.boton-enlace {
+    font-size: 12px;
+    font-weight: 500;
+}
+
+button:focus-visible,
+a:focus-visible {
+    outline: 2px solid var(--fc-accent);
+    outline-offset: 3px;
+}
+
+/* INDICADORES GENERALES */
+
+.indicadores {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.tarjeta-indicador {
+    position: relative;
+    padding: 16px;
+    overflow: hidden;
+    border: 1px solid #E2E8F0;
+    border-top: 3px solid var(--fc-accent);
+    border-radius: 12px;
+    background: #FFFFFF;
+    box-shadow: 0 2px 8px rgba(15,23,42,.04);
+}
+
+.indicador-superior {
+    align-items: flex-start;
+}
+
+.indicador-superior > span {
+    font-size: 12px;
+    font-weight: 500;
+    color: #334155;
+    line-height: 1.5;
+}
+
+.icono-indicador {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+}
+
+.icono-indicador svg {
+    width: 18px;
+    height: 18px;
+}
+
+.cantidad {
+    margin: 9px 0 5px;
+    font-size: 36px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -.8px;
+    font-variant-numeric: tabular-nums;
+}
+
+.tarjeta-indicador p {
+    font-size: 11px;
+    font-weight: 400;
+    line-height: 1.5;
+}
+
+.indicador-verde {
+    border-top-color: #15803D;
+}
+
+.indicador-naranja {
+    border-top-color: #EA580C;
+    background: #FFFAF5;
+}
+
+.indicador-rojo {
+    border-top-color: #DC2626;
+    background: #FFFAFA;
+}
+
+.indicador-sin-alertas {
+    border-top-color: #15803D;
+    background: #FFFFFF;
+}
+
+.indicador-sin-alertas .cantidad {
+    color: #15803D;
+}
+
+.indicador-sin-alertas .icono-indicador {
+    background: #ECFDF5;
+    color: #15803D;
+}
+
+/* TARJETAS GENERALES */
+
+.tarjeta {
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(15,23,42,.04);
+}
+
+.tarjeta-encabezado {
+    padding: 17px 20px;
+    gap: 12px;
+}
+
+.tarjeta-encabezado h2 {
+    font-size: 17px;
+    font-weight: 600;
+}
+
+.tarjeta-encabezado p {
+    font-size: 12px;
+    font-weight: 400;
+}
+
+.icono-seccion {
+    width: 38px;
+    height: 38px;
+    border-radius: 9px;
+}
+
+.contador {
+    font-size: 12px;
+    font-weight: 500;
+    border-radius: 6px;
+    padding: 6px 10px;
+}
+
+/* DISTRIBUCION DE INVENTARIO */
+
+.distribucion-contenido {
+    padding: 18px 20px;
+}
+
+.ubicaciones-grid {
+    gap: 14px;
+}
+
+.ubicacion {
+    padding: 16px 18px;
+    border-radius: 10px;
+    background: #FFFFFF;
+}
+
+.ubicacion-superior {
+    margin-bottom: 10px;
+}
+
+.icono-ubicacion {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    background: var(--fc-light);
+    border: none;
+}
+
+.icono-ubicacion svg {
+    width: 20px;
+    height: 20px;
+}
+
+.etiqueta-ubicacion {
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: .6px;
+}
+
+.ubicacion h3 {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.stock-ubicacion {
+    margin: 6px 0;
+    font-size: 32px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.barra-ubicacion {
+    height: 7px;
+    margin: 12px 0 10px;
+}
+
+.barra-bodega,
+.punto-bodega {
+    background: var(--fc-accent);
+}
+
+.barra-salida,
+.punto-salida {
+    background: color-mix(
+        in srgb,
+        var(--fc-accent) 55%,
+        white
+    );
+}
+
+.resumen-distribucion {
+    margin-top: 14px;
+    padding: 14px 16px;
+    background: #F8FAFC;
+    border-radius: 9px;
+}
+
+.resumen-superior strong {
+    font-weight: 600;
+}
+
+.barra-distribucion {
+    height: 10px;
+    margin: 12px 0;
+}
+
+.leyenda {
+    font-size: 12px;
+    gap: 16px;
+}
+
+.aviso-formulario {
+    margin-top: 14px;
+    padding: 12px 14px;
+    font-size: 12px;
+    border-radius: 8px;
+    line-height: 1.6;
+}
+
+/* FORMULARIO DE RECEPCION */
+
+.formulario {
+    padding: 20px;
+}
+
+.titulo-grupo {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 16px;
+    padding-bottom: 10px;
+}
+
+.segundo-grupo {
+    margin-top: 22px;
+}
+
+.campos-grid {
+    gap: 16px;
+}
+
+.campo label {
+    font-size: 13px;
+    font-weight: 500;
+    margin-bottom: 7px;
+}
+
+.campo input,
+.campo select,
+.filtros select {
+    min-height: 42px;
+    font-family: 'Roboto', Arial, sans-serif;
+    font-size: 13px;
+    font-weight: 400;
+    border-radius: 8px;
+    border-color: #CBD5E1;
+}
+
+.campo input::placeholder,
+.buscador input::placeholder {
+    color: #64748B;
+}
+
+.ubicacion-recepcion {
+    padding: 13px;
+    border-radius: 8px;
+}
+
+.ubicacion-recepcion strong {
+    font-weight: 600;
+}
+
+.formulario-inferior {
+    margin-top: 22px;
+    padding-top: 18px;
+}
+
+.error {
+    font-size: 12px;
+}
+
+/* FILTROS */
+
+.filtros {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 16px 20px;
+    background: #F8FAFC;
+    border-bottom: 1px solid #E2E8F0;
+}
+
+.buscador {
+    flex: 2 1 230px;
+    min-width: 0;
+    border-color: #CBD5E1;
+}
+
+.buscador input {
+    min-height: 40px;
+    font-family: 'Roboto', Arial, sans-serif;
+    font-size: 13px;
+}
+
+.filtros select {
+    flex: 1 1 155px;
+    width: auto;
+    min-width: 0;
+    max-width: 100%;
+    font-size: 12px;
+}
+
+.filtros .boton-enlace {
+    padding: 10px 8px;
+    white-space: nowrap;
+}
+
+/* TABLA DE LOTES */
+
+.tabla {
+    min-width: 980px;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+.tabla thead {
+    background: var(--fc-light);
+    color: var(--fc-primary);
+}
+
+.tabla th {
+    padding: 12px 10px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.5;
+    white-space: normal;
+}
+
+.tabla td {
+    padding: 12px 10px;
+    border-bottom: 1px solid #E2E8F0;
+    font-size: 12px;
+    font-weight: 400;
+}
+
+.tabla tbody tr:nth-child(even) {
+    background: #FAFBFC;
+}
+
+.tabla tbody tr:hover {
+    background: var(--fc-light);
+}
+
+.medicamento-nombre {
+    gap: 8px;
+    min-width: 140px;
+}
+
+.medicamento-icono {
+    width: 30px;
+    height: 30px;
+    border-radius: 7px;
+}
+
+.medicamento-icono svg {
+    width: 17px;
+    height: 17px;
+}
+
+.medicamento-nombre strong {
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.medicamento-nombre small {
+    font-size: 11px;
+    margin-top: 3px;
+}
+
+.numero-lote {
+    padding: 4px 6px;
+    font-size: 11px;
+    font-weight: 500;
+    background: #F8FAFC;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.stock-etiqueta {
+    padding: 4px 8px;
+    min-width: 32px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.stock-cero {
+    background: #F1F5F9;
+    color: #64748B;
+}
+
+.existencia {
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.unidad {
+    margin-top: 3px;
+    font-size: 10px;
+}
+
+.estado {
+    padding: 5px 8px;
+    font-size: 11px;
+    font-weight: 500;
+    border-radius: 6px;
+}
+
+.tabla-inferior {
+    padding: 13px 20px;
+    font-size: 12px;
+}
+
+/* MENSAJES OPERACIONALES */
+
+.alerta-diferencia {
+    border-left: 4px solid #EA580C;
+    padding: 14px 16px;
+}
+
+.mensaje-exito {
+    border-left: 4px solid #15803D;
+    padding: 14px 16px;
+}
+
+/* INFORMACION COMPLEMENTARIA */
+
+.informacion-inventario {
+    padding: 16px 20px;
+    background: #F8FAFC;
+    border-color: #E2E8F0;
+    border-radius: 10px;
+}
+
+.informacion-inventario h3 {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.informacion-inventario p {
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 1450px) {
+    .indicadores {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+
+    .tarjeta-indicador {
+        padding: 13px;
+    }
+
+    .cantidad {
+        font-size: 30px;
+    }
+}
+
+@media (max-width: 1200px) {
+    .indicadores {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 900px) {
+    .indicadores {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 650px) {
+    .modulo-inventario {
+        gap: 16px;
+    }
+
+    .panel-fefo {
+        padding: 16px;
+        gap: 12px;
+    }
+
+    .fefo-texto {
+        min-width: 0;
+        flex-basis: 100%;
+    }
+
+    .fefo-texto h2 {
+        font-size: 18px;
+    }
+
+    .ubicaciones-grid,
+    .campos-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .tarjeta-encabezado,
+    .distribucion-contenido,
+    .formulario,
+    .filtros {
+        padding: 14px;
+    }
+
+    .cantidad {
+        font-size: 28px;
+    }
+
+    .buscador {
+        flex-basis: 100%;
+    }
+
+    .filtros select {
+        flex: 1 1 140px;
+    }
+
+    .boton-fefo {
+        width: 100%;
+    }
+}
+
+@media (max-width: 360px) {
+    .indicadores {
+        grid-template-columns: 1fr;
+    }
+}
+
 </style>

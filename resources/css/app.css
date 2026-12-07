@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700;800&display=swap');
 
 @import 'tailwindcss';
 
@@ -13,18 +13,18 @@
    ========================================== */
 
 @theme {
-    --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+    --font-sans: 'Roboto', Arial, sans-serif;
 
     --color-inacap-red: #E30613;
     --color-inacap-black: #222222;
 
-    --color-privada-primary: #172554;
-    --color-privada-accent: #1D4ED8;
-    --color-privada-light: #EFF6FF;
+    --color-privada-primary: #001D39;
+    --color-privada-accent: #0A4174;
+    --color-privada-light: #E5F1F8;
 
-    --color-cesfam-primary: #E3D5F5;
-    --color-cesfam-accent: #665579;
-    --color-cesfam-light: #E3D5F5;
+    --color-cesfam-primary: #0C0420;
+    --color-cesfam-accent: #7B466A;
+    --color-cesfam-light: #F3E5ED;
 }
 
 @theme inline {
@@ -39,12 +39,12 @@
 /* PALETA PREDETERMINADA */
 
 :root {
-    --fc-primary: #172554;
-    --fc-accent: #1D4ED8;
-    --fc-hover: #1E40AF;
-    --fc-light: #EFF6FF;
-    --fc-background: #F8FAFC;
-    --fc-border: #DBEAFE;
+    --fc-primary: #001D39;
+    --fc-accent: #0A4174;
+    --fc-hover: #49769F;
+    --fc-light: #E5F1F8;
+    --fc-background: #FFFFFF;
+    --fc-border: #DCE8EF;
 
     --fc-text: #1E293B;
     --fc-muted: #64748B;
@@ -57,23 +57,23 @@
 /* FARMACIA PRIVADA */
 
 [data-entorno="privada"] {
-    --fc-primary: #172554;
-    --fc-accent: #1D4ED8;
-    --fc-hover: #1E40AF;
-    --fc-light: #EFF6FF;
-    --fc-background: #F8FAFC;
-    --fc-border: #DBEAFE;
+    --fc-primary: #001D39;
+    --fc-accent: #0A4174;
+    --fc-hover: #49769F;
+    --fc-light: #E5F1F8;
+    --fc-background: #FFFFFF;
+    --fc-border: #DCE8EF;
 }
 
 /* FARMACIA CESFAM */
 
 [data-entorno="cesfam"] {
-    --fc-primary: #333344;
-    --fc-accent: #665579;
-    --fc-hover: #51435F;
-    --fc-light: #E3D5F5;
-    --fc-background: #F8F7FC;
-    --fc-border: #E6E0EF;
+    --fc-primary: #0C0420;
+    --fc-accent: #7B466A;
+    --fc-hover: #5D3C64;
+    --fc-light: #F3E5ED;
+    --fc-background: #FFFFFF;
+    --fc-border: #E8DCE5;
 }
 
 /* ESTILOS GENERALES */
@@ -84,11 +84,13 @@ html {
 
 body {
     margin: 0;
-    font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+    font-family: 'Roboto', Arial, sans-serif;
     background-color: var(--fc-background);
     color: var(--fc-text);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    font-weight: 400;
+    line-height: 1.5;
 }
 
 button,
@@ -134,8 +136,8 @@ textarea {
 .fc-card {
     background-color: white;
     border: 1px solid #E2E8F0;
-    border-radius: var(--fc-radius);
-    box-shadow: var(--fc-shadow);
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(15,23,42,.04);
     padding: 24px;
 }
 
@@ -161,9 +163,9 @@ textarea {
     justify-content: center;
     gap: 8px;
     padding: 12px 20px;
-    border-radius: 10px;
+    border-radius: 8px;
     font-size: 14px;
-    font-weight: 600;
+    font-weight: 500;
     text-decoration: none;
 }
 
@@ -199,7 +201,7 @@ textarea {
     display: block;
     margin-bottom: 8px;
     font-size: 13px;
-    font-weight: 600;
+    font-weight: 500;
     color: var(--fc-text);
 }
 
@@ -207,14 +209,15 @@ textarea {
     width: 100%;
     padding: 12px 15px;
     border: 1px solid #CBD5E1;
-    border-radius: 10px;
+    border-radius: 8px;
     background-color: white;
     color: var(--fc-text);
     font-size: 14px;
+    font-weight: 400;
 }
 
 .fc-input::placeholder {
-    color: #94A3B8;
+    color: #64748B;
 }
 
 .fc-input:focus {
@@ -257,8 +260,8 @@ textarea {
 
 .fc-table th {
     padding: 16px 20px;
-    font-size: 11px;
-    font-weight: 700;
+    font-size: 12px;
+    font-weight: 600;
     letter-spacing: .04em;
     text-transform: uppercase;
 }
@@ -267,6 +270,7 @@ textarea {
     padding: 16px 20px;
     border-bottom: 1px solid #F1F5F9;
     vertical-align: top;
+    font-weight: 400;
 }
 
 .fc-table tbody tr:hover {
@@ -334,6 +338,7 @@ textarea {
     line-height: 1.6;
     text-align: right;
     box-shadow: 0 3px 12px rgba(15, 23, 42, .06);
+    font-family: 'Roboto', Arial, sans-serif;
 }
 
 /* FONDO ANIMADO */
@@ -477,7 +482,8 @@ textarea {
     .fc-card {
         padding: 16px;
         border-radius: 12px;
-    }
+    box-shadow: 0 2px 8px rgba(15,23,42,.04);
+}
 
     .fc-logo-inacap {
         width: 95px;
@@ -487,5 +493,129 @@ textarea {
         bottom: 8px;
         right: 8px;
         font-size: 9px;
+    font-family: 'Roboto', Arial, sans-serif;
+}
+}
+
+/* FC-IDENTIDAD-UNIFICADA */
+
+/* Tarjetas */
+
+.fc-card {
+    padding: 26px;
+    border-radius: 12px;
+    border-color: #E2E8F0;
+    box-shadow: 0 2px 8px rgba(15,23,42,.04);
+}
+
+/* Botones */
+
+.fc-btn-primary,
+.fc-btn-secondary {
+    min-height: 44px;
+    padding: 11px 19px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+/* Formularios */
+
+.fc-label {
+    font-size: 13px;
+    font-weight: 500;
+    margin-bottom: 9px;
+}
+
+.fc-input {
+    min-height: 44px;
+    padding: 12px 14px;
+    border-radius: 8px;
+    line-height: 1.5;
+    font-weight: 400;
+}
+
+.fc-input-error {
+    border-color: #DC2626;
+}
+
+/* Tablas */
+
+.fc-table-container {
+    border-radius: 14px;
+    box-shadow: 0 3px 12px rgba(15,23,42,.04);
+}
+
+.fc-table th {
+    padding: 17px 18px;
+    font-size: 12px;
+    letter-spacing: .4px;
+    font-weight: 600;
+}
+
+.fc-table td {
+    padding: 17px 18px;
+    font-size: 13px;
+    line-height: 1.6;
+    vertical-align: middle;
+    border-bottom-color: #E8EDF3;
+    font-weight: 400;
+}
+
+.fc-table tbody tr:hover {
+    background: #F8FAFC;
+}
+
+.fc-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+/* Advertencias y notificaciones */
+
+.fc-alert-success,
+.fc-alert-warning,
+.fc-alert-danger,
+.fc-alert-info {
+    padding: 18px 20px;
+    border-left-width: 4px;
+    border-radius: 10px;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.fc-alert-success {
+    border-left-color: #16A34A;
+}
+
+.fc-alert-warning {
+    border-left-color: #D97706;
+}
+
+.fc-alert-danger {
+    border-left-color: #DC2626;
+}
+
+.fc-alert-info {
+    border-left-color: var(--fc-accent);
+}
+
+@media (max-width: 640px) {
+    .fc-card {
+        padding: 16px;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(15,23,42,.04);
+}
+
+    .fc-table th,
+    .fc-table td {
+        padding: 13px 14px;
+    font-weight: 400;
+}
+
+    .fc-alert-success,
+    .fc-alert-warning,
+    .fc-alert-danger,
+    .fc-alert-info {
+        padding: 14px 16px;
     }
 }
