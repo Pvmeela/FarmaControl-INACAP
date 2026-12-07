@@ -19,6 +19,7 @@ use App\Http\Controllers\ProgramaSaludController;
 use App\Http\Controllers\CanastaMedicamentoController;
 use App\Http\Controllers\ProveedorController;
 use App\Http\Controllers\OrdenCompraController;
+use App\Http\Controllers\ReposicionStockController;
 
 /*
 |--------------------------------------------------------------------------
@@ -96,7 +97,57 @@ Route::middleware([
     'usuario.activo'
 ])->group(function () {
 
+
+// Reposición y diferencias de stock.
+
+Route::middleware(
+    'rol:Administrador,Quimico Farmaceutico,Tecnico en Farmacia'
+)->group(function () {
+
+    Route::get('/reposicion-stock', [
+        ReposicionStockController::class,
+        'index'
+    ])->name('reposicion-stock.index');
+
+    Route::post('/reposicion-stock/reponer', [
+        ReposicionStockController::class,
+        'reponer'
+    ])->name('reposicion-stock.reponer');
+
+    Route::post('/reposicion-stock/conteos', [
+        ReposicionStockController::class,
+        'registrarConteo'
+    ])->name('reposicion-stock.conteos');
+
+});
+
+Route::middleware(
+    'rol:Administrador,Quimico Farmaceutico'
+)->group(function () {
+
+    Route::patch('/reposicion-stock/ajustes/{ajuste}/resolver', [
+        ReposicionStockController::class,
+        'resolver'
+    ])->whereNumber('ajuste')
+        ->name('reposicion-stock.resolver');
+
+});
+
+
 // Gestión de proveedores y órdenes de compra.
+
+Route::middleware(
+    'rol:Administrador,Quimico Farmaceutico'
+)->group(function () {
+
+    Route::patch('/reposicion-stock/ajustes/{ajuste}/resolver', [
+        ReposicionStockController::class,
+        'resolver'
+    ])->whereNumber('ajuste')
+        ->name('reposicion-stock.resolver');
+
+});
+
 
 Route::middleware(
     'rol:Administrador,Quimico Farmaceutico,Tecnico en Farmacia'
