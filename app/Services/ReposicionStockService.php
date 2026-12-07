@@ -232,6 +232,12 @@ class ReposicionStockService
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            if ($ubicacion->tipo === 'carro_paro') {
+                throw ValidationException::withMessages([
+                    'ubicacion_id' => 'Los ajustes de carros de paro requieren un flujo específico.',
+                ]);
+            }
+
             $stock = StockUbicacion::where('lote_id', $lote->id)
                 ->where('ubicacion_id', $ubicacion->id)
                 ->lockForUpdate()
@@ -320,6 +326,12 @@ class ReposicionStockService
                     ->where('activo', true)
                     ->lockForUpdate()
                     ->firstOrFail();
+
+                if ($ubicacion->tipo === 'carro_paro') {
+                    throw ValidationException::withMessages([
+                        'ajuste' => 'No se permiten ajustes generales en carros de paro.',
+                    ]);
+                }
 
                 $stock = StockUbicacion::where('lote_id', $lote->id)
                     ->where('ubicacion_id', $ubicacion->id)

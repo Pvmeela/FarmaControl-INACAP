@@ -30,6 +30,7 @@ class ReposicionStockController extends Controller
 
         $ubicaciones = Ubicacion::where('entorno', $entorno)
             ->where('activo', true)
+            ->where('tipo', '!=', 'carro_paro')
             ->orderBy('codigo')
             ->get();
 

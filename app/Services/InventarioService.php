@@ -419,7 +419,8 @@ class InventarioService
         int $cantidad,
         string $entorno,
         int $usuarioId,
-        string $motivo
+        string $motivo,
+        bool $reposicionCarroParo = false
     ): TransferenciaInventario {
 
         $this->validarEntorno($entorno);
@@ -443,7 +444,8 @@ class InventarioService
             $cantidad,
             $entorno,
             $usuarioId,
-            $motivo
+            $motivo,
+            $reposicionCarroParo
         ) {
 
             // Identificar el medicamento del lote.
@@ -500,6 +502,18 @@ class InventarioService
                 throw ValidationException::withMessages([
                     'ubicacion_destino_id' => 'Las ubicaciones deben estar activas y pertenecer al mismo entorno.',
                 ]);
+            }
+
+            $origen = $ubicaciones->get($origenId);
+            $destino = $ubicaciones->get($destinoId);
+
+            if ($origen->tipo === 'carro_paro' || $destino->tipo === 'carro_paro') {
+                if (! $reposicionCarroParo || $entorno !== 'cesfam' ||
+                    $origen->codigo !== 'CES-BOD-001' || $destino->tipo !== 'carro_paro') {
+                    throw ValidationException::withMessages([
+                        'ubicacion_destino_id' => 'Utilice el módulo de carro de paro para gestionar sus existencias.',
+                    ]);
+                }
             }
 
             // Comprobar consistencia del inventario.

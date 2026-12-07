@@ -155,6 +155,13 @@ const modulos = [
         entornos: ['cesfam'],
         roles: rolesOperativos,
     },
+    {
+        nombre: 'Carro de paro',
+        ruta: '/carros-paro',
+        icono: 'cruz',
+        entornos: ['cesfam'],
+        roles: rolesOperativos,
+    },
 ]
 
 const modulosVisibles = computed(() =>
@@ -271,6 +278,12 @@ const categoriasMenu = [
             '/programas-salud',
             '/dispensaciones',
         ],
+    },
+    {
+        id: 'carros',
+        titulo: 'CARROS CLÍNICOS',
+        entornos: ['cesfam'],
+        rutas: ['/carros-paro'],
     },
 ]
 
@@ -481,6 +494,23 @@ onUnmounted(() => {
 
                             <span>{{ modulo.nombre }}</span>
                         </Link>
+
+                        <button
+                            v-if="grupo.id === 'carros'"
+                            type="button"
+                            class="enlace-menu carro-pendiente"
+                            title="Carro unidosis: Próximamente"
+                            disabled
+                        >
+                            <svg viewBox="0 0 24 24">
+                                <path :d="iconos.medicamentos" />
+                            </svg>
+
+                            <span>
+                                Carro unidosis
+                                <small>Próximamente</small>
+                            </span>
+                        </button>
                     </div>
                 </template>
 
@@ -1968,6 +1998,21 @@ onUnmounted(() => {
     .barra-derecha > .logo-inacap {
         padding-right: 10px;
     }
+}
+
+
+.carro-pendiente,
+.carro-pendiente:hover {
+    opacity: 0.55;
+    cursor: not-allowed;
+    background: transparent;
+}
+
+.carro-pendiente small {
+    display: block;
+    font-size: 10px;
+    margin-top: 3px;
+    font-weight: 400;
 }
 
 </style>
