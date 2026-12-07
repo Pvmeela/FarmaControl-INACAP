@@ -378,6 +378,13 @@ function guardarLote() {
                     class="acceso-inventario">
                     Órdenes de compra
                 </Link>
+                <Link
+                    v-if="puedeConsultar"
+                    href="/reposicion-stock"
+                    class="acceso-inventario"
+            >
+                    Reposición y ajustes
+                </Link>
                 <Link href="/movimientos" class="acceso-inventario">Movimientos</Link>
                 <Link v-if="puedeConsultar" href="/transferencias" class="acceso-inventario">Transferencias</Link>
             </nav>
