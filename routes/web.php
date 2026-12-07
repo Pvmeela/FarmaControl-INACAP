@@ -20,6 +20,7 @@ use App\Http\Controllers\CanastaMedicamentoController;
 use App\Http\Controllers\ProveedorController;
 use App\Http\Controllers\OrdenCompraController;
 use App\Http\Controllers\ReposicionStockController;
+use App\Http\Controllers\CarroParoController;
 
 /*
 |--------------------------------------------------------------------------
@@ -98,6 +99,22 @@ Route::middleware([
 ])->group(function () {
 
 
+    // Carros de paro: simulación exclusiva de CESFAM.
+    Route::middleware(['entorno:cesfam', 'rol:Administrador,Quimico Farmaceutico,Tecnico en Farmacia'])
+        ->prefix('carros-paro')->name('carros-paro.')->group(function () {
+            Route::get('/', [CarroParoController::class, 'index'])->name('index');
+            Route::post('/{carro}/reponer', [CarroParoController::class, 'reponer'])->whereNumber('carro')->name('reponer');
+            Route::post('/{carro}/usos', [CarroParoController::class, 'registrarUso'])->whereNumber('carro')->name('usos');
+        });
+
+    Route::middleware(['entorno:cesfam', 'rol:Administrador,Quimico Farmaceutico'])
+        ->prefix('carros-paro')->name('carros-paro.')->group(function () {
+            Route::post('/', [CarroParoController::class, 'store'])->name('store');
+            Route::put('/{carro}', [CarroParoController::class, 'update'])->whereNumber('carro')->name('update');
+            Route::post('/{carro}/medicamentos', [CarroParoController::class, 'configurarMedicamento'])->whereNumber('carro')->name('medicamentos');
+            Route::patch('/{carro}/estado', [CarroParoController::class, 'cambiarEstado'])->whereNumber('carro')->name('estado');
+        });
+
 // Reposición y diferencias de stock.
 
 Route::middleware(
@@ -135,19 +152,6 @@ Route::middleware(
 
 
 // Gestión de proveedores y órdenes de compra.
-
-Route::middleware(
-    'rol:Administrador,Quimico Farmaceutico'
-)->group(function () {
-
-    Route::patch('/reposicion-stock/ajustes/{ajuste}/resolver', [
-        ReposicionStockController::class,
-        'resolver'
-    ])->whereNumber('ajuste')
-        ->name('reposicion-stock.resolver');
-
-});
-
 
 Route::middleware(
     'rol:Administrador,Quimico Farmaceutico,Tecnico en Farmacia'
