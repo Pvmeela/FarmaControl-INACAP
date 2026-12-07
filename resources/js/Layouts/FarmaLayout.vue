@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { Link, router, usePage } from '@inertiajs/vue3'
 
 const page = usePage()
@@ -18,6 +18,7 @@ defineProps({
 const menuContraido = ref(false)
 const menuMovil = ref(false)
 const menuUsuario = ref(false)
+const menuCarro = ref(false)
 const cerrandoSesion = ref(false)
 const logoDisponible = ref(true)
 
@@ -128,6 +129,7 @@ const modulosVisibles = computed(() =>
 )
 
 const iconos = {
+    carro: 'M3 3h2l3 12h11l2-9H6 M9 20h.01 M18 20h.01',
     dashboard: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
     medicamentos: 'M8 4a5 5 0 0 1 7 0l5 5a5 5 0 0 1-7 7l-5-5a5 5 0 0 1 0-7z M10 13l7-7',
     inventario: 'M3 7l9-4 9 4v10l-9 4-9-4z M3 7l9 4 9-4 M12 11v10',
@@ -149,10 +151,24 @@ function rutaActiva(ruta) {
     const actual = page.url.split('?')[0]
 
     const rutas = ruta === '/lotes'
-        ? ['/lotes', '/movimientos', '/transferencias', '/proveedores']
+        ? ['/lotes', '/movimientos', '/transferencias', '/proveedores', '/ordenes-compra', '/reposicion-stock']
         : [ruta]
 
     return rutas.some(r => actual === r || actual.startsWith(r + '/'))
+}
+
+const carroActivo = computed(() => rutaActiva('/carros-paro'))
+watch(carroActivo, activo => {
+    if (activo) menuCarro.value = true
+}, { immediate: true })
+
+function alternarCarro() {
+    if (menuContraido.value && window.innerWidth > 768) {
+        menuContraido.value = false
+        menuCarro.value = true
+        return
+    }
+    menuCarro.value = !menuCarro.value
 }
 
 function alternarMenu() {
@@ -250,9 +266,8 @@ function cerrarSesion() {
 
                 <p class="etiqueta-menu">GESTIÓN FARMACÉUTICA</p>
 
+                <template v-for="modulo in modulosVisibles" :key="modulo.ruta">
                 <Link
-                    v-for="modulo in modulosVisibles"
-                    :key="modulo.ruta"
                     :href="modulo.ruta"
                     :title="modulo.nombre"
                     class="enlace-menu"
@@ -265,6 +280,26 @@ function cerrarSesion() {
 
                     <span>{{ modulo.nombre }}</span>
                 </Link>
+
+                    <div v-if="modulo.ruta === '/lotes' && entorno === 'cesfam' && puedeConsultarDispensaciones">
+                        <button type="button" class="enlace-menu boton-carro" :class="{ activo: carroActivo }"
+                            title="Carro" :aria-expanded="menuCarro" aria-controls="submenu-carro" @click="alternarCarro">
+                            <svg viewBox="0 0 24 24"><path :d="iconos.carro" /></svg>
+                            <span>Carro</span>
+                            <svg class="flecha-carro" :class="{ abierta: menuCarro }" viewBox="0 0 24 24"><path :d="iconos.flecha" /></svg>
+                        </button>
+                        <div v-if="menuCarro" id="submenu-carro" class="submenu-carro">
+                            <Link href="/carros-paro" class="enlace-menu" :class="{ activo: carroActivo }" title="Carro de paro" @click="cerrarMenus">
+                                <svg viewBox="0 0 24 24"><path :d="iconos.cruz" /></svg>
+                                <span>Carro de paro</span>
+                            </Link>
+                            <button type="button" disabled class="enlace-menu carro-pendiente" title="Carro unidosis: Próximamente">
+                                <svg viewBox="0 0 24 24"><path :d="iconos.medicamentos" /></svg>
+                                <span>Carro unidosis<small>Próximamente</small></span>
+                            </button>
+                        </div>
+                    </div>
+                </template>
 
                 <template v-if="esAdministrador">
                     <p class="etiqueta-menu">ADMINISTRACIÓN</p>
@@ -1131,4 +1166,14 @@ function cerrarSesion() {
     outline-offset: 2px;
 }
 
+
+.boton-carro .flecha-carro { margin-left: auto; width: 15px; height: 15px; transition: transform .2s; }
+.flecha-carro.abierta { transform: rotate(180deg); }
+.submenu-carro { padding-left: 12px; }
+.submenu-carro .enlace-menu { font-size: 12px; }
+.carro-pendiente { opacity: .6; cursor: not-allowed; }
+.carro-pendiente small { display: block; font-size: 9px; }
+@media (min-width: 769px) {
+    .menu-contraido .submenu-carro, .menu-contraido .flecha-carro { display: none; }
+}
 </style>
