@@ -1,0 +1,55 @@
+<script setup>
+import { computed, ref } from 'vue'
+import { Head, Link, useForm, usePage } from '@inertiajs/vue3'
+import FarmaLayout from '@/Layouts/FarmaLayout.vue'
+const props = defineProps({ entorno: String, alertas: Array, lotes: Array, ubicaciones: Array, ajustes: Array })
+const page = usePage()
+const rol = computed(() => { const u = page.props.auth?.user; const r = u?.rol ?? u?.role; return typeof r === 'string' ? r : (r?.nombre ?? r?.name ?? '') })
+const puedeAutorizar = computed(() => ['Administrador','Quimico Farmaceutico','Químico Farmacéutico'].includes(rol.value))
+const tab = ref('alertas'), buscar = ref(''), filtro = ref('todos')
+const nombreSalida = computed(() => props.entorno === 'privada' ? 'Vitrina' : 'Dispensación')
+const visibles = computed(() => props.alertas.filter(a => (filtro.value === 'todos' || a.estado === filtro.value) && `${a.nombre} ${a.codigo} ${a.concentracion}`.toLowerCase().includes(buscar.value.toLowerCase())))
+const pendientes = computed(() => props.ajustes.filter(a => a.estado === 'pendiente').length)
+const reposicion = useForm({ medicamento_id: '', cantidad: 1 })
+const conteo = useForm({ lote_id: '', ubicacion_id: '', stock_fisico: '', motivo: '', observaciones: '' })
+const resolucion = useForm({ aprobar: true, motivo_resolucion: '' })
+const seleccionado = ref(null)
+const ajusteActivo = ref(null)
+const lote = computed(() => props.lotes.find(l => String(l.id) === String(conteo.lote_id)))
+const stockSistema = computed(() => Number(lote.value?.stocks?.find(s => String(s.ubicacion_id) === String(conteo.ubicacion_id))?.cantidad ?? 0))
+const diferencia = computed(() => Number(conteo.stock_fisico) - stockSistema.value)
+const etiquetas = { agotado:'Agotado', critico:'Crítico', reposicion:'Por reponer', normal:'Normal', pendiente:'Pendiente', aprobado:'Aprobado', rechazado:'Rechazado' }
+function abrirReposicion(a) { seleccionado.value = a; reposicion.clearErrors(); reposicion.medicamento_id = a.medicamento_id; reposicion.cantidad = a.cantidad_reponer }
+function reponer() { reposicion.post('/reposicion-stock/reponer', { preserveScroll:true, onSuccess:()=>{ seleccionado.value=null; reposicion.reset() } }) }
+function registrar() { conteo.post('/reposicion-stock/conteos', { preserveScroll:true, onSuccess:()=>{ conteo.reset(); tab.value='historial' } }) }
+function abrirResolucion(a, aprobar) { ajusteActivo.value=a; resolucion.clearErrors(); resolucion.aprobar=aprobar; resolucion.motivo_resolucion='' }
+function resolver() { resolucion.patch(`/reposicion-stock/ajustes/${ajusteActivo.value.id}/resolver`, { preserveScroll:true, onSuccess:()=>{ ajusteActivo.value=null; resolucion.reset() } }) }
+</script>
+<template>
+<Head title="Reposición y ajustes" />
+<FarmaLayout>
+<section class="rs">
+<Link href="/lotes" class="rs-link">← Inventario y lotes</Link>
+<h1>Reposición y diferencias de stock</h1>
+<p>Control de existencias · {{ entorno === 'privada' ? 'Farmacia privada' : 'CESFAM' }}</p>
+<div v-if="page.props.flash?.success" class="rs-success">{{ page.props.flash.success }}</div>
+<div class="rs-cards">
+<div><small>Stock crítico o agotado</small><strong>{{ alertas.filter(a=>['critico','agotado'].includes(a.estado)).length }}</strong></div>
+<div><small>Reposición interna disponible</small><strong>{{ alertas.filter(a=>a.cantidad_reponer>0).length }}</strong></div>
+<div><small>Ajustes pendientes</small><strong>{{ pendientes }}</strong></div>
+</div>
+<nav class="rs-tabs"><button v-for="t in [{id:'alertas',nombre:'Alertas y reposición'},{id:'conteo',nombre:'Conteo físico'},{id:'historial',nombre:'Historial de ajustes'}]" :key="t.id" :class="{active:tab===t.id}" @click="tab=t.id">{{ t.nombre }}</button></nav>
+<div v-if="tab==='alertas'" class="rs-panel">
+<div class="rs-tools"><input v-model="buscar" placeholder="Buscar medicamento o código"/><select v-model="filtro"><option value="todos">Todos los estados</option><option v-for="e in ['agotado','critico','reposicion','normal']" :key="e" :value="e">{{ etiquetas[e] }}</option></select></div>
+<div class="rs-scroll"><table><thead><tr><th>Medicamento</th><th>Mínimo</th><th>Bodega</th><th>{{ nombreSalida }}</th><th>Total útil</th><th>Estado</th><th>Acciones</th></tr></thead><tbody><tr v-for="a in visibles" :key="a.medicamento_id"><td>{{ a.nombre }} {{ a.concentracion }}<small>{{ a.codigo }}</small></td><td>{{ a.stock_minimo }}</td><td>{{ a.stock_bodega }}</td><td>{{ a.stock_salida }}</td><td>{{ a.stock_total }}</td><td><span class="rs-badge" :data-estado="a.estado">{{ etiquetas[a.estado] }}</span></td><td><button v-if="a.cantidad_reponer>0" @click="abrirReposicion(a)">Reponer {{ a.cantidad_reponer }}</button> <Link v-if="a.cantidad_comprar>0" href="/ordenes-compra" class="rs-link">Comprar {{ a.cantidad_comprar }}</Link><span v-if="!a.cantidad_reponer&&!a.cantidad_comprar">—</span></td></tr><tr v-if="!visibles.length"><td colspan="7">No hay resultados.</td></tr></tbody></table></div>
+</div>
+<div v-if="tab==='conteo'" class="rs-panel"><h2>Registrar diferencia de inventario</h2><p>El conteo no modifica el stock hasta su aprobación.</p><form @submit.prevent="registrar" class="rs-form"><label>Lote<select v-model="conteo.lote_id" required><option value="">Seleccionar lote</option><option v-for="l in lotes" :key="l.id" :value="l.id">{{ l.medicamento?.nombre }} — {{ l.numero_lote }}</option></select></label><label>Ubicación<select v-model="conteo.ubicacion_id" required><option value="">Seleccionar ubicación</option><option v-for="u in ubicaciones" :key="u.id" :value="u.id">{{ u.nombre || u.codigo }}</option></select></label><label>Stock físico<input v-model.number="conteo.stock_fisico" type="number" min="0" max="4294967295" required /></label><div v-if="conteo.lote_id && conteo.ubicacion_id">Stock del sistema: <b>{{ stockSistema }}</b><br/>Diferencia: <b>{{ conteo.stock_fisico === '' ? '—' : diferencia }}</b></div><label>Motivo<input v-model="conteo.motivo" maxlength="255" required /></label><label>Observaciones<textarea v-model="conteo.observaciones" maxlength="2000" /></label><p v-for="(error,k) in conteo.errors" :key="k" class="rs-error">{{ error }}</p><button :disabled="conteo.processing">Registrar solicitud</button></form></div>
+<div v-if="tab==='historial'" class="rs-panel"><h2>Historial de ajustes</h2><div class="rs-scroll"><table><thead><tr><th>ID / fecha</th><th>Lote / ubicación</th><th>Sistema</th><th>Físico</th><th>Diferencia</th><th>Motivo / responsables</th><th>Estado</th><th>Acciones</th></tr></thead><tbody><tr v-for="a in ajustes" :key="a.id"><td>#{{ a.id }}<small>{{ a.created_at?.slice(0,10) }}</small></td><td>{{ a.lote?.medicamento?.nombre }}<small>{{ a.lote?.numero_lote }} · {{ a.ubicacion?.nombre || a.ubicacion?.codigo }}</small></td><td>{{ a.stock_sistema }}</td><td>{{ a.stock_fisico }}</td><td>{{ a.diferencia > 0 ? '+' : '' }}{{ a.diferencia }}</td><td>{{ a.motivo }}<small>{{ a.observaciones }}</small><small>Solicitante: {{ a.usuario?.name || a.usuario?.nombre || '—' }}</small><small v-if="a.autorizador">Resolución: {{ a.autorizador.name || a.autorizador.nombre }} · {{ a.motivo_resolucion }}</small></td><td><span class="rs-badge" :data-estado="a.estado">{{ etiquetas[a.estado] }}</span></td><td><template v-if="a.estado==='pendiente' && puedeAutorizar"><button @click="abrirResolucion(a,true)">Aprobar</button> <button class="secondary" @click="abrirResolucion(a,false)">Rechazar</button></template><span v-else>—</span></td></tr><tr v-if="!ajustes.length"><td colspan="8">No hay ajustes registrados.</td></tr></tbody></table></div></div>
+<div v-if="seleccionado" class="rs-overlay"><form class="rs-dialog rs-form" @submit.prevent="reponer"><h2>Reposición interna</h2><p>{{ seleccionado.nombre }} · Disponible en bodega: {{ seleccionado.stock_bodega }}</p><label>Cantidad<input type="number" v-model.number="reposicion.cantidad" min="1" :max="Math.min(seleccionado.stock_bodega,1000000)" required /></label><p v-for="(error,k) in reposicion.errors" :key="k" class="rs-error">{{ error }}</p><div class="rs-tools"><button :disabled="reposicion.processing">Confirmar reposición</button><button type="button" class="secondary" @click="seleccionado=null" :disabled="reposicion.processing">Cancelar</button></div></form></div>
+<div v-if="ajusteActivo" class="rs-overlay"><form class="rs-dialog rs-form" @submit.prevent="resolver"><h2>{{ resolucion.aprobar ? 'Aprobar' : 'Rechazar' }} ajuste #{{ ajusteActivo.id }}</h2><p>Diferencia: {{ ajusteActivo.diferencia }} unidades.</p><label>Motivo de resolución<textarea v-model="resolucion.motivo_resolucion" required maxlength="2000" /></label><p v-for="(error,k) in resolucion.errors" :key="k" class="rs-error">{{ error }}</p><div class="rs-tools"><button :disabled="resolucion.processing">Confirmar</button><button type="button" class="secondary" @click="ajusteActivo=null" :disabled="resolucion.processing">Cancelar</button></div></form></div>
+</section>
+</FarmaLayout>
+</template>
+<style scoped>
+.rs{padding:24px;color:inherit}.rs h1{font-size:1.65rem;font-weight:700;margin:12px 0 4px}.rs h2{font-size:1.2rem;font-weight:650}.rs p{margin:8px 0}.rs-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin:24px 0}.rs-cards>div,.rs-panel,.rs-dialog{background:var(--fc-light,#fff);border:1px solid var(--fc-border,#dce3e8);border-radius:12px;padding:18px}.rs-cards strong{display:block;font-size:2rem}.rs small{display:block;font-size:.8rem;opacity:.8}.rs-tabs,.rs-tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}.rs button{background:var(--fc-primary,#176b68);color:white;border:0;border-radius:7px;padding:9px 13px;cursor:pointer;font-size:.85rem}.rs button:disabled{opacity:.5;cursor:not-allowed}.rs button.secondary,.rs-tabs button:not(.active){background:#e8edf0;color:#263b42}.rs-link{color:var(--fc-primary,#176b68);font-weight:600;text-decoration:underline}.rs input,.rs select,.rs textarea{border:1px solid var(--fc-border,#cbd5e1);border-radius:7px;padding:9px;background:white;color:#24323d;max-width:100%}.rs-form{display:grid;gap:14px;max-width:640px}.rs-form label{display:grid;gap:5px;font-weight:500}.rs-scroll{overflow-x:auto}.rs table{width:100%;border-collapse:collapse;font-size:.87rem}.rs th,.rs td{text-align:left;padding:12px 9px;border-bottom:1px solid var(--fc-border,#e2e8f0);vertical-align:top}.rs th{background:#eef3f5;color:#24323d}.rs-badge{display:inline-block;border-radius:20px;padding:4px 9px;background:#e5e7eb;color:#374151;white-space:nowrap}.rs-badge[data-estado=critico],.rs-badge[data-estado=agotado],.rs-badge[data-estado=rechazado]{background:#fee2e2;color:#991b1b}.rs-badge[data-estado=pendiente],.rs-badge[data-estado=reposicion]{background:#fef3c7;color:#92400e}.rs-badge[data-estado=normal],.rs-badge[data-estado=aprobado],.rs-success{background:#dcfce7;color:#166534}.rs-success{padding:12px;border-radius:8px}.rs-error{color:#b91c1c}.rs-overlay{position:fixed;inset:0;background:#0006;z-index:100;display:grid;place-items:center;padding:20px}.rs-dialog{width:min(100%,520px);max-height:90vh;overflow:auto;color:#24323d;background:white}
+</style>
