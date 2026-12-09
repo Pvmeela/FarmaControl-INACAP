@@ -1,1848 +1,1063 @@
 <script setup>
 import { Head, Link } from '@inertiajs/vue3'
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref } from 'vue'
 
-const logoDisponible = ref(true)
-const desplazamiento = ref(0)
-const menuAbierto = ref(false)
-const pagina = ref(null)
-
-let observador = null
+const animacionesActivas = ref(true)
 
 const entornos = [
     {
         id: 'privada',
         nombre: 'Farmacia Privada',
-        categoria: 'GESTIÓN COMERCIAL',
-        descripcion: 'Simula las operaciones de una farmacia comercial, gestionando medicamentos, inventario y ventas.',
+        descripcion: 'Entorno de simulación farmacéutica comercial.',
+        boton: 'Ingresar a Farmacia Privada',
         ruta: '/seleccionar-entorno/privada',
     },
     {
         id: 'cesfam',
-        nombre: 'Farmacia Asistencial CESFAM',
-        categoria: 'ATENCIÓN ASISTENCIAL',
-        descripcion: 'Desarrolla competencias en atención farmacéutica, gestión de pacientes, recetas y dispensaciones.',
+        nombre: 'Farmacia Asistencial',
+        descripcion: 'Entorno de atención primaria de salud · CESFAM.',
+        boton: 'Ingresar a Farmacia Asistencial',
         ruta: '/seleccionar-entorno/cesfam',
     },
 ]
-
-const actualizarScroll = () => {
-    desplazamiento.value = window.scrollY
-}
-
-const irASeccion = (id) => {
-    menuAbierto.value = false
-
-    const reducirMovimiento = window.matchMedia(
-        '(prefers-reduced-motion: reduce)'
-    ).matches
-
-    document.getElementById(id)?.scrollIntoView({
-        behavior: reducirMovimiento ? 'instant' : 'smooth',
-        block: 'start',
-    })
-}
-
-onMounted(() => {
-    actualizarScroll()
-
-    window.addEventListener(
-        'scroll',
-        actualizarScroll,
-        { passive: true }
-    )
-
-    if (
-        'IntersectionObserver' in window &&
-        !window.matchMedia(
-            '(prefers-reduced-motion: reduce)'
-        ).matches
-    ) {
-        observador = new IntersectionObserver(
-            (entradas) => {
-                entradas.forEach((entrada) => {
-                    if (entrada.isIntersecting) {
-                        entrada.target.classList.add('visible')
-                        observador.unobserve(entrada.target)
-                    }
-                })
-            },
-            { threshold: 0.12 }
-        )
-
-        pagina.value?.querySelectorAll('.revelar').forEach(
-            (elemento) => {
-                elemento.classList.add('animar-entrada')
-                observador.observe(elemento)
-            }
-        )
-    }
-})
-
-onUnmounted(() => {
-    window.removeEventListener('scroll', actualizarScroll)
-    observador?.disconnect()
-})
 </script>
 
 <template>
-
     <Head title="Inicio | FarmaControl" />
 
-    <div ref="pagina" class="inicio-page">
+    <main
+        class="fc-inicio"
+        :class="{ 'animacion-pausada': !animacionesActivas }"
+    >
 
-        <!-- ENCABEZADO PRINCIPAL -->
+        <!-- FONDO Y FIGURAS FARMACÉUTICAS -->
 
-        <header
-            class="encabezado"
-            :class="{ 'encabezado-scroll': desplazamiento > 20 }"
-        >
+        <div class="fondo-degradado" aria-hidden="true"></div>
 
-            <div class="encabezado-contenido">
+        <div class="decoraciones" aria-hidden="true">
 
-                <button
-                    type="button"
-                    class="identidad"
-                    @click="irASeccion('inicio')"
-                >
+            <div class="orbita orbita-uno"></div>
+            <div class="orbita orbita-dos"></div>
+            <div class="orbita orbita-tres"></div>
 
-                    <div class="logo-farma">
+            <!-- CÁPSULA IZQUIERDA -->
 
-                        <svg
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="1.8"
-                            stroke-linejoin="round"
-                            aria-hidden="true"
-                        >
-                            <path d="M9 3H15V9H21V15H15V21H9V15H3V9H9Z"/>
-                        </svg>
+            <svg
+                class="figura capsula-uno"
+                viewBox="0 0 100 200"
+            >
+                <rect
+                    x="10" y="10"
+                    width="80" height="180"
+                    rx="40"
+                    fill="white"
+                    fill-opacity=".08"
+                    stroke="white"
+                    stroke-opacity=".6"
+                    stroke-width="2"
+                />
 
-                    </div>
+                <path
+                    d="M10 100H90V150A40 40 0 0 1 10 150Z"
+                    fill="white"
+                    fill-opacity=".20"
+                />
 
-                    <div class="identidad-texto">
+                <path
+                    d="M10 100H90"
+                    stroke="white"
+                    stroke-opacity=".6"
+                    stroke-width="2"
+                />
+            </svg>
 
-                        <h1>FarmaControl</h1>
+            <!-- FRASCO DERECHO -->
 
-                        <p>
-                            Gestión farmacéutica integrada
-                        </p>
+            <svg
+                class="figura frasco"
+                viewBox="0 0 100 140"
+            >
+                <rect
+                    x="20" y="30"
+                    width="60" height="100"
+                    rx="12"
+                    fill="white"
+                    fill-opacity=".10"
+                    stroke="white"
+                    stroke-width="2"
+                />
 
-                    </div>
+                <rect
+                    x="26" y="10"
+                    width="48" height="24"
+                    rx="5"
+                    fill="white"
+                    fill-opacity=".25"
+                />
 
-                </button>
+                <rect
+                    x="20" y="58"
+                    width="60" height="45"
+                    fill="white"
+                    fill-opacity=".15"
+                />
 
-                <!-- NAVEGACIÓN -->
+                <path
+                    d="M50 68V93M37 80H63"
+                    stroke="white"
+                    stroke-width="5"
+                    stroke-linecap="round"
+                />
+            </svg>
 
-                <nav
-                    class="navegacion"
-                    :class="{ 'menu-abierto': menuAbierto }"
-                    aria-label="Navegación principal"
-                >
+            <!-- COMPRIMIDOS -->
 
-                    <button
-                        type="button"
-                        @click="irASeccion('inicio')"
-                    >
-                        Inicio
-                    </button>
+            <svg
+                class="figura comprimido-uno"
+                viewBox="0 0 80 80"
+            >
+                <circle
+                    cx="40" cy="40" r="33"
+                    fill="white"
+                    fill-opacity=".08"
+                    stroke="white"
+                    stroke-width="2"
+                />
 
-                    <button
-                        type="button"
-                        @click="irASeccion('entornos')"
-                    >
-                        Entornos
-                    </button>
+                <path
+                    d="M17 63L63 17"
+                    stroke="white"
+                    stroke-width="2"
+                />
+            </svg>
 
-                    <button
-                        type="button"
-                        @click="irASeccion('nosotros')"
-                    >
-                        Sobre la plataforma
-                    </button>
+            <svg
+                class="figura comprimido-dos"
+                viewBox="0 0 80 80"
+            >
+                <circle
+                    cx="40" cy="40" r="33"
+                    fill="white"
+                    fill-opacity=".08"
+                    stroke="white"
+                    stroke-width="2"
+                />
 
-                </nav>
+                <path
+                    d="M17 63L63 17"
+                    stroke="white"
+                    stroke-width="2"
+                />
+            </svg>
 
-                <!-- LOGO INACAP -->
+            <!-- CÁPSULA PEQUEÑA -->
 
-                <div class="institucion">
+            <svg
+                class="figura capsula-dos"
+                viewBox="0 0 80 150"
+                fill="none"
+            >
+                <rect
+                    x="15" y="10"
+                    width="50" height="130"
+                    rx="25"
+                    stroke="white"
+                    stroke-width="2"
+                />
 
-                    <img
-                        v-if="logoDisponible"
-                        :src="'/images/logo-inacap.png'"
-                        alt="INACAP"
-                        class="fc-logo-inacap"
-                        @error="logoDisponible = false"
-                    />
+                <path
+                    d="M15 75H65"
+                    stroke="white"
+                    stroke-width="2"
+                />
+            </svg>
 
-                    <span
-                        v-else
-                        class="logo-alternativo"
-                    >
-                        INACAP
+            <!-- CRUCES FARMACÉUTICAS -->
+
+            <svg
+                class="figura cruz cruz-uno"
+                viewBox="0 0 40 40"
+            >
+                <path
+                    d="M15 3H25V15H37V25H25V37H15V25H3V15H15Z"
+                    fill="white"
+                />
+            </svg>
+
+            <svg
+                class="figura cruz cruz-dos"
+                viewBox="0 0 40 40"
+            >
+                <path
+                    d="M15 3H25V15H37V25H25V37H15V25H3V15H15Z"
+                    fill="white"
+                />
+            </svg>
+
+        </div>
+
+        <!-- ENCABEZADO -->
+
+        <header class="encabezado">
+
+            <div class="marca-farma">
+
+                <img
+                    :src="'/images/logo-farmacontrol-blanco.svg'"
+                    alt="Logo FarmaControl"
+                    class="logo-farma"
+                />
+
+                <div class="identidad">
+
+                    <span class="nombre-marca">
+                        FarmaControl
                     </span>
 
-                    <button
-                        type="button"
-                        class="boton-menu"
-                        aria-label="Abrir o cerrar navegación"
-                        :aria-expanded="menuAbierto"
-                        @click="menuAbierto = !menuAbierto"
-                    >
-
-                        <svg
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="2"
-                            stroke-linecap="round"
-                        >
-                            <path
-                                v-if="!menuAbierto"
-                                d="M4 6H20M4 12H20M4 18H20"
-                            />
-                            <path
-                                v-else
-                                d="M6 6L18 18M18 6L6 18"
-                            />
-                        </svg>
-
-                    </button>
+                    <span class="subtitulo-marca">
+                        Gestión farmacéutica integrada
+                    </span>
 
                 </div>
+
+            </div>
+
+            <div class="marca-institucional">
+
+                <img
+                    :src="'/images/logo-inacap.png'"
+                    alt="INACAP"
+                    class="logo-inacap"
+                />
 
             </div>
 
         </header>
 
-        <main>
+        <!-- CONTENIDO PRINCIPAL -->
 
-            <!-- =====================================
-                 SECCIÓN 1: BIENVENIDA
-                 ===================================== -->
+        <div class="contenido-principal">
 
-            <section id="inicio" class="hero">
+            <!-- PRESENTACIÓN SUPERIOR -->
 
-                <div class="patron-fondo"></div>
+            <section class="presentacion">
 
-                <div class="fc-glow brillo-uno"></div>
-                <div class="fc-glow brillo-dos"></div>
+                <p class="sobre-titulo">
+                    SISTEMA INTEGRADO DE GESTIÓN
+                </p>
 
-                <div
-                    class="hero-contenido"
-                >
+                <h1>
+                    La farmacia del futuro comienza aquí.
+                </h1>
 
-                    <!-- TEXTO PRINCIPAL -->
+                <p class="texto-presentacion">
+                    Aprende, gestiona y transforma la atención farmacéutica
+                    en un entorno de simulación profesional.
+                </p>
 
-                    <div class="hero-texto fc-slide-up">
+            </section>
 
-                        <div class="etiqueta-hero">
+            <!-- SELECCIÓN DE ENTORNOS -->
 
-                            <span class="punto-activo"></span>
+            <section
+                class="seleccion-entornos"
+                aria-label="Selección de entorno de trabajo"
+            >
 
-                            INNOVACIÓN · TECNOLOGÍA · SALUD
+                <div class="titulo-seleccion">
 
-                        </div>
+                    <h2>
+                        Selecciona tu entorno de trabajo
+                    </h2>
 
-                        <h2>
+                    <p>
+                        Elige la farmacia a la que deseas ingresar.
+                    </p>
 
-                            El futuro de la gestión
+                </div>
 
-                            <span>
-                                farmacéutica
-                            </span>
+                <div class="entornos-grid">
 
-                            comienza aquí.
+                    <article
+                        v-for="entorno in entornos"
+                        :key="entorno.id"
+                        class="tarjeta-entorno"
+                        :data-entorno="entorno.id"
+                    >
 
-                        </h2>
+                        <div class="informacion-entorno">
 
-                        <p class="hero-descripcion">
-
-                            Una plataforma de simulación académica
-                            que conecta el aprendizaje, la tecnología
-                            y la práctica profesional en un mismo lugar.
-
-                        </p>
-
-                        <div class="hero-acciones">
-
-                            <button
-                                type="button"
-                                class="boton-explorar"
-                                @click="irASeccion('entornos')"
-                            >
-
-                                Explorar plataforma
-
-                                <svg
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    stroke-width="2"
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                >
-                                    <path d="M5 12H19M12 5L19 12L12 19"/>
-                                </svg>
-
-                            </button>
-
-                            <button
-                                type="button"
-                                class="boton-conocer"
-                                @click="irASeccion('nosotros')"
-                            >
-                                Conocer más
-                            </button>
-
-                        </div>
-
-                        <div class="hero-institucional">
+                            <!-- ICONO FARMACIA PRIVADA -->
 
                             <svg
-                                viewBox="0 0 24 24"
+                                v-if="entorno.id === 'privada'"
+                                class="icono-entorno"
+                                viewBox="0 0 48 48"
                                 fill="none"
                                 stroke="currentColor"
-                                stroke-width="1.7"
+                                stroke-width="1.8"
                                 stroke-linecap="round"
                                 stroke-linejoin="round"
                                 aria-hidden="true"
                             >
-                                <path d="M2 10L12 4L22 10L12 16Z"/>
-                                <path d="M6 13V18C9 21 15 21 18 18V13"/>
-                                <path d="M22 10V17"/>
+                                <path d="M8 19L12 6H36L40 19"/>
+                                <path d="M8 19V23Q12 30 19 23Q24 30 29 23Q36 30 40 23V19"/>
+                                <path d="M8 19H40"/>
+                                <path d="M12 27V42H36V27"/>
+                                <path d="M20 42V31H28V42"/>
+                                <path d="M24 9V15M21 12H27"/>
                             </svg>
 
-                            Proyecto Integrado · INACAP
+                            <!-- ICONO FARMACIA ASISTENCIAL -->
+
+                            <svg
+                                v-else
+                                class="icono-entorno"
+                                viewBox="0 0 48 48"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.8"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
+                            >
+                                <rect
+                                    x="11" y="5"
+                                    width="26" height="37"
+                                    rx="3"
+                                />
+
+                                <path d="M5 42H43"/>
+                                <path d="M24 11V23M18 17H30"/>
+                                <path d="M19 42V31H29V42"/>
+                                <path d="M15 27H17M31 27H33"/>
+                            </svg>
+
+                            <div class="texto-entorno">
+
+                                <h3>{{ entorno.nombre }}</h3>
+
+                                <p>{{ entorno.descripcion }}</p>
+
+                            </div>
 
                         </div>
 
-                    </div>
-
-                    <!-- ILUSTRACIÓN FARMACÉUTICA -->
-
-                    <div
-                        class="hero-ilustracion"
-                        :style="{
-                            '--parallax': Math.min(
-                                desplazamiento * 0.08,
-                                60
-                            ) + 'px'
-                        }"
-                        aria-hidden="true"
-                    >
-
-                        <svg
-                            viewBox="0 0 500 500"
-                            fill="none"
-                            class="ilustracion-principal"
-                        >
-
-                            <defs>
-
-                                <linearGradient
-                                    id="capsula-clara"
-                                    x1="0"
-                                    y1="0"
-                                    x2="1"
-                                    y2="1"
-                                >
-                                    <stop offset="0%" stop-color="#FFFFFF"/>
-                                    <stop offset="100%" stop-color="#B9C8ED"/>
-                                </linearGradient>
-
-                                <linearGradient
-                                    id="capsula-oscura"
-                                    x1="0"
-                                    y1="0"
-                                    x2="1"
-                                    y2="1"
-                                >
-                                    <stop offset="0%" stop-color="#B9ACCF"/>
-                                    <stop offset="100%" stop-color="#75628F"/>
-                                </linearGradient>
-
-                                <radialGradient id="luz-central">
-                                    <stop offset="0%" stop-color="#FFFFFF" stop-opacity=".09"/>
-                                    <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
-                                </radialGradient>
-
-                            </defs>
-
-                            <!-- ÓRBITAS -->
-
-                            <circle
-                                cx="250"
-                                cy="250"
-                                r="225"
-                                fill="url(#luz-central)"
-                            />
-
-                            <circle
-                                cx="250"
-                                cy="250"
-                                r="210"
-                                stroke="white"
-                                stroke-opacity=".07"
-                            />
-
-                            <circle
-                                cx="250"
-                                cy="250"
-                                r="175"
-                                stroke="white"
-                                stroke-opacity=".12"
-                                stroke-dasharray="5 12"
-                                class="orbita"
-                            />
-
-                            <circle
-                                cx="250"
-                                cy="250"
-                                r="140"
-                                fill="white"
-                                fill-opacity=".025"
-                                stroke="white"
-                                stroke-opacity=".1"
-                            />
-
-                            <!-- CÁPSULA PRINCIPAL -->
-
-                            <g class="capsula-principal">
-
-                                <g transform="rotate(38 250 250)">
-
-                                    <rect
-                                        x="190"
-                                        y="95"
-                                        width="120"
-                                        height="310"
-                                        rx="60"
-                                        fill="url(#capsula-clara)"
-                                    />
-
-                                    <path
-                                        d="M190 250H310V345A60 60 0 0 1 190 345Z"
-                                        fill="url(#capsula-oscura)"
-                                    />
-
-                                    <rect
-                                        x="190"
-                                        y="95"
-                                        width="120"
-                                        height="310"
-                                        rx="60"
-                                        stroke="white"
-                                        stroke-opacity=".7"
-                                        stroke-width="2"
-                                    />
-
-                                    <path
-                                        d="M190 250H310"
-                                        stroke="white"
-                                        stroke-opacity=".8"
-                                        stroke-width="2"
-                                    />
-
-                                    <path
-                                        d="M210 140V210"
-                                        stroke="white"
-                                        stroke-width="7"
-                                        stroke-linecap="round"
-                                        stroke-opacity=".8"
-                                    />
-
-                                </g>
-
-                            </g>
-
-                            <!-- FRASCO DE MEDICAMENTOS -->
-
-                            <g class="elemento-flotante demora-uno">
-
-                                <g transform="rotate(-12 80 290)">
-
-                                    <rect
-                                        x="45"
-                                        y="250"
-                                        width="70"
-                                        height="100"
-                                        rx="13"
-                                        fill="white"
-                                        fill-opacity=".07"
-                                        stroke="white"
-                                        stroke-opacity=".35"
-                                        stroke-width="1.5"
-                                    />
-
-                                    <rect
-                                        x="53"
-                                        y="230"
-                                        width="54"
-                                        height="22"
-                                        rx="5"
-                                        fill="white"
-                                        fill-opacity=".13"
-                                        stroke="white"
-                                        stroke-opacity=".35"
-                                    />
-
-                                    <rect
-                                        x="45"
-                                        y="278"
-                                        width="70"
-                                        height="45"
-                                        fill="white"
-                                        fill-opacity=".08"
-                                    />
-
-                                    <path
-                                        d="M80 288V312M68 300H92"
-                                        stroke="white"
-                                        stroke-opacity=".55"
-                                        stroke-width="2.5"
-                                        stroke-linecap="round"
-                                    />
-
-                                </g>
-
-                            </g>
-
-                            <!-- CÁPSULA PEQUEÑA -->
-
-                            <g class="elemento-flotante demora-dos">
-
-                                <g transform="rotate(-35 410 115)">
-
-                                    <rect
-                                        x="391"
-                                        y="75"
-                                        width="38"
-                                        height="80"
-                                        rx="19"
-                                        fill="white"
-                                        fill-opacity=".07"
-                                        stroke="white"
-                                        stroke-opacity=".4"
-                                        stroke-width="1.5"
-                                    />
-
-                                    <path
-                                        d="M391 115H429"
-                                        stroke="white"
-                                        stroke-opacity=".5"
-                                        stroke-width="1.5"
-                                    />
-
-                                </g>
-
-                            </g>
-
-                            <!-- COMPRIMIDO -->
-
-                            <g class="elemento-flotante demora-tres">
-
-                                <circle
-                                    cx="405"
-                                    cy="365"
-                                    r="32"
-                                    fill="white"
-                                    fill-opacity=".06"
-                                    stroke="white"
-                                    stroke-opacity=".4"
-                                    stroke-width="1.5"
-                                />
-
-                                <path
-                                    d="M383 387L427 343"
-                                    stroke="white"
-                                    stroke-opacity=".4"
-                                    stroke-width="2"
-                                />
-
-                            </g>
-
-                            <!-- CRUCES SANITARIAS -->
-
-                            <g class="elemento-flotante demora-cuatro">
-
-                                <path
-                                    d="M95 75V115M75 95H115"
-                                    stroke="white"
-                                    stroke-opacity=".5"
-                                    stroke-width="3"
-                                    stroke-linecap="round"
-                                />
-
-                            </g>
-
-                            <g class="elemento-flotante demora-dos">
-
-                                <path
-                                    d="M300 420V450M285 435H315"
-                                    stroke="white"
-                                    stroke-opacity=".35"
-                                    stroke-width="2"
-                                    stroke-linecap="round"
-                                />
-
-                            </g>
-
-                            <!-- PUNTOS DECORATIVOS -->
-
-                            <g fill="#B9ACCF">
-
-                                <circle cx="175" cy="45" r="4" opacity=".6"/>
-                                <circle cx="450" cy="240" r="4" opacity=".5"/>
-                                <circle cx="145" cy="420" r="3" opacity=".6"/>
-                                <circle cx="45" cy="175" r="3" opacity=".5"/>
-                                <circle cx="345" cy="45" r="3" opacity=".4"/>
-
-                            </g>
-
-                        </svg>
-
-                        <div class="etiqueta-ilustracion">
-
-                            <span></span>
-
-                            FORMACIÓN Y SIMULACIÓN
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-                <!-- INDICADOR DE DESPLAZAMIENTO -->
-
-                <button
-                    type="button"
-                    class="indicador-scroll"
-                    @click="irASeccion('entornos')"
-                >
-
-                    <span>Desliza para continuar</span>
-
-                    <svg
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.7"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                    >
-                        <path d="M6 8L12 14L18 8M6 14L12 20L18 14"/>
-                    </svg>
-
-                </button>
-
-            </section>
-
-            <!-- =====================================
-                 SECCIÓN 2: ENTORNOS DE TRABAJO
-                 ===================================== -->
-
-            <section id="entornos" class="seccion-entornos">
-
-                <div class="contenedor">
-
-                    <div class="titulo-seccion revelar">
-
-                        <p class="sobre-titulo">
-                            TU ESPACIO DE TRABAJO
-                        </p>
-
-                        <h2>
-                            Selecciona tu entorno
-                        </h2>
-
-                        <p class="descripcion-seccion">
-                            Dos entornos de simulación,
-                            una plataforma integrada.
-                        </p>
-
-                    </div>
-
-                    <div class="lista-entornos">
+                        <!-- BOTÓN DE INGRESO -->
 
                         <Link
-                            v-for="entorno in entornos"
-                            :key="entorno.id"
                             :href="entorno.ruta"
-                            :data-entorno="entorno.id"
-                            class="acceso-entorno revelar"
+                            class="boton-ingresar"
                         >
 
-                            <div class="icono-entorno">
-
-                                <!-- FARMACIA PRIVADA -->
-
-                                <svg
-                                    v-if="entorno.id === 'privada'"
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    stroke-width="1.6"
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    aria-hidden="true"
-                                >
-                                    <path d="M3 9L5 3H19L21 9"/>
-                                    <path d="M3 9V12A3 3 0 0 0 9 12A3 3 0 0 0 15 12A3 3 0 0 0 21 12V9Z"/>
-                                    <path d="M5 15V21H19V15"/>
-                                    <path d="M10 21V16H14V21"/>
-                                </svg>
-
-                                <!-- FARMACIA CESFAM -->
-
-                                <svg
-                                    v-else
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    stroke-width="1.6"
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    aria-hidden="true"
-                                >
-                                    <path d="M20.8 4.6A5.5 5.5 0 0 0 13 4.6L12 5.7L11 4.6A5.5 5.5 0 0 0 3.2 12.4L12 21L20.8 12.4A5.5 5.5 0 0 0 20.8 4.6Z"/>
-                                    <path d="M3 12H8L10 8L13 16L15 12H21"/>
-                                </svg>
-
-                            </div>
-
-                            <div class="entorno-informacion">
-
-                                <p class="entorno-categoria">
-                                    {{ entorno.categoria }}
-                                </p>
-
-                                <h3>
-                                    {{ entorno.nombre }}
-                                </h3>
-
-                                <p class="entorno-descripcion">
-                                    {{ entorno.descripcion }}
-                                </p>
-
-                            </div>
-
-                            <div class="entorno-accion">
-
-                                <span>Ingresar</span>
-
-                                <div class="flecha">
-
-                                    <svg
-                                        viewBox="0 0 24 24"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        stroke-width="1.8"
-                                        stroke-linecap="round"
-                                        stroke-linejoin="round"
-                                        aria-hidden="true"
-                                    >
-                                        <path d="M5 12H19M12 5L19 12L12 19"/>
-                                    </svg>
-
-                                </div>
-
-                            </div>
-
-                        </Link>
-
-                    </div>
-
-                    <p class="nota-entornos revelar">
-
-                        Selecciona el entorno correspondiente
-                        a tu actividad académica.
-
-                    </p>
-
-                </div>
-
-            </section>
-
-            <!-- =====================================
-                 SECCIÓN 3: SOBRE FARMACONTROL
-                 ===================================== -->
-
-            <section id="nosotros" class="seccion-nosotros">
-
-                <div class="contenedor nosotros-grid">
-
-                    <div class="nosotros-texto revelar">
-
-                        <p class="sobre-titulo">
-                            SOBRE FARMACONTROL
-                        </p>
-
-                        <h2>
-                            Tecnología al servicio
-                            del aprendizaje.
-                        </h2>
-
-                        <p>
-
-                            FarmaControl es un sistema web integrado
-                            de gestión farmacéutica desarrollado
-                            como proyecto académico.
-
-                        </p>
-
-                        <p>
-
-                            Su propósito es acercar a los estudiantes
-                            a procesos propios de una farmacia comercial
-                            y asistencial, mediante un entorno de
-                            simulación digital.
-
-                        </p>
-
-                        <button
-                            type="button"
-                            class="boton-volver-entornos"
-                            @click="irASeccion('entornos')"
-                        >
-
-                            Comenzar a explorar
+                            <span>{{ entorno.boton }}</span>
 
                             <svg
                                 viewBox="0 0 24 24"
                                 fill="none"
                                 stroke="currentColor"
-                                stroke-width="2"
+                                stroke-width="1.8"
                                 stroke-linecap="round"
                                 stroke-linejoin="round"
+                                aria-hidden="true"
                             >
                                 <path d="M5 12H19M12 5L19 12L12 19"/>
                             </svg>
 
-                        </button>
+                        </Link>
 
-                    </div>
-
-                    <div class="caracteristicas revelar">
-
-                        <!-- FORMACIÓN -->
-
-                        <article class="caracteristica">
-
-                            <div class="caracteristica-icono">
-
-                                <svg
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    stroke-width="1.7"
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    aria-hidden="true"
-                                >
-                                    <path d="M2 10L12 4L22 10L12 16Z"/>
-                                    <path d="M6 13V18C9 21 15 21 18 18V13"/>
-                                    <path d="M22 10V17"/>
-                                </svg>
-
-                            </div>
-
-                            <div>
-
-                                <h3>Formación académica</h3>
-
-                                <p>
-                                    Desarrollo de competencias mediante
-                                    experiencias de simulación.
-                                </p>
-
-                            </div>
-
-                        </article>
-
-                        <!-- GESTIÓN -->
-
-                        <article class="caracteristica">
-
-                            <div class="caracteristica-icono">
-
-                                <svg
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    stroke-width="1.7"
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    aria-hidden="true"
-                                >
-                                    <rect
-                                        x="7"
-                                        y="2"
-                                        width="10"
-                                        height="20"
-                                        rx="5"
-                                        transform="rotate(40 12 12)"
-                                    />
-                                    <path d="M8 9L16 15"/>
-                                </svg>
-
-                            </div>
-
-                            <div>
-
-                                <h3>Gestión farmacéutica</h3>
-
-                                <p>
-                                    Procesos de inventario, medicamentos
-                                    y atención farmacéutica simulada.
-                                </p>
-
-                            </div>
-
-                        </article>
-
-                        <!-- TECNOLOGÍA -->
-
-                        <article class="caracteristica">
-
-                            <div class="caracteristica-icono">
-
-                                <svg
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    stroke-width="1.7"
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    aria-hidden="true"
-                                >
-                                    <rect x="3" y="3" width="18" height="13" rx="2"/>
-                                    <path d="M12 16V21M8 21H16"/>
-                                    <path d="M7 10L10 13L16 7"/>
-                                </svg>
-
-                            </div>
-
-                            <div>
-
-                                <h3>Transformación digital</h3>
-
-                                <p>
-                                    Integración de herramientas
-                                    tecnológicas en la formación profesional.
-                                </p>
-
-                            </div>
-
-                        </article>
-
-                    </div>
+                    </article>
 
                 </div>
 
             </section>
 
-            <!-- =====================================
-                 SECCIÓN 4: COMPROMISO ACADÉMICO
-                 ===================================== -->
+        </div>
 
-            <section class="seccion-academica">
-
-                <div class="contenedor academico-contenido revelar">
-
-                    <div class="escudo-academico">
-
-                        <svg
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="1.5"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            aria-hidden="true"
-                        >
-                            <path d="M12 22S20 18 20 11V5L12 2L4 5V11C4 18 12 22 12 22Z"/>
-                            <path d="M9 12L11 14L15 10"/>
-                        </svg>
-
-                    </div>
-
-                    <div>
-
-                        <p class="academico-etiqueta">
-                            COMPROMISO ACADÉMICO
-                        </p>
-
-                        <h2>
-                            Aprendizaje en un entorno de simulación.
-                        </h2>
-
-                        <p>
-
-                            FarmaControl está destinado exclusivamente
-                            a fines educativos. Utiliza únicamente
-                            datos ficticios y sus documentos no poseen
-                            validez legal, clínica ni tributaria.
-
-                        </p>
-
-                    </div>
-
-                </div>
-
-            </section>
-
-        </main>
-
-        <!-- =====================================
-             PIE DE PÁGINA
-             ===================================== -->
+        <!-- PIE DE PÁGINA -->
 
         <footer class="pie-pagina">
 
-            <div class="contenedor">
+            <div class="proyecto">
 
-                <div class="footer-principal">
+                <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                >
+                    <path d="M2 10L12 5L22 10L12 15Z"/>
+                    <path d="M6 12V17Q12 22 18 17V12"/>
+                    <path d="M22 10V16"/>
+                </svg>
 
-                    <div>
-
-                        <h2>FarmaControl</h2>
-
-                        <p>
-                            Sistema Web Integrado de Gestión Farmacéutica
-                        </p>
-
-                        <p class="footer-secundario">
-                            Proyecto Integrado · INACAP
-                        </p>
-
-                    </div>
-
-                    <div class="footer-enlaces">
-
-                        <button
-                            type="button"
-                            @click="irASeccion('inicio')"
-                        >
-                            Inicio
-                        </button>
-
-                        <button
-                            type="button"
-                            @click="irASeccion('entornos')"
-                        >
-                            Entornos de trabajo
-                        </button>
-
-                        <button
-                            type="button"
-                            @click="irASeccion('nosotros')"
-                        >
-                            Sobre FarmaControl
-                        </button>
-
-                    </div>
-
-                    <div class="footer-logo">
-
-                        <img
-                            v-if="logoDisponible"
-                            :src="'/images/logo-inacap.png'"
-                            alt="INACAP"
-                            class="fc-logo-inacap"
-                            @error="logoDisponible = false"
-                        />
-
-                        <span v-else class="logo-alternativo">
-                            INACAP
-                        </span>
-
-                    </div>
-
-                </div>
-
-                <div class="footer-inferior">
-
-                    <p>
-                        © {{ new Date().getFullYear() }}
-                        FarmaControl · Proyecto académico.
-                    </p>
-
-                    <p>
-                        Tecnología al servicio del aprendizaje.
-                    </p>
-
-                </div>
+                <span>Proyecto Integrado · INACAP</span>
 
             </div>
 
-        </footer>
-
-        <!-- BOTÓN VOLVER ARRIBA -->
-
-        <Transition name="aparecer">
-
             <button
-                v-if="desplazamiento > 500"
                 type="button"
-                class="volver-arriba"
-                aria-label="Volver al inicio"
-                @click="irASeccion('inicio')"
+                class="boton-animacion"
+                :title="animacionesActivas
+                    ? 'Pausar animaciones'
+                    : 'Activar animaciones'"
+                :aria-label="animacionesActivas
+                    ? 'Pausar animaciones'
+                    : 'Activar animaciones'"
+                :aria-pressed="!animacionesActivas"
+                @click="animacionesActivas = !animacionesActivas"
             >
 
                 <svg
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
-                    stroke-width="2"
+                    stroke-width="1.8"
                     stroke-linecap="round"
                     stroke-linejoin="round"
                 >
-                    <path d="M12 19V5M5 12L12 5L19 12"/>
+                    <path
+                        v-if="animacionesActivas"
+                        d="M9 5V19M15 5V19"
+                    />
+
+                    <path
+                        v-else
+                        d="M8 5L19 12L8 19Z"
+                    />
                 </svg>
 
             </button>
 
-        </Transition>
+            <div class="marca-agua">
 
-        <!-- MARCA DE AGUA -->
+                <strong>Uso académico · INACAP</strong>
 
-        <div class="fc-watermark">
+                <span>
+                    Sistema de simulación · Sin validez legal
+                </span>
 
-            <p class="font-bold">
-                Uso académico · INACAP
-            </p>
+            </div>
 
-            <p>
-                Sistema de simulación · Sin validez legal
-            </p>
+        </footer>
 
-        </div>
-
-    </div>
-
+    </main>
 </template>
 
 <style scoped>
 
 /* ==========================================
-   CONFIGURACIÓN GENERAL
+   IDENTIDAD VISUAL GENERAL
    ========================================== */
 
-.inicio-page {
-    min-height: 100vh;
-    background: #F8FAFC;
-    color: #1E293B;
-}
+.fc-inicio {
+    --fc-azul: #172554;
+    --fc-azul-acento: #1D4ED8;
+    --fc-azul-hover: #1E40AF;
 
-.contenedor {
+    --fc-violeta: #665579;
+    --fc-violeta-hover: #51435F;
+
+    --fc-fondo: #F1F5F9;
+    --fc-texto: #172033;
+
+    position: fixed;
+    inset: 0;
+
+    display: flex;
+    flex-direction: column;
+
     width: 100%;
-    max-width: 1240px;
-    margin: 0 auto;
-    padding: 0 40px;
+    height: 100vh;
+    height: 100dvh;
+
+    overflow: hidden;
+    isolation: isolate;
+
+    background: var(--fc-fondo);
+
+    font-family: 'Roboto', Arial, sans-serif;
+    color: var(--fc-texto);
 }
 
-section[id] {
-    scroll-margin-top: 85px;
+.fc-inicio * {
+    box-sizing: border-box;
 }
 
 /* ==========================================
-   ENCABEZADO
+   DEGRADADO CONTINUO
+   SIN SEPARACIONES HORIZONTALES
+   ========================================== */
+
+.fondo-degradado {
+    position: absolute;
+    inset: 0;
+
+    z-index: -3;
+
+    background:
+        linear-gradient(
+            180deg,
+            #172554 0%,
+            #1A2E70 14%,
+            #1E40AF 27%,
+            #496CC4 38%,
+            #91A8DB 48%,
+            #D3DFF1 58%,
+            #F1F5F9 72%,
+            #F1F5F9 100%
+        );
+
+    pointer-events: none;
+}
+
+/* ==========================================
+   ENCABEZADO INSTITUCIONAL
    ========================================== */
 
 .encabezado {
-    position: sticky;
-    top: 0;
-    z-index: 100;
-    background: rgba(255, 255, 255, .97);
-    border-bottom: 1px solid #E2E8F0;
-    backdrop-filter: blur(18px);
-    transition: box-shadow .3s ease;
-}
+    position: relative;
+    z-index: 2;
 
-.encabezado-scroll {
-    box-shadow: 0 5px 25px rgba(15, 23, 42, .07);
-}
-
-.encabezado-contenido {
-    max-width: 1440px;
-    min-height: 80px;
-    margin: auto;
-    padding: 15px 40px;
     display: flex;
     align-items: center;
     justify-content: space-between;
+
     gap: 25px;
+
+    width: 100%;
+
+    padding: 30px clamp(30px, 5vw, 100px);
+}
+
+.marca-farma {
+    display: flex;
+    align-items: center;
+
+    gap: 15px;
+}
+
+.logo-farma {
+    display: block;
+
+    width: 53px;
+    height: 53px;
+
+    object-fit: contain;
 }
 
 .identidad {
     display: flex;
-    align-items: center;
-    gap: 12px;
-    text-align: left;
+    flex-direction: column;
+
+    gap: 5px;
 }
 
-.logo-farma {
-    width: 44px;
-    height: 44px;
-    flex-shrink: 0;
+.nombre-marca {
+    color: #FFFFFF;
+
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -.8px;
+    line-height: 1.1;
+}
+
+.subtitulo-marca {
+    color: #DBEAFE;
+
+    font-size: 12px;
+    font-weight: 400;
+}
+
+.marca-institucional {
     display: flex;
     align-items: center;
     justify-content: center;
-    border-radius: 12px;
-    background: #172554;
-    color: white;
+
+    padding: 13px 20px;
+
+    border-radius: 10px;
+
+    background: #FFFFFF;
+
+    box-shadow:
+        0 5px 20px rgba(15, 23, 42, .08);
 }
 
-.logo-farma svg {
-    width: 25px;
-    height: 25px;
-}
+.logo-inacap {
+    display: block;
 
-.identidad h1 {
-    color: #172554;
-    font-size: 23px;
-    font-weight: 800;
-    letter-spacing: -.9px;
-    line-height: 1.2;
-}
+    width: 135px;
+    height: auto;
+    max-height: 45px;
 
-.identidad p {
-    margin-top: 4px;
-    color: #64748B;
-    font-size: 10px;
-}
-
-.navegacion {
-    display: flex;
-    align-items: center;
-    gap: 30px;
-}
-
-.navegacion button {
-    position: relative;
-    padding: 8px 0;
-    color: #475569;
-    font-size: 13px;
-    font-weight: 500;
-}
-
-.navegacion button::after {
-    content: '';
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    width: 0;
-    height: 2px;
-    background: #75628F;
-    transition: width .25s ease;
-}
-
-.navegacion button:hover {
-    color: #43365C;
-}
-
-.navegacion button:hover::after {
-    width: 100%;
-}
-
-.institucion {
-    display: flex;
-    align-items: center;
-    gap: 15px;
-}
-
-.logo-alternativo {
-    color: #222222;
-    font-size: 22px;
-    font-weight: 800;
-    border-bottom: 3px solid #E30613;
-}
-
-.boton-menu {
-    display: none;
-    color: #172554;
-}
-
-.boton-menu svg {
-    width: 26px;
-    height: 26px;
+    object-fit: contain;
 }
 
 /* ==========================================
-   SECCIÓN PRINCIPAL
+   CONTENIDO PRINCIPAL
    ========================================== */
 
-.hero {
-    position: relative;
-    isolation: isolate;
-    min-height: calc(100svh - 80px);
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    overflow: hidden;
-    background: linear-gradient(
-        125deg,
-        #101A3B 0%,
-        #172554 45%,
-        #43365C 100%
-    );
-    color: white;
-}
-
-.patron-fondo {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background-image: radial-gradient(
-        rgba(255, 255, 255, .15) 1px,
-        transparent 1px
-    );
-    background-size: 35px 35px;
-    mask-image: linear-gradient(
-        to right,
-        transparent,
-        black
-    );
-    opacity: .5;
-}
-
-.brillo-uno {
-    top: -100px;
-    right: -100px;
-    width: 500px;
-    height: 500px;
-    background: rgba(185, 172, 207, .12);
-}
-
-.brillo-dos {
-    bottom: -180px;
-    left: -100px;
-    width: 500px;
-    height: 500px;
-    animation-delay: -6s;
-}
-
-.hero-contenido {
+.contenido-principal {
     position: relative;
     z-index: 1;
-    width: 100%;
-    max-width: 1320px;
-    margin: auto;
-    padding: 65px 60px 100px;
-    display: grid;
-    grid-template-columns: 1.15fr 1fr;
-    align-items: center;
-    gap: 45px;
-}
 
-.etiqueta-hero {
-    display: inline-flex;
-    align-items: center;
-    gap: 9px;
-    padding: 9px 14px;
-    border: 1px solid rgba(255, 255, 255, .15);
-    border-radius: 30px;
-    background: rgba(255, 255, 255, .05);
-    color: #D7DDF0;
-    font-size: 10px;
-    font-weight: 600;
-    letter-spacing: 1.5px;
-}
-
-.punto-activo {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: #B9ACCF;
-    animation: pulsar 3s infinite;
-}
-
-.hero-texto h2 {
-    max-width: 650px;
-    margin-top: 28px;
-    font-size: clamp(40px, 4.8vw, 70px);
-    font-weight: 800;
-    line-height: 1.12;
-    letter-spacing: -2.5px;
-}
-
-.hero-texto h2 span {
-    display: block;
-    color: #C6B8E0;
-}
-
-.hero-descripcion {
-    max-width: 510px;
-    margin-top: 25px;
-    color: #D1D8EB;
-    font-size: 16px;
-    line-height: 1.9;
-}
-
-.hero-acciones {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 15px;
-    margin-top: 35px;
-}
-
-.boton-explorar,
-.boton-conocer {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 15px;
-    min-height: 52px;
-    padding: 15px 24px;
-    border-radius: 10px;
-    font-size: 13px;
-    font-weight: 600;
-    transition:
-        transform .25s ease,
-        background-color .25s ease,
-        box-shadow .25s ease;
-}
-
-.boton-explorar {
-    background: white;
-    color: #172554;
-}
-
-.boton-explorar:hover {
-    transform: translateY(-3px);
-    background: #F0EBF7;
-    box-shadow: 0 8px 25px rgba(0, 0, 0, .15);
-}
-
-.boton-explorar svg {
-    width: 19px;
-    height: 19px;
-}
-
-.boton-conocer {
-    color: white;
-    border: 1px solid rgba(255, 255, 255, .25);
-    background: rgba(255, 255, 255, .04);
-}
-
-.boton-conocer:hover {
-    background: rgba(255, 255, 255, .12);
-}
-
-.hero-institucional {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-top: 35px;
-    color: #B9C8ED;
-    font-size: 12px;
-}
-
-.hero-institucional svg {
-    width: 21px;
-    height: 21px;
-}
-
-/* ==========================================
-   ILUSTRACIÓN Y ANIMACIONES
-   ========================================== */
-
-.hero-ilustracion {
-    position: relative;
-    transform: translateY(var(--parallax, 0px));
-}
-
-.ilustracion-principal {
-    width: 100%;
-    max-width: 520px;
-    margin: auto;
-}
-
-.capsula-principal {
-    transform-origin: center;
-    transform-box: fill-box;
-    animation: capsula-flotante 7s ease-in-out infinite;
-    filter: drop-shadow(
-        0 20px 20px rgba(0, 0, 0, .18)
-    );
-}
-
-.elemento-flotante {
-    animation: flotar 6s ease-in-out infinite;
-}
-
-.demora-uno {
-    animation-delay: -1.5s;
-}
-
-.demora-dos {
-    animation-delay: -3s;
-}
-
-.demora-tres {
-    animation-delay: -4.5s;
-}
-
-.demora-cuatro {
-    animation-delay: -2s;
-}
-
-.orbita {
-    transform-origin: center;
-    transform-box: fill-box;
-    animation: girar 60s linear infinite;
-}
-
-.etiqueta-ilustracion {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 10px;
-    color: #C6CDE3;
-    font-size: 10px;
-    letter-spacing: 2px;
-}
-
-.etiqueta-ilustracion span {
-    width: 20px;
-    height: 1px;
-    background: #B9ACCF;
-}
-
-/* INDICADOR DE SCROLL */
-
-.indicador-scroll {
-    position: absolute;
-    bottom: 25px;
-    left: 50%;
-    transform: translateX(-50%);
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: 7px;
-    color: #C6CDE3;
-    font-size: 10px;
-}
+    justify-content: center;
 
-.indicador-scroll svg {
-    width: 23px;
-    height: 23px;
-    animation: bajar 2s ease-in-out infinite;
+    flex: 1;
+    min-height: 0;
+
+    width: 100%;
+    max-width: 1440px;
+
+    margin: 0 auto;
+    padding: 0 55px 20px;
 }
 
 /* ==========================================
-   ENTORNOS DE TRABAJO
+   PRESENTACIÓN SUPERIOR
    ========================================== */
 
-.seccion-entornos {
-    padding: 100px 0;
-    background: #F8FAFC;
-}
+.presentacion {
+    width: 100%;
+    max-width: 1100px;
 
-.titulo-seccion {
-    margin-bottom: 45px;
+    margin: 0 auto;
+
+    padding: 12px 0 55px;
+
     text-align: center;
 }
 
 .sobre-titulo {
-    color: #75628F;
+    margin: 0 0 20px;
+
+    color: #C7D2FE;
+
     font-size: 11px;
     font-weight: 700;
-    letter-spacing: 2px;
+    letter-spacing: 2.5px;
 }
 
-.titulo-seccion h2,
-.nosotros-texto h2 {
-    margin-top: 15px;
-    color: #172554;
-    font-size: clamp(30px, 3.5vw, 43px);
-    font-weight: 800;
-    line-height: 1.2;
-    letter-spacing: -1.5px;
+.presentacion h1 {
+    margin: 0;
+
+    color: #FFFFFF;
+
+    font-size: clamp(35px, 3.7vw, 64px);
+    font-weight: 750;
+    line-height: 1.15;
+    letter-spacing: -1.8px;
+
+    text-wrap: balance;
+
+    text-shadow:
+        0 3px 15px rgba(23, 37, 84, .12);
 }
 
-.descripcion-seccion {
-    margin-top: 15px;
-    color: #64748B;
-    font-size: 15px;
+.texto-presentacion {
+    max-width: 730px;
+
+    margin: 20px auto 0;
+
+    color: #FFFFFF;
+
+    font-size: 16px;
     line-height: 1.8;
+
+    text-wrap: balance;
 }
 
-.lista-entornos {
+/* ==========================================
+   SELECCIÓN DE ENTORNOS
+   ========================================== */
+
+.seleccion-entornos {
+    width: 100%;
+    max-width: 1150px;
+
+    margin: 0 auto;
+}
+
+.titulo-seleccion {
+    margin-bottom: 25px;
+
+    text-align: center;
+}
+
+.titulo-seleccion h2 {
+    margin: 0;
+
+    color: #172554;
+
+    font-size: clamp(23px, 2.2vw, 32px);
+    font-weight: 700;
+    letter-spacing: -.7px;
+}
+
+.titulo-seleccion p {
+    margin: 9px 0 0;
+
+    color: #475569;
+
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.entornos-grid {
+    display: grid;
+
+    grid-template-columns:
+        minmax(0, 1fr)
+        minmax(0, 1fr);
+
+    gap: 26px;
+}
+
+/* ==========================================
+   COLORES FARMACIA PRIVADA
+   ========================================== */
+
+.tarjeta-entorno[data-entorno="privada"] {
+    --entorno-primary: #172554;
+    --entorno-accent: #1D4ED8;
+    --entorno-hover: #1E40AF;
+    --entorno-border: #DBEAFE;
+
+    --entorno-fondo:
+        linear-gradient(
+            180deg,
+            #FFFFFF 0%,
+            #FFFFFF 30%,
+            #F5F9FF 65%,
+            #EAF2FC 100%
+        );
+}
+
+/* ==========================================
+   COLORES FARMACIA ASISTENCIAL
+   ========================================== */
+
+.tarjeta-entorno[data-entorno="cesfam"] {
+    --entorno-primary: #665579;
+    --entorno-accent: #665579;
+    --entorno-hover: #51435F;
+    --entorno-border: #E6E0EF;
+
+    --entorno-fondo:
+        linear-gradient(
+            180deg,
+            #FFFFFF 0%,
+            #FFFFFF 30%,
+            #F9F6FC 65%,
+            #F1EAF9 100%
+        );
+}
+
+/* ==========================================
+   RECUADROS SIN FRANJAS DE COLOR
+   ========================================== */
+
+.tarjeta-entorno {
+    position: relative;
+
     display: flex;
     flex-direction: column;
-    gap: 22px;
-    max-width: 950px;
-    margin: auto;
-}
+    justify-content: space-between;
 
-.acceso-entorno {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 25px;
-    padding: 28px 32px;
-    border: 1px solid var(--fc-border);
-    border-left: 5px solid var(--fc-primary);
-    border-radius: 16px;
-    background: var(--fc-light);
-    color: var(--fc-primary);
-    text-decoration: none;
+    min-width: 0;
+    min-height: 225px;
+
+    padding: 35px 32px 28px;
+
+    border: 1px solid var(--entorno-border);
+    border-radius: 20px;
+
+    background: var(--entorno-fondo);
+
+    box-shadow:
+        0 15px 35px rgba(15, 23, 42, .08),
+        0 3px 8px rgba(15, 23, 42, .03);
+
     transition:
         transform .3s ease,
         box-shadow .3s ease,
         border-color .3s ease;
 }
 
-.acceso-entorno:hover {
-    transform: translateY(-4px);
-    border-color: var(--fc-accent);
-    box-shadow: 0 15px 35px rgba(15, 23, 42, .08);
+.tarjeta-entorno:hover {
+    transform: translateY(-5px);
+
+    border-color: var(--entorno-accent);
+
+    box-shadow:
+        0 20px 40px rgba(15, 23, 42, .12);
+}
+
+/* ==========================================
+   INFORMACIÓN DE CADA FARMACIA
+   ========================================== */
+
+.informacion-entorno {
+    display: flex;
+    align-items: center;
+
+    gap: 22px;
 }
 
 .icono-entorno {
-    width: 76px;
-    height: 76px;
+    display: block;
+
+    width: 62px;
+    height: 62px;
+
     flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 17px;
-    background: white;
-    color: var(--fc-primary);
-    transition:
-        background-color .3s ease,
-        color .3s ease;
+
+    color: var(--entorno-primary);
 }
 
-.icono-entorno svg {
-    width: 35px;
-    height: 35px;
-}
-
-.acceso-entorno:hover .icono-entorno {
-    background: var(--fc-primary);
-    color: white;
-}
-
-.entorno-informacion {
-    flex: 1;
+.texto-entorno {
     min-width: 0;
 }
 
-.entorno-categoria {
-    color: var(--fc-accent);
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 1.4px;
-}
+.texto-entorno h3 {
+    margin: 0;
 
-.entorno-informacion h3 {
-    margin-top: 7px;
-    font-size: 23px;
-    font-weight: 750;
+    color: var(--entorno-primary);
+
+    font-size: clamp(23px, 2vw, 30px);
+    font-weight: 700;
+    line-height: 1.2;
     letter-spacing: -.6px;
 }
 
-.entorno-descripcion {
-    max-width: 540px;
-    margin-top: 8px;
+.texto-entorno p {
+    margin: 10px 0 0;
+
     color: #64748B;
-    font-size: 13px;
-    line-height: 1.8;
-}
 
-.entorno-accion {
-    display: flex;
-    align-items: center;
-    gap: 15px;
-    font-size: 13px;
-    font-weight: 600;
-}
-
-.flecha {
-    width: 43px;
-    height: 43px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 50%;
-    background: var(--fc-primary);
-    color: white;
-    transition: transform .3s ease;
-}
-
-.flecha svg {
-    width: 20px;
-    height: 20px;
-}
-
-.acceso-entorno:hover .flecha {
-    transform: translateX(5px);
-}
-
-.nota-entornos {
-    margin-top: 30px;
-    text-align: center;
-    color: #64748B;
-    font-size: 12px;
-}
-
-/* ==========================================
-   SOBRE FARMACONTROL
-   ========================================== */
-
-.seccion-nosotros {
-    padding: 100px 0;
-    background: white;
-    border-top: 1px solid #E2E8F0;
-}
-
-.nosotros-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    align-items: center;
-    gap: 80px;
-}
-
-.nosotros-texto > p:not(.sobre-titulo) {
-    margin-top: 20px;
-    color: #64748B;
     font-size: 14px;
-    line-height: 1.9;
-}
-
-.boton-volver-entornos {
-    display: inline-flex;
-    align-items: center;
-    gap: 12px;
-    margin-top: 28px;
-    padding: 14px 20px;
-    border-radius: 10px;
-    background: #172554;
-    color: white;
-    font-size: 13px;
-    font-weight: 600;
-}
-
-.boton-volver-entornos:hover {
-    background: #43365C;
-}
-
-.boton-volver-entornos svg {
-    width: 18px;
-    height: 18px;
-}
-
-.caracteristicas {
-    display: flex;
-    flex-direction: column;
-}
-
-.caracteristica {
-    display: flex;
-    align-items: center;
-    gap: 20px;
-    padding: 25px 0;
-    border-bottom: 1px solid #E2E8F0;
-}
-
-.caracteristica:last-child {
-    border-bottom: none;
-}
-
-.caracteristica-icono {
-    width: 60px;
-    height: 60px;
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 15px;
-    background: #F0EBF7;
-    color: #43365C;
-}
-
-.caracteristica-icono svg {
-    width: 29px;
-    height: 29px;
-}
-
-.caracteristica h3 {
-    color: #172554;
-    font-size: 17px;
-    font-weight: 700;
-}
-
-.caracteristica p {
-    margin-top: 7px;
-    color: #64748B;
-    font-size: 13px;
-    line-height: 1.8;
+    line-height: 1.6;
 }
 
 /* ==========================================
-   COMPROMISO ACADÉMICO
+   BOTONES DE INGRESO
    ========================================== */
 
-.seccion-academica {
-    padding: 65px 0;
-    background: linear-gradient(
-        110deg,
-        #43365C,
-        #59466F
-    );
-    color: white;
-}
-
-.academico-contenido {
-    display: flex;
-    align-items: center;
-    gap: 35px;
-}
-
-.escudo-academico {
-    width: 90px;
-    height: 90px;
-    flex-shrink: 0;
+.boton-ingresar {
     display: flex;
     align-items: center;
     justify-content: center;
-    border: 1px solid rgba(255, 255, 255, .15);
-    border-radius: 22px;
-    background: rgba(255, 255, 255, .08);
-}
 
-.escudo-academico svg {
-    width: 45px;
-    height: 45px;
-}
+    gap: 14px;
 
-.academico-etiqueta {
-    color: #DDD4E9;
-    font-size: 10px;
+    width: 100%;
+    min-height: 53px;
+
+    margin-top: 30px;
+    padding: 15px 20px;
+
+    border-radius: 9px;
+
+    background: var(--entorno-primary);
+
+    color: #FFFFFF;
+
+    font-size: 14px;
     font-weight: 600;
-    letter-spacing: 2px;
+    line-height: 1.4;
+
+    text-align: center;
+    text-decoration: none;
+
+    transition:
+        background .25s ease,
+        box-shadow .25s ease;
 }
 
-.academico-contenido h2 {
-    margin-top: 10px;
-    font-size: clamp(23px, 3vw, 32px);
-    font-weight: 700;
-    letter-spacing: -.7px;
+.boton-ingresar:hover {
+    background: var(--entorno-hover);
+
+    color: #FFFFFF;
+
+    box-shadow:
+        0 6px 18px rgba(15, 23, 42, .14);
 }
 
-.academico-contenido p:last-child {
-    max-width: 850px;
-    margin-top: 12px;
-    color: #E3DDED;
-    font-size: 13px;
-    line-height: 1.9;
+.boton-ingresar svg {
+    width: 19px;
+    height: 19px;
+
+    flex-shrink: 0;
+
+    transition: transform .25s ease;
+}
+
+.boton-ingresar:hover svg {
+    transform: translateX(4px);
+}
+
+/* ==========================================
+   FIGURAS FARMACÉUTICAS ANIMADAS
+   ========================================== */
+
+.decoraciones {
+    position: absolute;
+    inset: 0;
+
+    z-index: -2;
+
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.figura {
+    position: absolute;
+
+    animation: flotar 14s ease-in-out infinite;
+}
+
+.capsula-uno {
+    top: 15%;
+    left: 4%;
+
+    width: clamp(70px, 8vw, 135px);
+
+    opacity: .36;
+
+    --rotacion: -35deg;
+
+    animation-delay: -2s;
+}
+
+.frasco {
+    top: 16%;
+    right: 5%;
+
+    width: clamp(80px, 8vw, 140px);
+
+    opacity: .30;
+
+    --rotacion: 16deg;
+
+    animation-delay: -5s;
+}
+
+.comprimido-uno {
+    top: 38%;
+    left: 13%;
+
+    width: 65px;
+
+    opacity: .25;
+
+    --rotacion: 10deg;
+
+    animation-delay: -7s;
+}
+
+.comprimido-dos {
+    top: 37%;
+    right: 13%;
+
+    width: 55px;
+
+    opacity: .25;
+
+    --rotacion: -15deg;
+
+    animation-delay: -3s;
+}
+
+.capsula-dos {
+    top: 7%;
+    right: 24%;
+
+    width: 48px;
+
+    opacity: .14;
+
+    --rotacion: 35deg;
+
+    animation-delay: -6s;
+}
+
+.cruz {
+    width: 25px;
+    opacity: .16;
+}
+
+.cruz-uno {
+    top: 13%;
+    left: 23%;
+
+    --rotacion: 12deg;
+
+    animation-delay: -4s;
+}
+
+.cruz-dos {
+    top: 34%;
+    right: 4%;
+
+    --rotacion: -15deg;
+
+    animation-delay: -8s;
+}
+
+/* ÓRBITAS DECORATIVAS */
+
+.orbita {
+    position: absolute;
+
+    width: 650px;
+    height: 650px;
+
+    border: 1px solid rgba(255, 255, 255, .07);
+    border-radius: 50%;
+}
+
+.orbita-uno {
+    top: -380px;
+    left: -180px;
+}
+
+.orbita-dos {
+    top: -300px;
+    right: -200px;
+}
+
+.orbita-tres {
+    top: -520px;
+    left: 30%;
+
+    width: 850px;
+    height: 850px;
+}
+
+/* MOVIMIENTO SUAVE */
+
+@keyframes flotar {
+    0%, 100% {
+        transform:
+            translateY(0)
+            rotate(var(--rotacion, 0deg));
+    }
+
+    50% {
+        transform:
+            translateY(-18px)
+            rotate(calc(var(--rotacion, 0deg) + 5deg));
+    }
+}
+
+.animacion-pausada .figura {
+    animation-play-state: paused;
 }
 
 /* ==========================================
@@ -1850,229 +1065,190 @@ section[id] {
    ========================================== */
 
 .pie-pagina {
-    padding: 55px 0 75px;
-    background: #101A3B;
-    color: white;
-}
+    position: relative;
+    z-index: 2;
 
-.footer-principal {
     display: grid;
-    grid-template-columns: 1.5fr 1fr auto;
+    grid-template-columns: 1fr auto 1fr;
     align-items: center;
-    gap: 40px;
-}
 
-.footer-principal h2 {
-    font-size: 26px;
-    font-weight: 800;
-    letter-spacing: -.7px;
-}
-
-.footer-principal p {
-    margin-top: 10px;
-    color: #B9C8ED;
-    font-size: 12px;
-    line-height: 1.7;
-}
-
-.footer-principal .footer-secundario {
-    color: #A5B4CF;
-    font-size: 11px;
-}
-
-.footer-enlaces {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 13px;
-}
-
-.footer-enlaces button {
-    color: #D1D8EB;
-    font-size: 12px;
-}
-
-.footer-enlaces button:hover {
-    color: white;
-    text-decoration: underline;
-}
-
-.footer-logo {
-    padding: 15px 20px;
-    border-radius: 10px;
-    background: white;
-}
-
-.footer-inferior {
-    display: flex;
-    justify-content: space-between;
     gap: 20px;
-    margin-top: 35px;
-    padding-top: 25px;
-    border-top: 1px solid rgba(255, 255, 255, .12);
-    color: #A5B4CF;
-    font-size: 11px;
+
+    width: 100%;
+
+    padding: 14px 30px 18px;
+}
+
+.proyecto {
+    display: flex;
+    align-items: center;
+
+    gap: 9px;
+
+    color: #64748B;
+
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.proyecto svg {
+    width: 20px;
+    height: 20px;
+
+    flex-shrink: 0;
 }
 
 /* ==========================================
-   BOTÓN VOLVER ARRIBA
+   CONTROL DE ANIMACIONES
    ========================================== */
 
-.volver-arriba {
-    position: fixed;
-    bottom: 80px;
-    right: 20px;
-    z-index: 60;
-    width: 43px;
-    height: 43px;
+.boton-animacion {
     display: flex;
     align-items: center;
     justify-content: center;
-    border-radius: 12px;
-    background: #172554;
-    color: white;
-    box-shadow: 0 5px 20px rgba(15, 23, 42, .2);
-}
 
-.volver-arriba:hover {
-    background: #43365C;
-}
+    width: 36px;
+    height: 36px;
 
-.volver-arriba svg {
-    width: 22px;
-    height: 22px;
-}
+    border: 1px solid #DCE4EF;
+    border-radius: 9px;
 
-.aparecer-enter-active,
-.aparecer-leave-active {
+    background: rgba(255, 255, 255, .65);
+
+    color: #64748B;
+
+    cursor: pointer;
+
     transition:
-        opacity .25s ease,
-        transform .25s ease;
+        background .2s ease,
+        color .2s ease;
 }
 
-.aparecer-enter-from,
-.aparecer-leave-to {
-    opacity: 0;
-    transform: translateY(10px);
+.boton-animacion:hover {
+    background: #FFFFFF;
+    color: #172554;
 }
 
-/* ==========================================
-   ANIMACIONES AL DESPLAZARSE
-   ========================================== */
-
-.animar-entrada {
-    opacity: 0;
-    translate: 0 25px;
-    transition:
-        opacity .7s ease,
-        translate .7s ease,
-        transform .3s ease,
-        box-shadow .3s ease,
-        border-color .3s ease;
-}
-
-.animar-entrada.visible {
-    opacity: 1;
-    translate: 0 0;
-}
-
-@keyframes capsula-flotante {
-    0%, 100% {
-        transform: translateY(0) rotate(-4deg);
-    }
-
-    50% {
-        transform: translateY(-18px) rotate(4deg);
-    }
-}
-
-@keyframes flotar {
-    0%, 100% {
-        transform: translateY(0);
-    }
-
-    50% {
-        transform: translateY(-15px);
-    }
-}
-
-@keyframes girar {
-    from {
-        transform: rotate(0);
-    }
-
-    to {
-        transform: rotate(360deg);
-    }
-}
-
-@keyframes bajar {
-    0%, 100% {
-        transform: translateY(0);
-    }
-
-    50% {
-        transform: translateY(6px);
-    }
-}
-
-@keyframes pulsar {
-    0%, 100% {
-        box-shadow: 0 0 0 0 rgba(185, 172, 207, .25);
-    }
-
-    50% {
-        box-shadow: 0 0 0 6px rgba(185, 172, 207, .08);
-    }
+.boton-animacion svg {
+    width: 16px;
+    height: 16px;
 }
 
 /* ==========================================
-   PANTALLAS MEDIANAS
+   MARCA DE AGUA ACADÉMICA
    ========================================== */
 
-@media (max-width: 1000px) {
+.marca-agua {
+    justify-self: end;
 
-    .hero-contenido {
-        padding: 60px 40px 100px;
-        gap: 25px;
-    }
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
 
-    .hero-texto h2 {
-        font-size: 48px;
-    }
+    gap: 4px;
 
-    .navegacion {
-        gap: 18px;
-    }
+    padding: 9px 13px;
 
-    .nosotros-grid {
-        gap: 40px;
-    }
+    border-left: 3px solid #E30613;
+    border-radius: 7px;
 
+    background: rgba(255, 255, 255, .85);
+
+    color: #64748B;
+
+    font-size: 10px;
+    line-height: 1.4;
+
+    pointer-events: none;
+    user-select: none;
+}
+
+.marca-agua strong {
+    font-weight: 600;
 }
 
 /* ==========================================
-   TABLETS Y CELULARES
+   ACCESIBILIDAD
    ========================================== */
 
-@media (max-width: 768px) {
+button:focus-visible,
+a:focus-visible {
+    outline: 3px solid #60A5FA;
+    outline-offset: 4px;
+}
 
-    .contenedor {
-        padding: 0 22px;
+/* ==========================================
+   COMPUTADORES PORTÁTILES
+   ========================================== */
+
+@media (max-height: 850px) {
+
+    .encabezado {
+        padding-top: 22px;
+        padding-bottom: 22px;
     }
 
-    .encabezado-contenido {
-        min-height: 70px;
-        padding: 12px 20px;
-        gap: 12px;
+    .logo-farma {
+        width: 45px;
+        height: 45px;
     }
 
-    .identidad h1 {
-        font-size: 19px;
+    .nombre-marca {
+        font-size: 25px;
     }
 
-    .identidad p {
-        font-size: 9px;
+    .logo-inacap {
+        width: 120px;
+    }
+
+    .presentacion {
+        padding-top: 5px;
+        padding-bottom: 40px;
+    }
+
+    .presentacion h1 {
+        font-size: clamp(32px, 3.5vw, 54px);
+    }
+
+    .sobre-titulo {
+        margin-bottom: 15px;
+    }
+
+    .texto-presentacion {
+        margin-top: 15px;
+        font-size: 15px;
+    }
+
+    .titulo-seleccion {
+        margin-bottom: 20px;
+    }
+
+    .tarjeta-entorno {
+        min-height: 200px;
+
+        padding: 27px 28px 24px;
+    }
+
+    .icono-entorno {
+        width: 53px;
+        height: 53px;
+    }
+
+    .boton-ingresar {
+        margin-top: 24px;
+        min-height: 49px;
+    }
+}
+
+/* ==========================================
+   PANTALLAS DE MENOR ALTURA
+   ========================================== */
+
+@media (max-height: 680px) and (min-width: 901px) {
+
+    .encabezado {
+        padding-top: 15px;
+        padding-bottom: 15px;
     }
 
     .logo-farma {
@@ -2080,178 +1256,57 @@ section[id] {
         height: 38px;
     }
 
-    .fc-logo-inacap {
-        width: 85px;
+    .nombre-marca {
+        font-size: 23px;
     }
 
-    .boton-menu {
-        display: block;
+    .subtitulo-marca {
+        font-size: 10px;
     }
 
-    .navegacion {
-        display: none;
-        position: absolute;
-        top: 100%;
-        left: 0;
-        right: 0;
-        padding: 20px;
-        background: white;
-        border-bottom: 1px solid #E2E8F0;
-        box-shadow: 0 10px 20px rgba(15, 23, 42, .06);
+    .marca-institucional {
+        padding: 8px 14px;
     }
 
-    .navegacion.menu-abierto {
-        display: flex;
-        flex-direction: column;
-        align-items: flex-start;
+    .logo-inacap {
+        width: 105px;
     }
 
-    .hero {
-        min-height: calc(100svh - 70px);
+    .presentacion {
+        padding: 0 0 28px;
     }
 
-    .hero-contenido {
-        grid-template-columns: 1fr;
-        padding: 50px 25px 90px;
-        gap: 25px;
-        text-align: center;
+    .sobre-titulo {
+        margin-bottom: 10px;
+        font-size: 10px;
     }
 
-    .hero-texto h2 {
-        margin-top: 23px;
-        font-size: clamp(35px, 8vw, 50px);
-        letter-spacing: -1.5px;
+    .presentacion h1 {
+        font-size: clamp(30px, 3vw, 43px);
     }
 
-    .hero-descripcion {
-        margin: 20px auto 0;
-        font-size: 14px;
+    .texto-presentacion {
+        margin-top: 10px;
+        font-size: 13px;
     }
 
-    .hero-acciones,
-    .hero-institucional {
-        justify-content: center;
+    .titulo-seleccion {
+        margin-bottom: 15px;
     }
 
-    .hero-ilustracion {
-        transform: none;
+    .titulo-seleccion h2 {
+        font-size: 24px;
     }
 
-    .ilustracion-principal {
-        max-width: 280px;
-    }
-
-    .seccion-entornos,
-    .seccion-nosotros {
-        padding: 65px 0;
-    }
-
-    .acceso-entorno {
-        gap: 15px;
-        padding: 22px 18px;
-    }
-
-    .icono-entorno {
-        width: 55px;
-        height: 55px;
-        border-radius: 12px;
-    }
-
-    .icono-entorno svg {
-        width: 27px;
-        height: 27px;
-    }
-
-    .entorno-informacion h3 {
-        font-size: 18px;
-    }
-
-    .entorno-descripcion {
+    .titulo-seleccion p {
+        margin-top: 5px;
         font-size: 12px;
     }
 
-    .entorno-accion span {
-        display: none;
-    }
+    .tarjeta-entorno {
+        min-height: 170px;
 
-    .flecha {
-        width: 35px;
-        height: 35px;
-    }
-
-    .nosotros-grid {
-        grid-template-columns: 1fr;
-        gap: 25px;
-    }
-
-    .academico-contenido {
-        align-items: flex-start;
-        gap: 20px;
-    }
-
-    .escudo-academico {
-        width: 60px;
-        height: 60px;
-        border-radius: 15px;
-    }
-
-    .escudo-academico svg {
-        width: 30px;
-        height: 30px;
-    }
-
-    .footer-principal {
-        grid-template-columns: 1fr;
-        gap: 25px;
-    }
-
-    .footer-logo {
-        width: fit-content;
-    }
-
-    .footer-inferior {
-        flex-direction: column;
-        gap: 10px;
-    }
-
-}
-
-/* CELULARES PEQUEÑOS */
-
-@media (max-width: 400px) {
-
-    .encabezado-contenido {
-        padding: 12px;
-    }
-
-    .identidad {
-        gap: 7px;
-    }
-
-    .identidad h1 {
-        font-size: 16px;
-    }
-
-    .identidad p {
-        display: none;
-    }
-
-    .institucion {
-        gap: 8px;
-    }
-
-    .fc-logo-inacap {
-        width: 70px;
-    }
-
-    .etiqueta-hero {
-        font-size: 8px;
-        letter-spacing: .8px;
-    }
-
-    .acceso-entorno {
-        gap: 10px;
-        padding: 18px 12px;
+        padding: 20px 24px;
     }
 
     .icono-entorno {
@@ -2259,57 +1314,267 @@ section[id] {
         height: 43px;
     }
 
-    .entorno-informacion h3 {
-        font-size: 15px;
+    .texto-entorno h3 {
+        font-size: 23px;
     }
 
-    .entorno-categoria {
-        font-size: 8px;
+    .texto-entorno p {
+        margin-top: 6px;
+        font-size: 12px;
     }
 
-    .flecha {
-        width: 28px;
-        height: 28px;
+    .boton-ingresar {
+        min-height: 43px;
+
+        margin-top: 17px;
+        padding: 10px 14px;
+
+        font-size: 13px;
     }
 
+    .pie-pagina {
+        padding-top: 5px;
+        padding-bottom: 8px;
+    }
 }
 
 /* ==========================================
-   ACCESIBILIDAD
+   TABLETS
+   ========================================== */
+
+@media (max-width: 1100px) {
+
+    .contenido-principal {
+        padding-left: 30px;
+        padding-right: 30px;
+    }
+
+    .entornos-grid {
+        gap: 18px;
+    }
+
+    .tarjeta-entorno {
+        padding-left: 23px;
+        padding-right: 23px;
+    }
+
+    .informacion-entorno {
+        gap: 15px;
+    }
+
+    .texto-entorno h3 {
+        font-size: 24px;
+    }
+
+    .texto-entorno p {
+        font-size: 13px;
+    }
+
+    .capsula-uno,
+    .frasco {
+        opacity: .18;
+    }
+}
+
+/* ==========================================
+   DISPOSITIVOS MÓVILES
+   ========================================== */
+
+@media (max-width: 900px), (max-height: 540px) {
+
+    .fc-inicio {
+        display: block;
+
+        overflow-y: auto;
+        overflow-x: hidden;
+    }
+
+    .fondo-degradado {
+        height: 650px;
+
+        background:
+            linear-gradient(
+                180deg,
+                #172554 0%,
+                #1E40AF 30%,
+                #6C8BD1 50%,
+                #D3DFF1 70%,
+                #F1F5F9 100%
+            );
+    }
+
+    .encabezado {
+        padding: 25px;
+    }
+
+    .logo-farma {
+        width: 40px;
+        height: 40px;
+    }
+
+    .nombre-marca {
+        font-size: 23px;
+    }
+
+    .subtitulo-marca {
+        font-size: 10px;
+    }
+
+    .logo-inacap {
+        width: 100px;
+    }
+
+    .marca-institucional {
+        padding: 10px 13px;
+    }
+
+    .contenido-principal {
+        padding: 20px 25px 35px;
+    }
+
+    .presentacion {
+        padding: 15px 0 55px;
+    }
+
+    .presentacion h1 {
+        font-size: clamp(30px, 5vw, 44px);
+    }
+
+    .texto-presentacion {
+        font-size: 14px;
+    }
+
+    .entornos-grid {
+        grid-template-columns: 1fr;
+        gap: 20px;
+    }
+
+    .seleccion-entornos {
+        max-width: 600px;
+    }
+
+    .tarjeta-entorno {
+        min-height: 190px;
+        padding: 25px;
+    }
+
+    .titulo-seleccion h2 {
+        font-size: 25px;
+    }
+
+    .pie-pagina {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+
+        padding: 15px 25px;
+    }
+
+    .marca-agua {
+        margin-left: auto;
+    }
+
+    .figura {
+        opacity: .13;
+    }
+}
+
+@media (max-width: 480px) {
+
+    .encabezado {
+        padding: 20px 16px;
+        gap: 10px;
+    }
+
+    .marca-farma {
+        gap: 8px;
+    }
+
+    .nombre-marca {
+        font-size: 20px;
+    }
+
+    .logo-farma {
+        width: 35px;
+        height: 35px;
+    }
+
+    .subtitulo-marca {
+        font-size: 8px;
+    }
+
+    .logo-inacap {
+        width: 80px;
+    }
+
+    .marca-institucional {
+        padding: 8px 10px;
+    }
+
+    .contenido-principal {
+        padding-left: 18px;
+        padding-right: 18px;
+    }
+
+    .presentacion h1 {
+        font-size: 33px;
+    }
+
+    .sobre-titulo {
+        font-size: 9px;
+        letter-spacing: 1.5px;
+    }
+
+    .tarjeta-entorno {
+        padding: 22px 20px;
+    }
+
+    .icono-entorno {
+        width: 42px;
+        height: 42px;
+    }
+
+    .texto-entorno h3 {
+        font-size: 22px;
+    }
+
+    .texto-entorno p {
+        font-size: 12px;
+    }
+
+    .boton-ingresar {
+        font-size: 13px;
+    }
+
+    .proyecto {
+        font-size: 10px;
+    }
+}
+
+/* ==========================================
+   MOVIMIENTO REDUCIDO
    ========================================== */
 
 @media (prefers-reduced-motion: reduce) {
 
-    .capsula-principal,
-    .elemento-flotante,
-    .orbita,
-    .punto-activo,
-    .indicador-scroll svg {
+    .figura {
         animation: none;
     }
 
-    .hero-ilustracion {
-        transform: none;
+    .boton-animacion {
+        display: none;
     }
 
-    .animar-entrada {
-        opacity: 1;
-        translate: none;
-    }
-
-    .acceso-entorno,
-    .flecha,
-    .boton-explorar,
-    .boton-conocer {
+    .tarjeta-entorno,
+    .boton-ingresar,
+    .boton-ingresar svg {
         transition: none;
     }
 
-    .acceso-entorno:hover,
-    .acceso-entorno:hover .flecha,
-    .boton-explorar:hover {
+    .tarjeta-entorno:hover,
+    .boton-ingresar:hover svg {
         transform: none;
     }
-
 }
 
 </style>
