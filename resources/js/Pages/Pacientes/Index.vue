@@ -389,6 +389,31 @@ function inicialesPaciente(paciente) {
     ).toUpperCase() || 'P'
 }
 
+
+const fechaActual = computed(() => {
+    const partes = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'America/Santiago',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+    }).formatToParts(new Date())
+
+    const obtener = tipo =>
+        partes.find(parte => parte.type === tipo)?.value
+
+    return `${obtener('year')}-${obtener('month')}-${obtener('day')}`
+})
+
+function ajustarRut() {
+    if (!form.rut) return
+
+    const rut = normalizarRut(form.rut)
+
+    if (/^\d{1,8}[0-9K]$/.test(rut)) {
+        form.rut = formatearRut(rut)
+    }
+}
+
 const campos = [
     {
         nombre: 'rut',
@@ -427,7 +452,7 @@ const campos = [
 
             <button
                 type="button"
-                class="boton boton-principal"
+                class="boton boton-principal boton-registrar-paciente"
                 :disabled="form.processing || cambiandoEstado"
                 @click="nuevoPaciente"
             >
@@ -441,8 +466,8 @@ const campos = [
 
                 {{
                     mostrarFormulario
-                        ? 'Cerrar formulario'
-                        : 'Nuevo paciente'
+                        ? 'CERRAR FORMULARIO'
+                        : 'REGISTRAR PACIENTE'
                 }}
             </button>
 
@@ -657,6 +682,7 @@ const campos = [
                                     <input
                                         :id="campo.nombre"
                                         v-model="form[campo.nombre]"
+                                        @blur="campo.nombre === 'rut' && ajustarRut()"
                                         type="text"
                                         :maxlength="campo.maximo"
                                         :placeholder="campo.placeholder"
@@ -689,6 +715,7 @@ const campos = [
                                     <input
                                         id="fecha_nacimiento"
                                         v-model="form.fecha_nacimiento"
+                                        :max="fechaActual"
                                         type="date"
                                         class="campo-input"
                                         :disabled="form.processing"
@@ -964,7 +991,7 @@ const campos = [
                     </div>
 
                     <span class="contador-registros">
-                        {{ pacientes.length }} registros
+                        {{ pacientesFiltrados.length }} registros
                     </span>
 
                 </div>
@@ -1321,7 +1348,7 @@ svg {
     padding: 12px 18px;
     border-radius: 10px;
     border: 1px solid transparent;
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     font-weight: 600;
     cursor: pointer;
     transition: all .2s ease;
@@ -1396,7 +1423,7 @@ button:disabled {
 }
 
 .indicador-superior > span {
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 600;
     color: #64748b;
 }
@@ -1414,7 +1441,7 @@ button:disabled {
 
 .valor-indicador {
     margin-top: 13px;
-    font-size: 32px;
+    font-size: calc(32px * var(--fc-font-scale, 1));
     font-weight: 800;
     line-height: 1;
     color: var(--fc-primary);
@@ -1422,7 +1449,7 @@ button:disabled {
 
 .descripcion-indicador {
     margin-top: 11px;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     color: #94a3b8;
 }
 
@@ -1490,13 +1517,13 @@ button:disabled {
 }
 
 .texto-banner h3 {
-    font-size: 15px;
+    font-size: calc(15px * var(--fc-font-scale, 1));
     font-weight: 700;
     margin-bottom: 6px;
 }
 
 .texto-banner p {
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     line-height: 1.7;
     color: rgba(255, 255, 255, .85);
     max-width: 650px;
@@ -1508,7 +1535,7 @@ button:disabled {
     border-radius: 9px;
     background: rgba(255, 255, 255, .12);
     color: white;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 600;
     white-space: nowrap;
     transition: background .2s;
@@ -1529,7 +1556,7 @@ button:disabled {
     border-radius: 12px;
     background: #f0fdf4;
     color: #166534;
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     font-weight: 600;
 }
 
@@ -1572,13 +1599,13 @@ button:disabled {
 
 .encabezado-tarjeta h2 {
     color: var(--fc-primary);
-    font-size: 17px;
+    font-size: calc(17px * var(--fc-font-scale, 1));
     font-weight: 750;
 }
 
 .encabezado-tarjeta p {
     color: #64748b;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     margin-top: 5px;
 }
 
@@ -1609,7 +1636,7 @@ button:disabled {
     border: 1px solid var(--fc-border);
     border-radius: 10px;
     padding: 14px;
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     margin-bottom: 24px;
 }
 
@@ -1630,18 +1657,18 @@ button:disabled {
     align-items: center;
     justify-content: center;
     font-weight: 700;
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     flex-shrink: 0;
 }
 
 .titulo-subseccion h3 {
-    font-size: 14px;
+    font-size: calc(14px * var(--fc-font-scale, 1));
     font-weight: 700;
     color: var(--fc-primary);
 }
 
 .titulo-subseccion p {
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     color: #64748b;
     margin-top: 4px;
 }
@@ -1660,13 +1687,13 @@ button:disabled {
 .panel-alergias label {
     display: block;
     margin-bottom: 9px;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 600;
     color: #475569;
 }
 
 .campo label small {
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
     font-weight: 400;
     color: #94a3b8;
     margin-left: 4px;
@@ -1683,7 +1710,7 @@ button:disabled {
     border: 1px solid #dce1e8;
     border-radius: 9px;
     background: white;
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     color: #334155;
     outline: none;
     transition: all .2s;
@@ -1704,7 +1731,7 @@ button:disabled {
 
 .error {
     color: #dc2626;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     margin-top: 7px;
 }
 
@@ -1740,14 +1767,14 @@ button:disabled {
 
 .opcion-alergia strong {
     display: block;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 700;
     color: #475569;
 }
 
 .opcion-alergia small {
     display: block;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     color: #64748b;
     line-height: 1.6;
     margin-top: 6px;
@@ -1788,7 +1815,7 @@ button:disabled {
     align-items: center;
     gap: 9px;
     color: #b91c1c;
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     margin-bottom: 16px;
 }
 
@@ -1803,7 +1830,7 @@ button:disabled {
 }
 
 .contador-caracteres {
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
     color: #94a3b8;
     text-align: right;
     margin-top: 6px;
@@ -1811,7 +1838,7 @@ button:disabled {
 
 .texto-alerta {
     color: #b91c1c;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     line-height: 1.7;
     margin-top: 12px;
 }
@@ -1821,7 +1848,7 @@ button:disabled {
     padding: 13px 16px;
     margin-top: 16px;
     border-radius: 9px;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     line-height: 1.6;
 }
 
@@ -1848,7 +1875,7 @@ button:disabled {
 }
 
 .campos-obligatorios {
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     color: #64748b;
 }
 
@@ -1865,7 +1892,7 @@ button:disabled {
     color: var(--fc-primary);
     border-radius: 20px;
     padding: 7px 12px;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     font-weight: 600;
     white-space: nowrap;
 }
@@ -1903,7 +1930,7 @@ button:disabled {
     border: 1px solid #dce1e8;
     border-radius: 9px;
     padding: 10px 12px 10px 40px;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     outline: none;
 }
 
@@ -1920,12 +1947,12 @@ button:disabled {
     padding: 10px 13px;
     background: white;
     color: #475569;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     outline: none;
 }
 
 .boton-limpiar {
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 600;
     color: var(--fc-accent);
     padding: 10px;
@@ -1956,7 +1983,7 @@ button:disabled {
 .tabla-pacientes th {
     padding: 15px 18px;
     color: var(--fc-primary);
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: .4px;
@@ -1967,7 +1994,7 @@ button:disabled {
     padding: 17px 18px;
     border-bottom: 1px solid #edf0f4;
     vertical-align: middle;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     color: #475569;
 }
 
@@ -1999,7 +2026,7 @@ button:disabled {
     border-radius: 12px;
     background: var(--fc-light);
     color: var(--fc-primary);
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 700;
     flex-shrink: 0;
 }
@@ -2013,7 +2040,7 @@ button:disabled {
 .apellido-paciente {
     display: block;
     color: #64748b;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     margin-top: 4px;
 }
 
@@ -2035,7 +2062,7 @@ button:disabled {
     gap: 6px;
     padding: 6px 10px;
     border-radius: 20px;
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
     font-weight: 600;
     line-height: 1.4;
 }
@@ -2079,7 +2106,7 @@ button:disabled {
 
 .descripcion-alergias {
     margin-top: 8px;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     line-height: 1.6;
     color: #b91c1c;
     overflow-wrap: anywhere;
@@ -2104,7 +2131,7 @@ button:disabled {
     padding: 8px 12px;
     border: 1px solid transparent;
     border-radius: 7px;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     font-weight: 600;
     cursor: pointer;
     transition: all .2s;
@@ -2175,13 +2202,13 @@ button:disabled {
 }
 
 .estado-vacio h3 {
-    font-size: 15px;
+    font-size: calc(15px * var(--fc-font-scale, 1));
     font-weight: 700;
     color: var(--fc-primary);
 }
 
 .estado-vacio p {
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     color: #64748b;
     margin-bottom: 5px;
 }
@@ -2194,7 +2221,7 @@ button:disabled {
     align-items: center;
     gap: 12px;
     padding: 18px 24px;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     color: #64748b;
 }
 
@@ -2244,7 +2271,7 @@ button:disabled {
     }
 
     .indicador-superior > span {
-        font-size: 11px;
+        font-size: calc(11px * var(--fc-font-scale, 1));
     }
 
     .icono-indicador {
@@ -2253,7 +2280,7 @@ button:disabled {
     }
 
     .valor-indicador {
-        font-size: 27px;
+        font-size: calc(27px * var(--fc-font-scale, 1));
     }
 
     .banner-academico {
@@ -2335,6 +2362,450 @@ button:disabled {
         animation: none !important;
     }
 
+}
+
+
+/* FC-PACIENTES-COMPACTO */
+
+.modulo-pacientes {
+    font-family: var(--fc-font, 'Lato', Arial, sans-serif);
+    gap: var(--fc-space-lg, 16px);
+    color: #334155;
+}
+
+/* Botones */
+
+.boton {
+    min-height: var(--fc-button-height, 44px);
+    border-radius: var(--fc-radius-button, 5px);
+    padding: 10px 16px;
+    font-size: var(--fc-font-base, 14px);
+    font-weight: 700;
+    box-shadow: none;
+}
+
+.boton-principal:hover {
+    transform: none;
+    box-shadow: none;
+}
+
+.boton-registrar-paciente {
+    min-width: 210px;
+    min-height: var(--fc-button-primary-height, 50px);
+    padding: 14px 24px;
+    font-weight: 800;
+}
+
+.boton-registrar-paciente svg {
+    width: 22px;
+    height: 22px;
+}
+
+/* Indicadores */
+
+.indicadores {
+    grid-template-columns:
+        repeat(auto-fit, minmax(175px, 1fr));
+    gap: 14px;
+}
+
+.tarjeta-indicador {
+    min-height: 138px;
+    padding: 16px;
+    border: 1px solid var(--fc-border);
+    border-radius: var(--fc-radius-card, 8px);
+    box-shadow: none;
+}
+
+.tarjeta-indicador:hover {
+    transform: none;
+    box-shadow: none;
+    background: var(--fc-background);
+}
+
+.tarjeta-indicador.seleccionado {
+    border-color: var(--fc-accent);
+    box-shadow: inset 0 0 0 1px var(--fc-accent);
+}
+
+.indicador-superior > span {
+    font-size: var(--fc-font-sm, 13px);
+    color: #475569;
+    font-weight: 700;
+}
+
+.icono-indicador {
+    width: 34px;
+    height: 34px;
+    border-radius: 5px;
+}
+
+.valor-indicador {
+    margin-top: 8px;
+    font-size: calc(32px * var(--fc-font-scale, 1));
+}
+
+.descripcion-indicador {
+    margin-top: 8px;
+    font-size: var(--fc-font-xs, 12px);
+    color: #64748b;
+}
+
+/* Banner informativo pastel */
+
+.banner-academico {
+    background: var(--fc-light);
+    color: var(--fc-primary);
+    border: 1px solid var(--fc-border);
+    border-radius: var(--fc-radius-card, 8px);
+    padding: 16px;
+    gap: 14px;
+}
+
+.icono-banner {
+    width: 42px;
+    height: 42px;
+    border-radius: 5px;
+    background: #ffffff;
+    color: var(--fc-primary);
+}
+
+.icono-banner svg {
+    width: 24px;
+    height: 24px;
+}
+
+.texto-banner h3 {
+    font-size: var(--fc-font-md, 15px);
+    margin-bottom: 4px;
+    font-weight: 700;
+}
+
+.texto-banner p {
+    color: #475569;
+    font-size: var(--fc-font-sm, 13px);
+    line-height: 1.5;
+}
+
+.boton-banner {
+    background: #ffffff;
+    color: var(--fc-primary);
+    border: 1px solid var(--fc-border);
+    border-radius: var(--fc-radius-button, 5px);
+    padding: 10px 14px;
+    font-size: var(--fc-font-sm, 13px);
+}
+
+.boton-banner:hover {
+    background: var(--fc-sidebar-hover, #C6EDC3);
+}
+
+/* Tarjetas y encabezados */
+
+.tarjeta {
+    border: 1px solid var(--fc-border);
+    border-radius: var(--fc-radius-card, 8px);
+    box-shadow: none;
+}
+
+.encabezado-tarjeta {
+    padding: 16px 20px;
+    gap: 12px;
+    border-bottom-color: var(--fc-border);
+}
+
+.icono-seccion {
+    width: 36px;
+    height: 36px;
+    border-radius: 5px;
+}
+
+.encabezado-tarjeta h2 {
+    font-size: var(--fc-font-lg, 18px);
+    font-weight: 700;
+}
+
+.encabezado-tarjeta p {
+    font-size: var(--fc-font-sm, 13px);
+    margin-top: 4px;
+}
+
+.boton-cerrar {
+    border-radius: 4px;
+}
+
+/* Formulario */
+
+.contenido-formulario {
+    padding: 20px;
+}
+
+.grilla-formulario {
+    gap: 16px;
+}
+
+.campo label,
+.panel-alergias label {
+    font-size: var(--fc-font-sm, 13px);
+    margin-bottom: 6px;
+    font-weight: 700;
+}
+
+.campo label small {
+    font-size: var(--fc-font-xs, 12px);
+    color: #64748b;
+}
+
+.campo-input {
+    min-height: var(--fc-input-height, 42px);
+    border-radius: var(--fc-radius-input, 3px);
+    padding: 10px 12px;
+    font-size: var(--fc-font-base, 14px);
+}
+
+.titulo-subseccion {
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+.titulo-subseccion h3 {
+    font-size: var(--fc-font-md, 15px);
+}
+
+.titulo-subseccion p {
+    font-size: var(--fc-font-xs, 12px);
+}
+
+.numero-seccion {
+    width: 28px;
+    height: 28px;
+    border-radius: 4px;
+}
+
+.separador {
+    margin: 20px 0;
+}
+
+.aviso-edicion {
+    padding: 12px;
+    margin-bottom: 16px;
+    border-radius: 4px;
+}
+
+/* Antecedentes de alergias */
+
+.opciones-alergias {
+    grid-template-columns:
+        repeat(auto-fit, minmax(190px, 1fr));
+    gap: 12px;
+}
+
+.opcion-alergia {
+    padding: 14px;
+    border-radius: 5px;
+}
+
+.opcion-alergia strong {
+    font-size: var(--fc-font-sm, 13px);
+}
+
+.opcion-alergia small {
+    font-size: var(--fc-font-xs, 12px);
+    line-height: 1.5;
+}
+
+.panel-alergias {
+    padding: 16px;
+    border-radius: 5px;
+    margin-top: 16px;
+}
+
+.nota-desconocido,
+.nota-sin-alergias,
+.mensaje-exito {
+    border-radius: 5px;
+    padding: 12px 14px;
+}
+
+.acciones-formulario {
+    margin-top: 20px;
+    padding-top: 16px;
+}
+
+/* Buscador y filtros */
+
+.barra-filtros {
+    padding: 16px 20px;
+    gap: 10px;
+}
+
+.buscador {
+    min-width: 210px;
+}
+
+.buscador input,
+.selector-filtro {
+    height: var(--fc-input-height, 42px);
+    border-radius: var(--fc-radius-input, 3px);
+    font-size: var(--fc-font-sm, 13px);
+}
+
+.boton-limpiar {
+    font-size: var(--fc-font-sm, 13px);
+}
+
+.contador-registros {
+    border-radius: 4px;
+    font-size: var(--fc-font-xs, 12px);
+}
+
+/* Tabla */
+
+.tabla-pacientes {
+    min-width: 1050px;
+}
+
+.tabla-pacientes th {
+    padding: 12px;
+    font-size: var(--fc-font-xs, 12px);
+    letter-spacing: .15px;
+}
+
+.tabla-pacientes td {
+    padding: 12px;
+    font-size: var(--fc-font-sm, 13px);
+}
+
+.identidad-paciente {
+    gap: 9px;
+    min-width: 145px;
+}
+
+.avatar-paciente {
+    width: 34px;
+    height: 34px;
+    border-radius: 5px;
+}
+
+.apellido-paciente {
+    margin-top: 3px;
+    font-size: var(--fc-font-xs, 12px);
+}
+
+.codigo-paciente {
+    display: inline-block;
+    max-width: 145px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: var(--fc-font-xs, 12px);
+}
+
+.etiqueta {
+    border-radius: 4px;
+    padding: 5px 8px;
+    font-size: var(--fc-font-xs, 12px);
+}
+
+.descripcion-alergias {
+    font-size: var(--fc-font-xs, 12px);
+    line-height: 1.5;
+    margin-top: 6px;
+}
+
+.acciones-paciente {
+    gap: 6px;
+}
+
+.boton-editar,
+.boton-estado {
+    min-height: 32px;
+    border-radius: var(--fc-radius-button, 5px);
+    padding: 7px 10px;
+    font-size: var(--fc-font-xs, 12px);
+}
+
+.pie-tabla {
+    padding: 14px 20px;
+    font-size: var(--fc-font-xs, 12px);
+}
+
+.estado-vacio {
+    padding: 32px 16px;
+}
+
+.icono-vacio {
+    width: 48px;
+    height: 48px;
+    border-radius: 6px;
+}
+
+/* Accesibilidad */
+
+button:focus-visible,
+a:focus-visible {
+    outline: 2px solid var(--fc-accent);
+    outline-offset: 3px;
+}
+
+/* Adaptación a pantallas pequeñas */
+
+@media (max-width: 768px) {
+    .modulo-pacientes {
+        gap: 12px;
+    }
+
+    .indicadores {
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .tarjeta-indicador {
+        padding: 12px;
+        min-height: 125px;
+    }
+
+    .boton-registrar-paciente {
+        min-width: 180px;
+    }
+
+    .contenido-formulario,
+    .encabezado-tarjeta,
+    .barra-filtros {
+        padding: 14px;
+    }
+
+    .grilla-formulario,
+    .opciones-alergias {
+        grid-template-columns: 1fr;
+    }
+
+    .banner-academico {
+        flex-wrap: wrap;
+    }
+
+    .buscador {
+        min-width: 0;
+        flex-basis: 100%;
+    }
+
+    .grupo-botones {
+        justify-content: flex-end;
+    }
+}
+
+@media (max-width: 420px) {
+    .indicadores {
+        grid-template-columns: 1fr;
+    }
+
+    .boton-registrar-paciente {
+        width: 100%;
+    }
+
+    .selector-filtro {
+        flex-basis: 100%;
+    }
 }
 
 </style>

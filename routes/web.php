@@ -50,6 +50,17 @@ Route::get('/seleccionar-entorno/{entorno}', function (
         abort(404);
     }
 
+    if (auth()->check()) {
+        $rol = auth()->user()->rol?->nombre;
+
+        abort_if(
+            ($rol === 'Vendedor' && $entorno !== 'privada') ||
+            ($rol === 'Personal Clinico' && $entorno !== 'cesfam'),
+            403,
+            'Tu rol no tiene acceso a este entorno.'
+        );
+    }
+
     $request->session()->put('entorno', $entorno);
 
     if (auth()->check()) {

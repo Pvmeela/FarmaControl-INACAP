@@ -20,7 +20,7 @@ const entornoActual = computed(() =>
 
 const nombreEntorno = computed(() =>
     entornoActual.value === 'cesfam'
-        ? 'Farmacia Asistencial CESFAM'
+        ? 'Farmacia Asistencial (CESFAM)'
         : 'Farmacia Privada'
 )
 
@@ -59,9 +59,9 @@ const iniciarSesion = () => {
 
             <section class="panel-visual">
 
-                <div class="circulo circulo-uno"></div>
-                <div class="circulo circulo-dos"></div>
-                <div class="brillo brillo-uno"></div>
+
+
+<div class="brillo brillo-uno"></div>
                 <div class="brillo brillo-dos"></div>
 
                 <!-- DECORACIONES FARMACÉUTICAS -->
@@ -234,17 +234,11 @@ const iniciarSesion = () => {
                 <Link href="/" class="marca-farma">
 
                     <div class="marca-icono">
-
-                        <svg
-                            viewBox="0 0 24 24"
-                            fill="currentColor"
+                        <img
+                            :src="'/images/logo-farmacontrol.svg'"
+                            alt=""
                             aria-hidden="true"
-                        >
-                            <path
-                                d="M9 3H15V9H21V15H15V21H9V15H3V9H9Z"
-                            />
-                        </svg>
-
+                        />
                     </div>
 
                     <span>FarmaControl</span>
@@ -658,27 +652,13 @@ const iniciarSesion = () => {
    PALETA FARMACIA PRIVADA
    ========================================== */
 
-.login-page[data-entorno="privada"] {
-    --fc-primary: #172554;
-    --fc-accent: #1D4ED8;
-    --fc-hover: #1E40AF;
-    --fc-light: #EFF6FF;
-    --fc-border: #DBEAFE;
-    --fc-background: #F1F5F9;
-}
+
 
 /* ==========================================
    PALETA CESFAM
    ========================================== */
 
-.login-page[data-entorno="cesfam"] {
-    --fc-primary: #333344;
-    --fc-accent: #665579;
-    --fc-hover: #51435F;
-    --fc-light: #E3D5F5;
-    --fc-border: #E6E0EF;
-    --fc-background: #F8F7FC;
-}
+
 
 /* ==========================================
    PANTALLA FIJA Y FONDO EXTERIOR
@@ -708,7 +688,7 @@ const iniciarSesion = () => {
         ),
         var(--fc-background);
 
-    font-family: 'Roboto', Arial, sans-serif;
+    font-family: var(--fc-font);
 }
 
 .login-page * {
@@ -971,7 +951,7 @@ const iniciarSesion = () => {
 }
 
 .marca-farma span {
-    font-size: 23px;
+    font-size: calc(23px * var(--fc-font-scale, 1));
     font-weight: 800;
     letter-spacing: -.7px;
 }
@@ -992,7 +972,7 @@ const iniciarSesion = () => {
 
     color: rgba(255, 255, 255, .78);
 
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
     font-weight: 600;
 
     letter-spacing: 1.8px;
@@ -1023,7 +1003,7 @@ const iniciarSesion = () => {
 
     color: rgba(255, 255, 255, .85);
 
-    font-size: 14px;
+    font-size: calc(14px * var(--fc-font-scale, 1));
     line-height: 1.8;
 }
 
@@ -1043,7 +1023,7 @@ const iniciarSesion = () => {
 
     color: #FFFFFF;
 
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     font-weight: 500;
 }
 
@@ -1071,7 +1051,7 @@ const iniciarSesion = () => {
 .inferior-visual p {
     color: rgba(255, 255, 255, .75);
 
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     font-weight: 500;
 }
 
@@ -1160,7 +1140,7 @@ const iniciarSesion = () => {
 .logo-alternativo {
     color: #222222;
 
-    font-size: 28px;
+    font-size: calc(28px * var(--fc-font-scale, 1));
     font-weight: 800;
     font-style: italic;
 
@@ -1186,7 +1166,7 @@ const iniciarSesion = () => {
 
     color: var(--fc-accent);
 
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
     font-weight: 700;
 
     text-transform: uppercase;
@@ -1217,7 +1197,7 @@ const iniciarSesion = () => {
 
     color: #172033;
 
-    font-size: 36px;
+    font-size: calc(36px * var(--fc-font-scale, 1));
     font-weight: 700;
 
     line-height: 1.2;
@@ -1229,7 +1209,7 @@ const iniciarSesion = () => {
 
     color: #64748B;
 
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     line-height: 1.6;
 }
 
@@ -1257,7 +1237,7 @@ const iniciarSesion = () => {
 
     color: #1E293B;
 
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     font-weight: 600;
 }
 
@@ -1312,7 +1292,7 @@ const iniciarSesion = () => {
 
     color: #334155;
 
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
 }
 
 .input-contenedor input:focus {
@@ -1385,7 +1365,7 @@ const iniciarSesion = () => {
 
     color: #B91C1C;
 
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     line-height: 1.5;
 
     overflow-wrap: anywhere;
@@ -1415,7 +1395,7 @@ const iniciarSesion = () => {
 
     color: #FFFFFF;
 
-    font-size: 14px;
+    font-size: calc(14px * var(--fc-font-scale, 1));
     font-weight: 600;
 
     cursor: pointer;
@@ -1479,7 +1459,7 @@ const iniciarSesion = () => {
 
     color: var(--fc-accent);
 
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 500;
 
     text-decoration: none;
@@ -1516,7 +1496,7 @@ const iniciarSesion = () => {
 
     color: #64748B;
 
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
     line-height: 1.8;
 }
 
@@ -1544,7 +1524,7 @@ const iniciarSesion = () => {
 
     color: #64748B;
 
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
     line-height: 1.4;
 
     pointer-events: none;
@@ -1552,7 +1532,7 @@ const iniciarSesion = () => {
 }
 
 .marca-agua span:first-child {
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     font-weight: 700;
 }
 
@@ -1639,7 +1619,7 @@ a:focus-visible {
 
     .descripcion-visual {
         margin-top: 15px;
-        font-size: 13px;
+        font-size: calc(13px * var(--fc-font-scale, 1));
     }
 
     .etiqueta {
@@ -1661,7 +1641,7 @@ a:focus-visible {
     }
 
     .bienvenida h2 {
-        font-size: 32px;
+        font-size: calc(32px * var(--fc-font-scale, 1));
     }
 
     .formulario {
@@ -1743,15 +1723,15 @@ a:focus-visible {
     }
 
     .contenido-visual h1 {
-        font-size: 30px;
+        font-size: calc(30px * var(--fc-font-scale, 1));
     }
 
     .descripcion-visual {
-        font-size: 12px;
+        font-size: calc(12px * var(--fc-font-scale, 1));
     }
 
     .bienvenida h2 {
-        font-size: 28px;
+        font-size: calc(28px * var(--fc-font-scale, 1));
     }
 
     .formulario {
@@ -1762,7 +1742,7 @@ a:focus-visible {
     .marca-agua {
         right: 12px;
         bottom: 3px;
-        font-size: 9px;
+        font-size: calc(9px * var(--fc-font-scale, 1));
     }
 
     .marca-agua span:first-child {
@@ -1825,22 +1805,22 @@ a:focus-visible {
     }
 
     .sobre-titulo {
-        font-size: 9px;
+        font-size: calc(9px * var(--fc-font-scale, 1));
         letter-spacing: .8px;
     }
 
     .descripcion-visual {
-        font-size: 11px;
+        font-size: calc(11px * var(--fc-font-scale, 1));
         line-height: 1.6;
     }
 
     .etiqueta {
         padding: 7px 9px;
-        font-size: 9px;
+        font-size: calc(9px * var(--fc-font-scale, 1));
     }
 
     .inferior-visual p {
-        font-size: 9px;
+        font-size: calc(9px * var(--fc-font-scale, 1));
     }
 
     .logo-institucional img {
@@ -1848,7 +1828,7 @@ a:focus-visible {
     }
 
     .entorno {
-        font-size: 9px;
+        font-size: calc(9px * var(--fc-font-scale, 1));
         letter-spacing: .3px;
         padding: 7px 8px;
     }
@@ -1858,11 +1838,11 @@ a:focus-visible {
     }
 
     .bienvenida p {
-        font-size: 12px;
+        font-size: calc(12px * var(--fc-font-scale, 1));
     }
 
     .campo label {
-        font-size: 12px;
+        font-size: calc(12px * var(--fc-font-scale, 1));
     }
 
     .input-contenedor {
@@ -1871,7 +1851,7 @@ a:focus-visible {
     }
 
     .input-contenedor input {
-        font-size: 16px;
+        font-size: calc(16px * var(--fc-font-scale, 1));
     }
 
     .input-icono {
@@ -1880,7 +1860,7 @@ a:focus-visible {
 
     .boton-ingresar {
         padding: 10px 8px;
-        font-size: 12px;
+        font-size: calc(12px * var(--fc-font-scale, 1));
     }
 
     .boton-ingresar svg {
@@ -1888,17 +1868,17 @@ a:focus-visible {
     }
 
     .cambiar-entorno {
-        font-size: 11px;
+        font-size: calc(11px * var(--fc-font-scale, 1));
     }
 
     .marca-academica {
-        font-size: 9px;
+        font-size: calc(9px * var(--fc-font-scale, 1));
     }
 
     .marca-agua {
         right: 12px;
         bottom: 8px;
-        font-size: 9px;
+        font-size: calc(9px * var(--fc-font-scale, 1));
     }
 }
 
@@ -1928,11 +1908,11 @@ a:focus-visible {
     }
 
     .marca-farma span {
-        font-size: 12px;
+        font-size: calc(12px * var(--fc-font-scale, 1));
     }
 
     .contenido-visual h1 {
-        font-size: 20px;
+        font-size: calc(20px * var(--fc-font-scale, 1));
     }
 
     .sobre-titulo {
@@ -1940,7 +1920,7 @@ a:focus-visible {
     }
 
     .descripcion-visual {
-        font-size: 11px;
+        font-size: calc(11px * var(--fc-font-scale, 1));
     }
 
     .etiqueta {
@@ -1964,7 +1944,7 @@ a:focus-visible {
     }
 
     .logo-alternativo {
-        font-size: 22px;
+        font-size: calc(22px * var(--fc-font-scale, 1));
     }
 }
 
@@ -2001,170 +1981,562 @@ a:focus-visible {
    LOGIN CESFAM - LAVANDA CLARO
    ========================================== */
 
-.login-page[data-entorno="cesfam"] {
-    background:
-        radial-gradient(
-            ellipse at 10% 10%,
-            #E3D5F5,
-            transparent 55%
-        ),
-        #F8F7FC;
-}
 
-.login-page[data-entorno="cesfam"] .tarjeta-login {
-    border-color: #E6E0EF;
-    box-shadow:
-        0 25px 65px rgba(102, 85, 121, .12),
-        0 5px 15px rgba(51, 51, 68, .04);
-}
+
+
 
 /* PANEL VISUAL IZQUIERDO */
 
-.login-page[data-entorno="cesfam"] .panel-visual {
-    background: linear-gradient(
-        155deg,
-        #E3D5F5 0%,
-        #E9DDF7 55%,
-        #F1EAF9 100%
-    );
 
-    color: #333344;
-}
 
-.login-page[data-entorno="cesfam"] .marca-farma {
-    color: #333344;
-}
 
-.login-page[data-entorno="cesfam"] .marca-icono {
-    background: #FFFFFF;
-    color: #665579;
-}
 
-.login-page[data-entorno="cesfam"] .sobre-titulo {
-    color: #665579;
-}
 
-.login-page[data-entorno="cesfam"] .contenido-visual h1 {
-    color: #333344;
-}
 
-.login-page[data-entorno="cesfam"] .contenido-visual h1 span {
-    color: #665579;
-}
 
-.login-page[data-entorno="cesfam"] .descripcion-visual {
-    color: #51475F;
-}
 
-.login-page[data-entorno="cesfam"] .etiqueta {
-    background: rgba(255, 255, 255, .65);
-    border-color: #D2BFEA;
-    color: #333344;
-}
+
+
+
+
+
+
+
 
 /* DECORACIONES Y ANIMACIONES */
 
-.login-page[data-entorno="cesfam"] .circulo {
-    border-color: rgba(102, 85, 121, .15);
-}
 
-.login-page[data-entorno="cesfam"] .brillo {
-    background: #FFFFFF;
-    opacity: .30;
-}
 
-.login-page[data-entorno="cesfam"] .decoraciones [fill="white"] {
-    fill: #665579;
-}
 
-.login-page[data-entorno="cesfam"] .decoraciones [stroke="white"] {
-    stroke: #665579;
-}
 
-.login-page[data-entorno="cesfam"] .inferior-visual p {
-    color: #665579;
-}
 
-.login-page[data-entorno="cesfam"] .control-animacion {
-    background: rgba(255, 255, 255, .60);
-    border-color: #D2BFEA;
-    color: #665579;
-}
 
-.login-page[data-entorno="cesfam"] .control-animacion:hover {
-    background: #FFFFFF;
-}
+
+
+
+
+
+
+
 
 /* PANEL DERECHO */
 
-.login-page[data-entorno="cesfam"] .panel-login {
+
+
+
+
+
+
+
+
+
+
+/* FORMULARIO */
+
+
+
+
+
+
+
+
+
+
+
+
+
+/* BOTON DE INGRESO */
+
+
+
+/* ==========================================
+   FC-LOGIN-PASTEL
+   ========================================== */
+
+.login-page {
+    font-family: var(--fc-font);
+
+    padding: 30px;
+
+    overflow-y: auto;
+
+    background:
+        radial-gradient(
+            ellipse at 5% 40%,
+            var(--fc-light),
+            transparent 55%
+        ),
+        #FFFFFF;
+}
+
+/* DISTRIBUCION 38% - 62% */
+
+.tarjeta-login {
+    grid-template-columns:
+        minmax(0, 38fr)
+        minmax(0, 62fr);
+
+    width: 100%;
+    max-width: 1200px;
+
+    height: auto;
+    min-height: 640px;
+    max-height: none;
+
+    grid-template-rows: auto;
+
+    margin: auto;
+
+    border: 1px solid var(--fc-border);
+    border-radius: 22px;
+
+    box-shadow:
+        0 18px 55px rgba(15, 23, 42, .08);
+}
+
+/* PANEL FARMACEUTICO ANIMADO */
+
+.panel-visual {
+    padding: 32px 30px 25px;
+
+    overflow: hidden;
+
+    background: linear-gradient(
+        155deg,
+        var(--fc-light) 0%,
+        var(--fc-sidebar) 50%,
+        var(--fc-sidebar-activo) 100%
+    );
+
+    color: var(--fc-primary);
+}
+
+/* SIN LINEAS CIRCULARES */
+
+.circulo,
+.circulo-uno,
+.circulo-dos {
+    display: none;
+}
+
+/* LOGO FARMACONTROL */
+
+.marca-farma {
+    color: var(--fc-primary);
+    gap: 10px;
+}
+
+.marca-icono {
+    width: 42px;
+    height: 42px;
+
+    background: transparent;
+    border-radius: 0;
+}
+
+.marca-icono img {
+    display: block;
+
+    width: 100%;
+    height: 100%;
+
+    object-fit: contain;
+}
+
+.marca-farma span {
+    font-size: calc(25px * var(--fc-font-scale, 1));
+    font-weight: 900;
+    letter-spacing: -.7px;
+}
+
+/* MENSAJE PRINCIPAL */
+
+.contenido-visual {
+    max-width: 100%;
+    margin: 25px 0;
+}
+
+.sobre-titulo {
+    color: var(--fc-primary);
+
+    font-size: calc(10px * var(--fc-font-scale, 1));
+    font-weight: 700;
+
+    letter-spacing: 1.4px;
+}
+
+.contenido-visual h1 {
+    color: var(--fc-primary);
+
+    font-size: clamp(27px, 2.7vw, 39px);
+    font-weight: 700;
+
+    line-height: 1.2;
+    letter-spacing: -1px;
+}
+
+.contenido-visual h1 span {
+    color: var(--fc-primary);
+}
+
+.descripcion-visual {
+    color: var(--fc-sidebar-texto);
+
+    font-size: calc(14px * var(--fc-font-scale, 1));
+    line-height: 1.8;
+}
+
+.etiqueta {
+    color: var(--fc-primary);
+
+    border-color: var(--fc-sidebar-activo);
+
+    background: rgba(255, 255, 255, .55);
+}
+
+/* FIGURAS FARMACEUTICAS */
+
+.decoraciones {
+    color: var(--fc-accent);
+}
+
+.decoraciones [fill="white"] {
+    fill: currentColor;
+}
+
+.decoraciones [stroke="white"] {
+    stroke: currentColor;
+}
+
+.elemento {
+    opacity: .65;
+}
+
+.frasco {
+    width: 90px;
+}
+
+.capsula {
+    width: 82px;
+}
+
+.brillo {
+    opacity: .30;
+}
+
+/* PIE DEL PANEL ANIMADO */
+
+.inferior-visual p {
+    color: var(--fc-primary);
+}
+
+.control-animacion {
+    width: 36px;
+    height: 36px;
+
+    color: var(--fc-primary);
+
+    background: rgba(255, 255, 255, .55);
+
+    border: 1px solid var(--fc-sidebar-activo);
+}
+
+.control-animacion:hover {
     background: #FFFFFF;
 }
 
-.login-page[data-entorno="cesfam"] .entorno {
-    background: #E3D5F5;
-    border-color: #D2BFEA;
-    color: #333344;
+/* PANEL DE ACCESO AMPLIADO */
+
+.panel-login {
+    padding: 32px 55px;
+
+    background: #FFFFFF;
+
+    overflow: visible;
 }
 
-.login-page[data-entorno="cesfam"] .punto-entorno {
-    background: #665579;
+.contenido-login {
+    width: 100%;
+    max-width: 510px;
 }
 
-.login-page[data-entorno="cesfam"] .bienvenida h2 {
-    color: #333344;
+.logo-institucional {
+    margin-bottom: 20px;
 }
 
-.login-page[data-entorno="cesfam"] .bienvenida p {
+.logo-institucional img {
+    width: 150px;
+    max-height: 48px;
+}
+
+/* ENTORNO */
+
+.entorno {
+    color: var(--fc-primary);
+
+    background: var(--fc-light);
+    border-color: var(--fc-border);
+
+    padding: 9px 12px;
+
+    font-size: calc(11px * var(--fc-font-scale, 1));
+    font-weight: 700;
+}
+
+/* BIENVENIDA */
+
+.bienvenida {
+    margin-top: 20px;
+}
+
+.bienvenida h2 {
+    color: #1E293B;
+
+    font-size: calc(38px * var(--fc-font-scale, 1));
+    font-weight: 700;
+}
+
+.bienvenida p {
+    font-size: calc(14px * var(--fc-font-scale, 1));
     color: #64748B;
 }
 
 /* FORMULARIO */
 
-.login-page[data-entorno="cesfam"] .campo label {
-    color: #333344;
+.formulario {
+    margin-top: 28px;
+    gap: 20px;
 }
 
-.login-page[data-entorno="cesfam"] .input-contenedor {
-    background: #F8F7FC;
-    border-color: #D2BFEA;
+.campo label {
+    font-size: calc(14px * var(--fc-font-scale, 1));
+    font-weight: 700;
 }
 
-.login-page[data-entorno="cesfam"] .input-contenedor:focus-within {
-    background: #FFFFFF;
-    border-color: #665579;
-    box-shadow: 0 0 0 3px #E3D5F5;
+.input-contenedor {
+    min-height: 54px;
+
+    background: var(--fc-background);
+
+    border-color: var(--fc-border);
+    border-radius: 9px;
 }
 
-.login-page[data-entorno="cesfam"] .input-contenedor input {
-    color: #333344;
+.input-contenedor input {
+    font-family: var(--fc-font);
+    font-size: calc(15px * var(--fc-font-scale, 1));
 }
 
-.login-page[data-entorno="cesfam"] .input-icono {
-    color: #665579;
+.input-icono {
+    color: var(--fc-sidebar-detalle);
 }
 
-.login-page[data-entorno="cesfam"] .boton-password {
-    color: #665579;
+.boton-password {
+    color: var(--fc-sidebar-detalle);
 }
 
-/* BOTON DE INGRESO */
+.boton-ingresar {
+    min-height: 54px;
 
-.login-page[data-entorno="cesfam"] .boton-ingresar {
-    background: #665579;
+    font-family: var(--fc-font);
+    font-size: calc(15px * var(--fc-font-scale, 1));
+    font-weight: 700;
+
+    background: var(--fc-primary);
     color: #FFFFFF;
 }
 
-.login-page[data-entorno="cesfam"] .boton-ingresar:hover:not(:disabled) {
-    background: #51435F;
-    box-shadow: 0 6px 18px rgba(102, 85, 121, .20);
+.boton-ingresar:hover:not(:disabled) {
+    background: var(--fc-hover);
 }
 
-.login-page[data-entorno="cesfam"] .cambiar-entorno {
-    color: #665579;
+/* CAMBIAR ENTORNO */
+
+.cambiar-entorno {
+    margin-top: 22px;
+
+    color: var(--fc-primary);
+    font-size: calc(13px * var(--fc-font-scale, 1));
 }
 
-.login-page[data-entorno="cesfam"] .cambiar-entorno:hover {
-    color: #333344;
+/* MARCA ACADEMICA */
+
+.marca-academica {
+    margin-top: 24px;
+    padding-top: 15px;
+
+    border-color: var(--fc-border);
+
+    font-size: calc(11px * var(--fc-font-scale, 1));
 }
+
+.marca-agua {
+    right: 18px;
+    bottom: 8px;
+}
+
+/* ACCESIBILIDAD */
+
+.panel-visual button:focus-visible,
+.panel-visual a:focus-visible {
+    outline-color: var(--fc-primary);
+}
+
+/* PORTATILES */
+
+@media (max-height: 800px) and (min-width: 769px) {
+
+    .login-page {
+        padding: 20px 25px 35px;
+    }
+
+    .tarjeta-login {
+        min-height: 560px;
+    }
+
+    .panel-visual {
+        padding: 25px;
+    }
+
+    .panel-login {
+        padding: 24px 40px;
+    }
+
+    .logo-institucional {
+        margin-bottom: 12px;
+    }
+
+    .bienvenida {
+        margin-top: 15px;
+    }
+
+    .bienvenida h2 {
+        font-size: calc(33px * var(--fc-font-scale, 1));
+    }
+
+    .formulario {
+        margin-top: 22px;
+        gap: 16px;
+    }
+
+    .input-contenedor,
+    .boton-ingresar {
+        min-height: 48px;
+    }
+
+    .cambiar-entorno {
+        margin-top: 16px;
+    }
+
+    .marca-academica {
+        margin-top: 18px;
+        padding-top: 12px;
+    }
+}
+
+/* PANTALLAS MEDIANAS */
+
+@media (max-width: 1000px) {
+
+    .panel-visual {
+        padding-left: 22px;
+        padding-right: 22px;
+    }
+
+    .panel-login {
+        padding-left: 30px;
+        padding-right: 30px;
+    }
+
+    .marca-farma span {
+        font-size: calc(21px * var(--fc-font-scale, 1));
+    }
+}
+
+/* CELULARES Y TABLETS ESTRECHAS */
+
+@media (max-width: 768px) {
+
+    .login-page {
+        padding: 15px 15px 35px;
+
+        align-items: flex-start;
+    }
+
+    .tarjeta-login {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto auto;
+
+        max-width: 540px;
+        min-height: 0;
+
+        border-radius: 18px;
+    }
+
+    .panel-visual {
+        min-height: 260px;
+        padding: 22px;
+    }
+
+    .marca-farma {
+        flex-direction: row;
+        align-items: center;
+    }
+
+    .marca-icono {
+        width: 34px;
+        height: 34px;
+    }
+
+    .marca-farma span {
+        font-size: calc(22px * var(--fc-font-scale, 1));
+    }
+
+    .contenido-visual {
+        margin: 20px 0;
+    }
+
+    .contenido-visual h1 {
+        font-size: calc(27px * var(--fc-font-scale, 1));
+    }
+
+    .descripcion-visual {
+        font-size: calc(13px * var(--fc-font-scale, 1));
+        margin-top: 12px;
+    }
+
+    .etiqueta {
+        display: none;
+    }
+
+    .panel-login {
+        padding: 25px;
+    }
+
+    .contenido-login {
+        max-width: 100%;
+    }
+
+    .bienvenida h2 {
+        font-size: calc(30px * var(--fc-font-scale, 1));
+    }
+
+    .input-contenedor input {
+        font-size: calc(16px * var(--fc-font-scale, 1));
+    }
+
+    .formulario {
+        gap: 17px;
+        margin-top: 22px;
+    }
+
+    .marca-agua {
+        position: absolute;
+        top: auto;
+        bottom: auto;
+        display: none;
+    }
+}
+
+
 </style>

@@ -9,6 +9,24 @@ class AjusteInventario extends Model
 {
     protected $table = 'ajustes_inventario';
 
+    protected $appends = [
+        'codigo_interno',
+    ];
+
+    public function getCodigoInternoAttribute(): ?string
+    {
+        if ($this->id === null) {
+            return null;
+        }
+
+        return 'AJU-' . str_pad(
+            (string) $this->id,
+            6,
+            '0',
+            STR_PAD_LEFT
+        );
+    }
+
     protected $fillable = [
         'lote_id',
         'ubicacion_id',

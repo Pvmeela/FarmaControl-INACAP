@@ -3,6 +3,8 @@
 import { computed, ref, onMounted, onUnmounted } from 'vue'
 import { Head, Link, router, usePage } from '@inertiajs/vue3'
 
+import FarmaLayout from '@/Layouts/FarmaLayout.vue'
+
 const page = usePage()
 
 const props = defineProps({
@@ -437,370 +439,66 @@ onUnmounted(() => {
     clearInterval(intervaloDashboard)
 })
 
+
+const descripcionesAccesos = {
+    '/medicamentos': 'Consulta y gestión del catálogo.',
+    '/lotes': 'Control de existencias, lotes y vencimientos.',
+    '/movimientos': 'Registro de entradas y salidas.',
+    '/transferencias': 'Distribución interna de medicamentos.',
+    '/reposicion-stock': 'Reposición y diferencias de inventario.',
+    '/proveedores': 'Gestión de proveedores farmacéuticos.',
+    '/ordenes-compra': 'Compras y recepción de medicamentos.',
+    '/ventas': 'Ventas y comprobantes simulados.',
+    '/pacientes': 'Registro y consulta de pacientes.',
+    '/programas-salud': 'Programas GES/AUGE y pacientes crónicos.',
+    '/recetas': 'Registro y consulta de recetas médicas.',
+    '/dispensaciones': 'Entrega asistencial de medicamentos.',
+    '/carros-paro': 'Gestión del carro de paro.',
+    '/usuarios': 'Administración de usuarios del sistema.',
+}
+
+Object.assign(iconos, {
+    reposicion: 'M20 7v5h-5 M4 17v-5h5 M5 9a8 8 0 0 1 13-4l2 2 M4 17l2 2a8 8 0 0 0 13-4',
+    proveedores: 'M3 4h12v13H3z M15 8h4l3 4v5h-7 M7 20h.01 M18 20h.01',
+    compras: 'M6 3h12v18H6z M9 9h6 M9 13h6 M9 17h4',
+    cruz: 'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z',
+})
+
+function accesosDashboard(modulos, administrador) {
+    const disponibles = modulos.map(modulo => ({
+        ...modulo,
+        enlace: modulo.ruta,
+        descripcion: descripcionesAccesos[modulo.ruta] ?? '',
+    }))
+
+    if (administrador) {
+        disponibles.push({
+            nombre: 'Usuarios',
+            enlace: '/usuarios',
+            icono: 'usuarios',
+            descripcion: descripcionesAccesos['/usuarios'],
+        })
+    }
+
+    return disponibles
+}
+
 </script>
 
+
 <template>
+    <Head title="Panel principal" />
 
-    <Head title="Panel principal | FarmaControl" />
-
-    <div
-        class="dashboard"
-        :data-entorno="entornoActual || 'privada'"
-        :class="{
-            'menu-contraido': menuContraido,
-            'menu-movil-abierto': menuMovil
-        }"
-        @keydown.esc="cerrarMenu"
+    <FarmaLayout
+        titulo="Panel principal"
+        subtitulo="Resumen general y accesos al sistema"
+        v-slot="{ modulos, esAdministrador }"
     >
+        <div
+            class="fc-dashboard-unificado"
+            :data-entorno="entornoActual || 'privada'"
+        >
 
-        <!-- FONDO DEL MENÚ MÓVIL -->
-
-        <button
-            v-if="menuMovil"
-            class="fondo-movil"
-            aria-label="Cerrar menú lateral"
-            @click="menuMovil = false"
-        ></button>
-
-        <!-- MENÚ LATERAL -->
-
-        <aside class="sidebar">
-
-            <!-- LOGO FARMACONTROL -->
-
-            <Link href="/dashboard" class="marca">
-
-                <div class="marca-icono">
-                    <img
-                        :src="'/images/logo-farmacontrol-blanco.svg'"
-                        alt="FarmaControl"
-                    />
-                </div>
-
-                <div class="texto-marca">
-                    <strong>FarmaControl</strong>
-                    <small>Gestión farmacéutica</small>
-                </div>
-
-            </Link>
-
-            <!-- ENTORNO ACTIVO -->
-
-            <div class="entorno-sidebar">
-
-                <svg class="icono" viewBox="0 0 24 24">
-                    <path :d="iconos.farmacia"/>
-                </svg>
-
-                <div class="texto-entorno">
-                    <small>Entorno de trabajo</small>
-                    <strong>{{ nombreEntorno }}</strong>
-                </div>
-
-            </div>
-
-            <!-- NAVEGACIÓN PRINCIPAL -->
-
-            <nav class="navegacion" aria-label="Menú principal">
-
-                <p class="grupo-titulo">GENERAL</p>
-
-                <Link
-                    href="/dashboard"
-                    class="nav-item activo"
-                    title="Panel principal"
-                    aria-current="page"
-                    @click="cerrarMenu"
-                >
-                    <svg class="icono" viewBox="0 0 24 24">
-                        <path :d="iconos.dashboard"/>
-                    </svg>
-
-                    <span>Panel principal</span>
-                </Link>
-
-                <template
-                    v-for="grupo in gruposMenu"
-                    :key="grupo.id"
-                >
-                    <button
-                        type="button"
-                        class="grupo-titulo fc-grupo-titulo"
-                        :aria-expanded="grupoAbierto(grupo.id)"
-                        :aria-controls="'menu-' + grupo.id"
-                        @click="alternarGrupo(grupo.id)"
-                    >
-                        <span>{{ grupo.titulo }}</span>
-
-                        <svg
-                            viewBox="0 0 24 24"
-                            class="fc-grupo-flecha"
-                            :class="{
-                                'fc-grupo-cerrado':
-                                    !grupoAbierto(grupo.id)
-                            }"
-                            aria-hidden="true"
-                        >
-                            <path d="M6 9l6 6 6-6" />
-                        </svg>
-                    </button>
-
-                    <div
-                        v-show="grupoAbierto(grupo.id)"
-                        :id="'menu-' + grupo.id"
-                        class="fc-grupo-enlaces"
-                    >
-                        <Link
-                    v-for="modulo in grupo.modulos"
-                    :key="modulo.enlace"
-                    :href="modulo.enlace"
-                    :title="modulo.nombre"
-                    class="nav-item"
-                    @click="cerrarMenu"
-                >
-                    <svg class="icono" viewBox="0 0 24 24">
-                        <path :d="iconos[modulo.icono]"/>
-                    </svg>
-
-                    <span>{{ modulo.nombre }}</span>
-                </Link>
-                    </div>
-                </template>
-
-                <!-- ADMINISTRACIÓN -->
-
-                <template v-if="esAdministrador">
-
-                    <p class="grupo-titulo">
-                        ADMINISTRACIÓN
-                    </p>
-
-                    <Link
-                        href="/usuarios"
-                        class="nav-item"
-                        title="Usuarios y roles"
-                        @click="cerrarMenu"
-                    >
-                        <svg class="icono" viewBox="0 0 24 24">
-                            <path :d="iconos.usuarios"/>
-                        </svg>
-
-                        <span>Usuarios y roles</span>
-                    </Link>
-
-                </template>
-
-            </nav>
-
-            <!-- OPCIONES INFERIORES -->
-
-            <div class="sidebar-inferior">
-
-                <Link
-                    href="/"
-                    class="nav-item"
-                    title="Cambiar entorno"
-                >
-                    <svg class="icono" viewBox="0 0 24 24">
-                        <path :d="iconos.cambiar"/>
-                    </svg>
-
-                    <span>Cambiar entorno</span>
-                </Link>
-
-                <button
-                    type="button"
-                    class="nav-item boton-salir"
-                    title="Cerrar sesión"
-                    :disabled="cerrandoSesion"
-                    @click="cerrarSesion"
-                >
-                    <svg class="icono" viewBox="0 0 24 24">
-                        <path :d="iconos.salir"/>
-                    </svg>
-
-                    <span>
-                        {{ cerrandoSesion
-                            ? 'Cerrando sesión...'
-                            : 'Cerrar sesión' }}
-                    </span>
-                </button>
-
-                <div class="sidebar-academico">
-                    <span class="punto-academico"></span>
-                    <span>Proyecto Integrado · INACAP</span>
-                </div>
-
-            </div>
-
-        </aside>
-
-        <!-- ÁREA PRINCIPAL -->
-
-        <div class="area-principal">
-
-            <!-- ENCABEZADO SUPERIOR -->
-
-            <header class="barra-superior">
-
-                <div class="barra-izquierda">
-
-                    <button
-                        type="button"
-                        class="boton-menu"
-                        aria-label="Alternar menú lateral"
-                        @click="alternarMenu"
-                    >
-                        <svg class="icono" viewBox="0 0 24 24">
-                            <path :d="iconos.panel"/>
-                        </svg>
-                    </button>
-
-                    <div class="separador-vertical"></div>
-
-                    <div class="ruta-actual">
-                        <span>FarmaControl</span>
-
-                        <svg viewBox="0 0 24 24" class="icono">
-                            <path :d="iconos.derecha"/>
-                        </svg>
-
-                        <strong>Panel principal</strong>
-                    </div>
-
-                </div>
-
-                <div class="barra-derecha">
-
-                    <!-- LOGO INACAP -->
-
-                    <div class="logo-inacap">
-
-                        <img
-                            v-if="logoDisponible"
-                            :src="'/images/logo-inacap.png'"
-                            alt="INACAP"
-                            @error="logoDisponible = false"
-                        />
-
-                        <span v-else class="logo-alternativo">
-                            INACAP
-                        </span>
-
-                    </div>
-
-                    <div class="separador-vertical"></div>
-
-                    <div class="fc-reloj">
-                        <strong>{{ fechaDashboard }}</strong>
-                        <small>{{ horaDashboard }} hrs.</small>
-                    </div>
-
-                    <div class="separador-vertical"></div>
-
-                    <!-- PERFIL DEL USUARIO -->
-
-                    <div class="perfil-contenedor">
-
-                        <button
-                            type="button"
-                            class="perfil"
-                            :aria-expanded="menuAbierto"
-                            @click="menuAbierto = !menuAbierto"
-                        >
-
-                            <div class="avatar">
-                                {{ iniciales }}
-                            </div>
-
-                            <div class="perfil-texto">
-                                <strong>{{ nombreUsuario }}</strong>
-                                <small>{{ rolUsuario }}</small>
-                            </div>
-
-                            <svg
-                                class="icono perfil-flecha"
-                                :class="{ girado: menuAbierto }"
-                                viewBox="0 0 24 24"
-                            >
-                                <path :d="iconos.abajo"/>
-                            </svg>
-
-                        </button>
-
-                        <button
-                            v-if="menuAbierto"
-                            class="fondo-menu"
-                            aria-label="Cerrar opciones de usuario"
-                            @click="menuAbierto = false"
-                        ></button>
-
-                        <Transition name="desplegar">
-
-                            <div
-                                v-if="menuAbierto"
-                                class="menu-perfil"
-                            >
-
-                                <div class="menu-perfil-datos">
-                                    <strong>{{ nombreUsuario }}</strong>
-                                    <small>{{ rolUsuario }}</small>
-                                    <small v-if="usuario?.email">
-                                        {{ usuario.email }}
-                                    </small>
-                                </div>
-
-                                <Link
-                                    v-if="esAdministrador"
-                                    href="/usuarios"
-                                    class="opcion-perfil"
-                                    @click="cerrarMenu"
-                                >
-                                    <svg class="icono" viewBox="0 0 24 24">
-                                        <path :d="iconos.usuarios"/>
-                                    </svg>
-
-                                    Usuarios y roles
-                                </Link>
-
-                                <Link
-                                    href="/"
-                                    class="opcion-perfil"
-                                    @click="cerrarMenu"
-                                >
-                                    <svg class="icono" viewBox="0 0 24 24">
-                                        <path :d="iconos.cambiar"/>
-                                    </svg>
-
-                                    Cambiar entorno
-                                </Link>
-
-                                <button
-                                    type="button"
-                                    class="opcion-perfil opcion-salir"
-                                    :disabled="cerrandoSesion"
-                                    @click="cerrarSesion"
-                                >
-                                    <svg class="icono" viewBox="0 0 24 24">
-                                        <path :d="iconos.salir"/>
-                                    </svg>
-
-                                    Cerrar sesión
-                                </button>
-
-                            </div>
-
-                        </Transition>
-
-                    </div>
-
-                </div>
-
-            </header>
-
-            <!-- CONTENIDO DEL DASHBOARD -->
-
-            <main class="contenido">
 
                 <!-- BIENVENIDA -->
 
@@ -1073,7 +771,7 @@ onUnmounted(() => {
                     <div class="modulos-grid">
 
                         <Link
-                            v-for="modulo in modulosVisibles"
+                            v-for="modulo in accesosDashboard(modulos, esAdministrador)"
                             :key="modulo.enlace"
                             :href="modulo.enlace"
                             class="modulo"
@@ -1124,34 +822,11 @@ onUnmounted(() => {
 
 <!-- PIE DE PÁGINA -->
 
-                <footer class="pie-pagina">
 
-                    <p>
-                        FarmaControl · Proyecto Integrado INACAP
-                    </p>
 
-                    <p>Sistema de gestión farmacéutica académica</p>
-
-                </footer>
-
-            </main>
 
         </div>
-
-        <!-- MARCA DE AGUA PERMANENTE -->
-
-        <div class="marca-agua">
-
-            <strong>Uso académico · INACAP</strong>
-
-            <span>
-                Sistema de simulación · Sin validez legal
-            </span>
-
-        </div>
-
-    </div>
-
+    </FarmaLayout>
 </template>
 
 <style scoped>
@@ -1167,34 +842,16 @@ onUnmounted(() => {
     min-height: 100vh;
     background: var(--fc-background);
     color: #1E293B;
-    font-family: 'Roboto', Arial, sans-serif;
+    font-family: var(--fc-font);
 }
 
 .dashboard * {
     box-sizing: border-box;
 }
 
-.dashboard[data-entorno="privada"] {
-    --fc-primary: #001D39;
-    --fc-accent: #0A4174;
-    --fc-hover: #49769F;
-    --fc-light: #E5F1F8;
-    --fc-background: #FFFFFF;
-    --fc-border: #DCE8EF;
-    --fc-decoracion: #4E8EA2;
-    --fc-sidebar-texto: #BDD8E9;
-}
 
-.dashboard[data-entorno="cesfam"] {
-    --fc-primary: #0C0420;
-    --fc-accent: #7B466A;
-    --fc-hover: #5D3C64;
-    --fc-light: #F3E5ED;
-    --fc-background: #FFFFFF;
-    --fc-border: #E8DCE5;
-    --fc-decoracion: #9F6496;
-    --fc-sidebar-texto: #E8D5E5;
-}
+
+
 
 .icono {
     width: 21px;
@@ -1274,7 +931,7 @@ onUnmounted(() => {
 }
 
 .texto-marca strong {
-    font-size: 20px;
+    font-size: calc(20px * var(--fc-font-scale, 1));
     font-weight: 800;
     letter-spacing: -.6px;
 }
@@ -1282,7 +939,7 @@ onUnmounted(() => {
 .texto-marca small {
     margin-top: 2px;
     color: rgba(255, 255, 255, .60);
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
 }
 
 /* ENTORNO EN EL MENÚ */
@@ -1312,12 +969,12 @@ onUnmounted(() => {
 
 .texto-entorno small {
     color: rgba(255, 255, 255, .60);
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
 }
 
 .texto-entorno strong {
     color: white;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     font-weight: 600;
     line-height: 1.5;
 }
@@ -1336,7 +993,7 @@ onUnmounted(() => {
 .grupo-titulo {
     margin: 20px 10px 9px;
     color: rgba(255, 255, 255, .48);
-    font-size: 9px;
+    font-size: calc(9px * var(--fc-font-scale, 1));
     font-weight: 600;
     letter-spacing: 1.2px;
     white-space: nowrap;
@@ -1363,7 +1020,7 @@ onUnmounted(() => {
     background: transparent;
     color: rgba(255, 255, 255, .78);
 
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 500;
     text-align: left;
     text-decoration: none;
@@ -1425,7 +1082,7 @@ onUnmounted(() => {
     padding: 15px 9px 3px;
 
     color: rgba(255, 255, 255, .48);
-    font-size: 9px;
+    font-size: calc(9px * var(--fc-font-scale, 1));
     white-space: nowrap;
 }
 
@@ -1538,7 +1195,7 @@ onUnmounted(() => {
     align-items: center;
     gap: 8px;
     color: #94A3B8;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
 }
 
 .ruta-actual strong {
@@ -1562,7 +1219,7 @@ onUnmounted(() => {
 
 .logo-alternativo {
     color: #222222;
-    font-size: 22px;
+    font-size: calc(22px * var(--fc-font-scale, 1));
     font-weight: 800;
     font-style: italic;
     border-bottom: 3px solid #E30613;
@@ -1604,7 +1261,7 @@ onUnmounted(() => {
     background: var(--fc-light);
     color: var(--fc-primary);
 
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     font-weight: 700;
 }
 
@@ -1621,13 +1278,13 @@ onUnmounted(() => {
     white-space: nowrap;
 
     color: #1E293B;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 600;
 }
 
 .perfil-texto small {
     color: #64748B;
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
 }
 
 .perfil-flecha {
@@ -1677,12 +1334,12 @@ onUnmounted(() => {
 
 .menu-perfil-datos strong {
     color: var(--fc-primary);
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
 }
 
 .menu-perfil-datos small {
     color: #64748B;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     overflow-wrap: anywhere;
 }
 
@@ -1698,7 +1355,7 @@ onUnmounted(() => {
     background: transparent;
     color: #475569;
 
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     text-decoration: none;
     text-align: left;
 }
@@ -1745,14 +1402,14 @@ onUnmounted(() => {
 .etiqueta-pagina {
     margin-bottom: 8px;
     color: var(--fc-accent);
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
     font-weight: 700;
     letter-spacing: 1.5px;
 }
 
 .encabezado-pagina h1 {
     color: #172033;
-    font-size: 29px;
+    font-size: calc(29px * var(--fc-font-scale, 1));
     font-weight: 750;
     line-height: 1.2;
     letter-spacing: -.8px;
@@ -1761,7 +1418,7 @@ onUnmounted(() => {
 .subtitulo {
     margin-top: 8px;
     color: #64748B;
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
 }
 
 .fecha {
@@ -1775,7 +1432,7 @@ onUnmounted(() => {
     background: white;
 
     color: #64748B;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     text-transform: capitalize;
 }
 
@@ -1836,7 +1493,7 @@ onUnmounted(() => {
     background: rgba(255, 255, 255, .10);
 
     color: white;
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
     font-weight: 500;
 }
 
@@ -1860,7 +1517,7 @@ onUnmounted(() => {
 .bienvenida-contenido > p {
     margin-top: 10px;
     color: rgba(255, 255, 255, .85);
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     line-height: 1.8;
 }
 
@@ -1876,7 +1533,7 @@ onUnmounted(() => {
     align-items: center;
     gap: 7px;
     color: rgba(255, 255, 255, .85);
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
 }
 
 .bienvenida-inferior .icono {
@@ -1903,7 +1560,7 @@ onUnmounted(() => {
 
 .seccion-encabezado h2 {
     color: #1E293B;
-    font-size: 18px;
+    font-size: calc(18px * var(--fc-font-scale, 1));
     font-weight: 700;
     letter-spacing: -.3px;
 }
@@ -1911,7 +1568,7 @@ onUnmounted(() => {
 .seccion-encabezado p {
     margin-top: 6px;
     color: #64748B;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
 }
 
 /* ESTADO DE ALERTAS */
@@ -1923,7 +1580,7 @@ onUnmounted(() => {
 
     padding: 7px 11px;
     border-radius: 20px;
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
     font-weight: 600;
 }
 
@@ -2002,13 +1659,13 @@ onUnmounted(() => {
     background: #F8FAFC;
     color: #64748B;
 
-    font-size: 9px;
+    font-size: calc(9px * var(--fc-font-scale, 1));
     font-weight: 500;
 }
 
 .indicador-nombre {
     color: #475569;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 600;
 }
 
@@ -2017,7 +1674,7 @@ onUnmounted(() => {
     margin-top: 7px;
 
     color: var(--indicador-color);
-    font-size: 34px;
+    font-size: calc(34px * var(--fc-font-scale, 1));
     font-weight: 750;
     font-variant-numeric: tabular-nums;
     line-height: 1.2;
@@ -2026,7 +1683,7 @@ onUnmounted(() => {
 .indicador-descripcion {
     margin-top: 9px;
     color: #64748B;
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
     line-height: 1.7;
 }
 
@@ -2055,7 +1712,7 @@ onUnmounted(() => {
 
 .nota-inventario p {
     color: #475569;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     line-height: 1.6;
 }
 
@@ -2070,7 +1727,7 @@ onUnmounted(() => {
     align-items: center;
     gap: 7px;
     color: var(--fc-primary);
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     font-weight: 600;
     text-decoration: none;
 }
@@ -2085,7 +1742,7 @@ onUnmounted(() => {
 
 .cantidad-modulos {
     color: #64748B;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
 }
 
 .modulos-grid {
@@ -2150,14 +1807,14 @@ onUnmounted(() => {
 
 .modulo-texto h3 {
     color: #1E293B;
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     font-weight: 650;
 }
 
 .modulo-texto p {
     margin-top: 5px;
     color: #64748B;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     line-height: 1.6;
 }
 
@@ -2185,7 +1842,7 @@ onUnmounted(() => {
     background: white;
 
     color: #64748B;
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     text-align: center;
 }
 
@@ -2232,20 +1889,20 @@ onUnmounted(() => {
 .tarjeta-entorno-texto h3 {
     margin-bottom: 5px;
     color: #64748B;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     font-weight: 500;
 }
 
 .tarjeta-entorno-texto strong {
     color: var(--fc-primary);
-    font-size: 14px;
+    font-size: calc(14px * var(--fc-font-scale, 1));
     font-weight: 700;
 }
 
 .tarjeta-entorno-texto p {
     margin-top: 6px;
     color: #64748B;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     line-height: 1.6;
 }
 
@@ -2262,7 +1919,7 @@ onUnmounted(() => {
     background: var(--fc-light);
     color: var(--fc-primary);
 
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     font-weight: 600;
     text-decoration: none;
     white-space: nowrap;
@@ -2295,7 +1952,7 @@ onUnmounted(() => {
 
     border-top: 1px solid #E2E8F0;
     color: #64748B;
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
 }
 
 .marca-agua {
@@ -2318,7 +1975,7 @@ onUnmounted(() => {
     box-shadow: 0 3px 12px rgba(15, 23, 42, .05);
 
     color: #64748B;
-    font-size: 9px;
+    font-size: calc(9px * var(--fc-font-scale, 1));
     text-align: right;
 
     pointer-events: none;
@@ -2472,7 +2129,7 @@ onUnmounted(() => {
     }
 
     .ruta-actual {
-        font-size: 11px;
+        font-size: calc(11px * var(--fc-font-scale, 1));
     }
 
     .logo-inacap img {
@@ -2484,7 +2141,7 @@ onUnmounted(() => {
     }
 
     .encabezado-pagina h1 {
-        font-size: 25px;
+        font-size: calc(25px * var(--fc-font-scale, 1));
     }
 
     .bienvenida {
@@ -2492,7 +2149,7 @@ onUnmounted(() => {
     }
 
     .bienvenida h2 {
-        font-size: 24px;
+        font-size: calc(24px * var(--fc-font-scale, 1));
     }
 
     .indicadores-grid {
@@ -2504,7 +2161,7 @@ onUnmounted(() => {
     }
 
     .indicador-numero {
-        font-size: 29px;
+        font-size: calc(29px * var(--fc-font-scale, 1));
     }
 
     .modulo {
@@ -2624,7 +2281,7 @@ onUnmounted(() => {
 }
 
 [data-entorno="cesfam"] .fc-grupo-titulo {
-    color: #665579;
+    color: var(--fc-sidebar-texto);
 }
 
 @media (min-width: 769px) {
@@ -2703,7 +2360,7 @@ onUnmounted(() => {
 }
 
 .grupo-titulo {
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
     letter-spacing: .7px;
     margin-top: 18px;
     margin-bottom: 8px;
@@ -2712,7 +2369,7 @@ onUnmounted(() => {
 .nav-item {
     min-height: 40px;
     padding: 10px 12px;
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     color: var(--fc-sidebar-texto);
 }
 
@@ -2755,13 +2412,13 @@ onUnmounted(() => {
 
 .fc-reloj strong {
     color: var(--fc-primary);
-    font-size: 17px;
+    font-size: calc(17px * var(--fc-font-scale, 1));
     font-weight: 650;
 }
 
 .fc-reloj small {
     color: #64748B;
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
 }
 
 /* BIENVENIDA COMPACTA */
@@ -2791,7 +2448,7 @@ onUnmounted(() => {
 .bienvenida-contenido > p {
     margin-top: 8px;
     color: #475569;
-    font-size: 14px;
+    font-size: calc(14px * var(--fc-font-scale, 1));
     line-height: 1.6;
 }
 
@@ -2802,7 +2459,7 @@ onUnmounted(() => {
 
 .bienvenida-inferior span {
     color: var(--fc-primary);
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
 }
 
 .bienvenida-decoracion {
@@ -2830,13 +2487,13 @@ onUnmounted(() => {
 }
 
 .seccion-encabezado h2 {
-    font-size: 22px;
+    font-size: calc(22px * var(--fc-font-scale, 1));
     color: var(--fc-primary);
     font-weight: 750;
 }
 
 .seccion-encabezado p {
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     margin-top: 4px;
 }
 
@@ -2890,14 +2547,14 @@ onUnmounted(() => {
 
 .fc-aviso-texto strong {
     display: block;
-    font-size: 17px;
+    font-size: calc(17px * var(--fc-font-scale, 1));
     font-weight: 750;
     line-height: 1.4;
 }
 
 .fc-aviso-texto p {
     margin-top: 5px;
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     line-height: 1.5;
 }
 
@@ -2910,7 +2567,7 @@ onUnmounted(() => {
     background: #B91C1C;
     color: #FFFFFF;
     border-radius: 8px;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 650;
     text-decoration: none;
     white-space: nowrap;
@@ -2967,26 +2624,26 @@ onUnmounted(() => {
 .indicador-estado {
     background: transparent;
     color: var(--indicador-color);
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
     font-weight: 750;
     text-transform: uppercase;
 }
 
 .indicador-nombre {
-    font-size: 14px;
+    font-size: calc(14px * var(--fc-font-scale, 1));
     font-weight: 700;
     color: #334155;
 }
 
 .indicador-numero {
-    font-size: 46px;
+    font-size: calc(46px * var(--fc-font-scale, 1));
     font-weight: 800;
     line-height: 1.1;
     margin-top: 10px;
 }
 
 .indicador-descripcion {
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     line-height: 1.5;
     margin-top: 9px;
 }
@@ -3005,7 +2662,7 @@ onUnmounted(() => {
 
 .nota-inventario p,
 .enlace-inventario {
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
 }
 
 /* ACCESOS RÁPIDOS ORDENADOS */
@@ -3038,12 +2695,12 @@ onUnmounted(() => {
 
 .modulo-texto h3 {
     color: var(--fc-primary);
-    font-size: 14px;
+    font-size: calc(14px * var(--fc-font-scale, 1));
     font-weight: 700;
 }
 
 .modulo-texto p {
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     line-height: 1.5;
 }
 
@@ -3060,7 +2717,7 @@ onUnmounted(() => {
 
 @media (max-width: 1450px) {
     .fc-reloj strong {
-        font-size: 14px;
+        font-size: calc(14px * var(--fc-font-scale, 1));
     }
 
     .barra-derecha {
@@ -3106,7 +2763,7 @@ onUnmounted(() => {
     }
 
     .bienvenida h2 {
-        font-size: 24px;
+        font-size: calc(24px * var(--fc-font-scale, 1));
     }
 
     .fc-reloj {
@@ -3115,11 +2772,11 @@ onUnmounted(() => {
     }
 
     .fc-reloj strong {
-        font-size: 11px;
+        font-size: calc(11px * var(--fc-font-scale, 1));
     }
 
     .fc-reloj small {
-        font-size: 10px;
+        font-size: calc(10px * var(--fc-font-scale, 1));
     }
 
     .barra-derecha {
@@ -3141,7 +2798,7 @@ onUnmounted(() => {
     }
 
     .fc-aviso-texto strong {
-        font-size: 15px;
+        font-size: calc(15px * var(--fc-font-scale, 1));
     }
 
     .indicadores-grid {
@@ -3153,7 +2810,7 @@ onUnmounted(() => {
     }
 
     .indicador-numero {
-        font-size: 38px;
+        font-size: calc(38px * var(--fc-font-scale, 1));
     }
 
     .modulos-grid {
@@ -3223,6 +2880,623 @@ onUnmounted(() => {
     .barra-derecha > .logo-inacap {
         padding-right: 10px;
     }
+}
+
+
+/* ==========================================
+   FC-DASHBOARD-PASTEL
+   Nueva identidad visual FarmaControl
+   ========================================== */
+
+.dashboard,
+.area-principal,
+.contenido {
+    background: var(--fc-background);
+}
+
+/* MENU LATERAL */
+
+.sidebar {
+    background: var(--fc-sidebar);
+    color: var(--fc-sidebar-texto);
+    border-right: 1px solid var(--fc-border);
+}
+
+.marca {
+    color: var(--fc-sidebar-texto);
+}
+
+.marca-icono {
+    background: transparent;
+}
+
+.texto-marca strong {
+    color: var(--fc-sidebar-texto);
+}
+
+.texto-marca small {
+    color: var(--fc-sidebar-detalle);
+}
+
+/* ENTORNO ACTIVO */
+
+.entorno-sidebar {
+    background: rgba(255, 255, 255, .48);
+    border: 1px solid var(--fc-border);
+}
+
+.entorno-sidebar > .icono {
+    color: var(--fc-accent);
+}
+
+.texto-entorno small {
+    color: var(--fc-sidebar-detalle);
+}
+
+.texto-entorno strong {
+    color: var(--fc-sidebar-texto);
+}
+
+/* NAVEGACION */
+
+.navegacion {
+    scrollbar-width: thin;
+    scrollbar-color: var(--fc-decoracion) transparent;
+}
+
+.grupo-titulo,
+.fc-grupo-titulo,
+[data-entorno="cesfam"] .fc-grupo-titulo {
+    color: var(--fc-sidebar-texto);
+    font-weight: 600;
+}
+
+.fc-grupo-titulo:hover {
+    color: var(--fc-primary);
+    filter: none;
+}
+
+.fc-grupo-flecha {
+    color: var(--fc-sidebar-detalle);
+}
+
+.nav-item {
+    color: var(--fc-sidebar-texto);
+    background: transparent;
+}
+
+.nav-item .icono {
+    color: var(--fc-sidebar-detalle);
+}
+
+.nav-item:hover {
+    background: var(--fc-sidebar-hover);
+    color: var(--fc-primary);
+}
+
+.nav-item.activo {
+    background: var(--fc-sidebar-activo);
+    color: var(--fc-sidebar-texto);
+    font-weight: 650;
+}
+
+.nav-item.activo::before {
+    background: var(--fc-accent);
+}
+
+.nav-item.activo .icono,
+.nav-item:hover .icono {
+    color: var(--fc-primary);
+}
+
+.sidebar a:focus-visible,
+.sidebar button:focus-visible {
+    outline-color: var(--fc-accent);
+}
+
+/* PARTE INFERIOR DEL MENU */
+
+.sidebar-inferior {
+    border-top-color: var(--fc-decoracion);
+}
+
+.boton-salir,
+.boton-salir .icono {
+    color: #B91C1C;
+}
+
+.boton-salir:hover {
+    background: #FEE2E2;
+    color: #991B1B;
+}
+
+.boton-salir:hover .icono {
+    color: #991B1B;
+}
+
+.sidebar-academico {
+    color: var(--fc-sidebar-detalle);
+}
+
+.punto-academico {
+    background: #E30613;
+}
+
+/* ENCABEZADO */
+
+.barra-superior {
+    background: #FFFFFF;
+    border-bottom-color: var(--fc-border);
+}
+
+.boton-menu {
+    border-color: var(--fc-border);
+    color: var(--fc-primary);
+}
+
+.boton-menu:hover {
+    background: var(--fc-light);
+}
+
+.ruta-actual strong {
+    color: var(--fc-primary);
+}
+
+.separador-vertical {
+    background: var(--fc-border);
+}
+
+.barra-derecha > .fc-reloj,
+.barra-derecha > .logo-institucional,
+.barra-derecha > .logo-inacap {
+    border-right-color: var(--fc-border);
+}
+
+.fc-reloj strong {
+    color: var(--fc-primary);
+}
+
+.avatar {
+    background: var(--fc-light);
+    color: var(--fc-primary);
+}
+
+.menu-perfil {
+    border-color: var(--fc-border);
+}
+
+/* TARJETA DE BIENVENIDA */
+
+.bienvenida {
+    background: linear-gradient(
+        115deg,
+        var(--fc-light) 0%,
+        var(--fc-sidebar) 55%,
+        var(--fc-sidebar-activo) 100%
+    );
+    border: 1px solid var(--fc-border);
+    color: var(--fc-primary);
+}
+
+.bienvenida h2 {
+    color: var(--fc-primary);
+}
+
+.bienvenida-contenido > p {
+    color: var(--fc-sidebar-texto);
+}
+
+.bienvenida-inferior span {
+    color: var(--fc-primary);
+}
+
+.bienvenida-decoracion svg [stroke="white"] {
+    stroke: var(--fc-decoracion);
+}
+
+.bienvenida-decoracion svg [fill="white"] {
+    fill: var(--fc-decoracion);
+}
+
+/* SECCIONES Y ACCESOS RAPIDOS */
+
+.seccion-encabezado h2 {
+    color: var(--fc-primary);
+}
+
+.modulo {
+    background: #FFFFFF;
+    border-color: var(--fc-border);
+}
+
+.modulo:hover {
+    border-color: var(--fc-accent);
+    background: var(--fc-light);
+}
+
+.modulo-icono {
+    background: var(--fc-light);
+    color: var(--fc-accent);
+}
+
+.modulo:hover .modulo-icono {
+    background: var(--fc-sidebar-activo);
+    color: var(--fc-primary);
+}
+
+.modulo-texto h3 {
+    color: var(--fc-primary);
+}
+
+.modulo-flecha {
+    color: var(--fc-accent);
+}
+
+.enlace-inventario {
+    color: var(--fc-primary);
+}
+
+.pie-pagina {
+    border-top-color: var(--fc-border);
+}
+
+@media (min-width: 769px) {
+    .menu-contraido .fc-grupo-enlaces {
+        border-top-color: var(--fc-decoracion);
+    }
+}
+
+
+/* FC-DASHBOARD-COMPACTO */
+
+.contenido {
+    padding: 22px;
+}
+
+.bienvenida {
+    min-height: 120px;
+    padding: 22px 26px;
+    margin-bottom: 24px;
+    border-radius: 12px;
+}
+
+.bienvenida h2 {
+    font-size: calc(25px * var(--fc-font-scale, 1));
+    line-height: 1.3;
+}
+
+.bienvenida-contenido > p {
+    font-size: calc(13px * var(--fc-font-scale, 1));
+    margin-top: 6px;
+}
+
+.bienvenida-inferior {
+    margin-top: 12px;
+}
+
+.seccion {
+    margin-bottom: 24px;
+}
+
+.seccion-encabezado {
+    margin-bottom: 14px;
+}
+
+.seccion-encabezado h2 {
+    font-size: calc(22px * var(--fc-font-scale, 1));
+    font-weight: 750;
+    letter-spacing: -.4px;
+}
+
+.seccion-encabezado p {
+    font-size: calc(13px * var(--fc-font-scale, 1));
+}
+
+/* AVISO DE INVENTARIO */
+
+.fc-aviso-inventario {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 13px 16px;
+    margin-bottom: 16px;
+    border-width: 1px;
+    border-left-width: 3px;
+    border-radius: 9px;
+}
+
+.fc-aviso-pendiente {
+    background: #FFF7F7;
+    border-color: #F1D4D4;
+    border-left-color: #B91C1C;
+}
+
+.fc-aviso-correcto {
+    background: #F5FBF6;
+    border-color: #DCEBDD;
+    border-left-color: #15803D;
+}
+
+.fc-aviso-icono {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    background: transparent;
+}
+
+.fc-aviso-icono .icono {
+    width: 23px;
+    height: 23px;
+}
+
+.fc-aviso-texto {
+    flex: 1;
+    min-width: 180px;
+}
+
+.fc-aviso-texto strong {
+    font-size: calc(14px * var(--fc-font-scale, 1));
+    font-weight: 700;
+}
+
+.fc-aviso-texto p {
+    font-size: calc(12px * var(--fc-font-scale, 1));
+    margin-top: 3px;
+}
+
+.fc-aviso-boton,
+.fc-aviso-correcto .fc-aviso-boton {
+    width: auto;
+    padding: 8px 10px;
+    background: transparent;
+    color: inherit;
+    font-size: calc(12px * var(--fc-font-scale, 1));
+    font-weight: 700;
+}
+
+.fc-aviso-boton:hover {
+    background: rgba(0,0,0,.035);
+}
+
+/* INDICADORES */
+
+.indicadores-grid {
+    display: grid;
+    grid-template-columns:
+        repeat(auto-fit, minmax(min(100%, 175px), 1fr));
+    gap: 12px;
+}
+
+.indicador {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: 138px;
+    padding: 15px;
+    background: #FFFFFF;
+    border: 1px solid var(--fc-border);
+    border-radius: 11px;
+    box-shadow: 0 2px 5px rgba(15,23,42,.025);
+    transition: border-color .2s, box-shadow .2s;
+}
+
+.indicador:hover {
+    border-color: var(--indicador-color);
+    box-shadow: 0 4px 12px rgba(15,23,42,.05);
+    transform: none;
+}
+
+.indicador-superior {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.indicador-icono {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    background: var(--indicador-fondo);
+    color: var(--indicador-color);
+}
+
+.indicador-icono .icono {
+    width: 19px;
+    height: 19px;
+}
+
+.indicador-estado {
+    padding: 4px 7px;
+    border-radius: 5px;
+    background: var(--indicador-fondo);
+    color: var(--indicador-color);
+    font-size: calc(9px * var(--fc-font-scale, 1));
+    font-weight: 700;
+}
+
+.indicador-nombre {
+    font-size: calc(13px * var(--fc-font-scale, 1));
+    font-weight: 700;
+    color: #334155;
+}
+
+.indicador-numero {
+    margin-top: 6px;
+    font-size: calc(32px * var(--fc-font-scale, 1));
+    font-weight: 800;
+    line-height: 1.15;
+    color: var(--indicador-color);
+}
+
+.indicador-descripcion {
+    font-size: calc(11px * var(--fc-font-scale, 1));
+    line-height: 1.4;
+    margin-top: 5px;
+    color: #64748B;
+}
+
+/* NOTA DE INVENTARIO */
+
+.nota-inventario {
+    margin-top: 10px;
+    padding: 8px 0;
+    gap: 8px;
+}
+
+.nota-inventario p,
+.enlace-inventario {
+    font-size: calc(12px * var(--fc-font-scale, 1));
+}
+
+/* ACCESOS RAPIDOS */
+
+.modulos-grid {
+    display: grid;
+    grid-template-columns:
+        repeat(auto-fit, minmax(min(100%, 235px), 1fr));
+    gap: 12px;
+    grid-auto-rows: 1fr;
+}
+
+.modulo {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    min-height: 78px;
+    padding: 13px;
+    border: 1px solid var(--fc-border);
+    border-radius: 10px;
+    background: #FFFFFF;
+    box-shadow: none;
+}
+
+.modulo:hover {
+    transform: none;
+    border-color: var(--fc-accent);
+    background: var(--fc-light);
+    box-shadow: none;
+}
+
+.modulo-icono {
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    border-radius: 8px;
+    background: var(--fc-light);
+    color: var(--fc-accent);
+}
+
+.modulo-icono .icono {
+    width: 20px;
+    height: 20px;
+}
+
+.modulo-texto {
+    flex: 1;
+    min-width: 0;
+}
+
+.modulo-texto h3 {
+    font-size: calc(13px * var(--fc-font-scale, 1));
+    font-weight: 700;
+    margin-bottom: 4px;
+}
+
+.modulo-texto p {
+    font-size: calc(11px * var(--fc-font-scale, 1));
+    line-height: 1.4;
+}
+
+.modulo-flecha {
+    position: static;
+    flex-shrink: 0;
+    color: var(--fc-accent);
+}
+
+.pie-pagina {
+    margin-top: 20px;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 768px) {
+    .contenido {
+        padding: 16px;
+    }
+
+    .bienvenida {
+        padding: 18px;
+    }
+
+    .bienvenida h2 {
+        font-size: calc(22px * var(--fc-font-scale, 1));
+    }
+
+    .seccion-encabezado h2 {
+        font-size: calc(20px * var(--fc-font-scale, 1));
+    }
+
+    .indicador {
+        padding: 12px;
+    }
+
+    .indicador-numero {
+        font-size: calc(29px * var(--fc-font-scale, 1));
+    }
+}
+
+@media (max-width: 480px) {
+    .indicadores-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .modulos-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .fc-aviso-boton {
+        width: 100%;
+        justify-content: flex-end;
+    }
+
+    .indicador-estado {
+        font-size: 8px;
+        padding: 3px 4px;
+    }
+}
+
+
+/* FC-DASHBOARD-UNIFICADO */
+
+.fc-dashboard-unificado {
+    width: 100%;
+    min-width: 0;
+    font-family: var(--fc-font);
+    color: var(--fc-text);
+    background: transparent;
+}
+
+.fc-dashboard-unificado .bienvenida {
+    margin-top: 0;
+}
+
+.fc-dashboard-unificado .bienvenida-decoracion {
+    display: none;
+}
+
+.fc-dashboard-unificado .bienvenida-contenido {
+    max-width: 100%;
+}
+
+.fc-dashboard-unificado .contenido {
+    padding: 0;
+    margin: 0;
+    max-width: none;
 }
 
 </style>

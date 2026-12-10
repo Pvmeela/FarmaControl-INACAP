@@ -47,7 +47,8 @@ const datosIniciales = {
     concentracion: '',
     forma_farmaceutica: '',
     presentacion: '',
-    codigo: '',
+    cantidad_contenido: '',
+    unidad_contenido: '',
     stock_minimo: 0,
     precio_venta: '',
     es_controlado: false,
@@ -94,13 +95,45 @@ const campos = [
         ejemplo: 'Ej: Caja de 30 comprimidos',
         maximo: 150,
     },
-    {
-        nombre: 'codigo',
-        etiqueta: 'Código del medicamento',
-        ejemplo: 'Ej: MED-001',
-        maximo: 50,
-    },
 ]
+
+const unidadesContenido = [
+    { valor: 'mL', etiqueta: 'Mililitros (mL)' },
+    { valor: 'L', etiqueta: 'Litros (L)' },
+    { valor: 'mg', etiqueta: 'Miligramos (mg)' },
+    { valor: 'g', etiqueta: 'Gramos (g)' },
+    { valor: 'kg', etiqueta: 'Kilogramos (kg)' },
+    { valor: 'mcg', etiqueta: 'Microgramos (mcg)' },
+    { valor: 'unidades', etiqueta: 'Unidades' },
+    { valor: 'comprimidos', etiqueta: 'Comprimidos' },
+    { valor: 'capsulas', etiqueta: 'Cápsulas' },
+    { valor: 'dosis', etiqueta: 'Dosis' },
+    { valor: 'sobres', etiqueta: 'Sobres' },
+    { valor: 'ampollas', etiqueta: 'Ampollas' },
+    { valor: 'UI', etiqueta: 'Unidades internacionales (UI)' },
+]
+
+
+function textoContenido(medicamento) {
+    if (
+        medicamento.cantidad_contenido === null ||
+        medicamento.cantidad_contenido === undefined ||
+        medicamento.cantidad_contenido === '' ||
+        !medicamento.unidad_contenido
+    ) {
+        return ''
+    }
+
+    const cantidad = new Intl.NumberFormat('es-CL', {
+        maximumFractionDigits: 4,
+    }).format(Number(medicamento.cantidad_contenido))
+
+    const unidad = medicamento.unidad_contenido === 'capsulas'
+        ? 'cápsulas'
+        : medicamento.unidad_contenido
+
+    return `${cantidad} ${unidad}`
+}
 
 // INDICADORES
 
@@ -216,6 +249,7 @@ const medicamentosFiltrados = computed(() => {
             medicamento.concentracion,
             medicamento.forma_farmaceutica,
             medicamento.presentacion,
+            textoContenido(medicamento),
             textoClasificacion(medicamento),
             textoTipoReceta(medicamento.tipo_receta),
         ].some(valor =>
@@ -419,6 +453,12 @@ async function editarMedicamento(medicamento) {
         formEditar[campo.nombre] =
             medicamento[campo.nombre] ?? ''
     }
+
+    formEditar.cantidad_contenido =
+        medicamento.cantidad_contenido ?? ''
+
+    formEditar.unidad_contenido =
+        medicamento.unidad_contenido ?? ''
 
     formEditar.stock_minimo =
         medicamento.stock_minimo ?? 0
@@ -735,6 +775,7 @@ function cambiarEstadoMedicamento(medicamento) {
                                 v-for="campo in campos"
                                 :key="campo.nombre"
                                 class="campo"
+                                :class="{ 'campo-presentacion': campo.nombre === 'presentacion' }"
                             >
                                 <label :for="campo.nombre">
                                     {{ campo.etiqueta }}
@@ -761,6 +802,89 @@ function cambiarEstadoMedicamento(medicamento) {
                                     {{ formularioActual.errors[campo.nombre] }}
                                 </p>
                             </div>
+
+                        </div>
+
+                        <div class="titulo-grupo segundo-grupo">
+                            Contenido de la presentación
+                        </div>
+
+                        <div class="campos-grid configuracion-grid">
+                            <div class="campo">
+                                <label for="cantidad-contenido">
+                                    Cantidad de contenido
+                                </label>
+
+                                <input
+                                    id="cantidad-contenido"
+                                    v-model="formularioActual.cantidad_contenido"
+                                    type="number"
+                                    min="0.0001"
+                                    max="99999999.9999"
+                                    step="0.0001"
+                                    placeholder="Ej: 120"
+                                    :required="!!formularioActual.unidad_contenido"
+                                    :class="{
+                                        'input-error':
+                                            formularioActual.errors.cantidad_contenido
+                                    }"
+                                />
+
+                                <small>
+                                    Cantidad contenida en cada presentación.
+                                </small>
+
+                                <p
+                                    v-if="formularioActual.errors.cantidad_contenido"
+                                    class="error"
+                                >
+                                    {{ formularioActual.errors.cantidad_contenido }}
+                                </p>
+                            </div>
+
+                            <div class="campo">
+                                <label for="unidad-contenido">
+                                    Unidad de medida
+                                </label>
+
+                                <select
+                                    id="unidad-contenido"
+                                    v-model="formularioActual.unidad_contenido"
+                                    :required="formularioActual.cantidad_contenido !== ''"
+                                    :class="{
+                                        'input-error':
+                                            formularioActual.errors.unidad_contenido
+                                    }"
+                                >
+                                    <option value="">
+                                        Seleccionar unidad
+                                    </option>
+
+                                    <option
+                                        v-for="unidad in unidadesContenido"
+                                        :key="unidad.valor"
+                                        :value="unidad.valor"
+                                    >
+                                        {{ unidad.etiqueta }}
+                                    </option>
+                                </select>
+
+                                <small>
+                                    Ejemplo: mL, gramos, comprimidos o dosis.
+                                </small>
+
+                                <p
+                                    v-if="formularioActual.errors.unidad_contenido"
+                                    class="error"
+                                >
+                                    {{ formularioActual.errors.unidad_contenido }}
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="nota-contenido">
+                            El contenido corresponde a cada envase o presentación.
+                            No modifica las unidades de stock del inventario.
                         </div>
 
                         <div class="titulo-grupo segundo-grupo">
@@ -1249,6 +1373,13 @@ function cambiarEstadoMedicamento(medicamento) {
                             <small>
                                 {{ medicamento.presentacion }}
                             </small>
+
+                            <small
+                                v-if="textoContenido(medicamento)"
+                                class="contenido-medicamento"
+                            >
+                                {{ textoContenido(medicamento) }}
+                            </small>
                         </div>
 
                     </div>
@@ -1512,7 +1643,7 @@ button:disabled {
     border-radius: 9px;
     background: var(--fc-accent);
     color: white;
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     font-weight: 600;
 }
 
@@ -1527,7 +1658,7 @@ button:disabled {
     border-radius: 9px;
     background: white;
     color: #475569;
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     font-weight: 600;
 }
 
@@ -1568,7 +1699,7 @@ button:disabled {
 
 .indicador-superior > span {
     color: #64748b;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 600;
     line-height: 1.5;
 }
@@ -1606,14 +1737,14 @@ button:disabled {
     display: block;
     margin: 12px 0 5px;
     color: var(--fc-primary);
-    font-size: 32px;
+    font-size: calc(32px * var(--fc-font-scale, 1));
     font-weight: 750;
     letter-spacing: -1px;
 }
 
 .tarjeta-indicador p {
     color: #94a3b8;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
 }
 
 /* MENSAJES */
@@ -1625,7 +1756,7 @@ button:disabled {
     gap: 12px;
     padding: 16px;
     border-radius: 10px;
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
 }
 
 .aviso-consulta {
@@ -1636,7 +1767,7 @@ button:disabled {
 
 .aviso-consulta p {
     margin-top: 5px;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     line-height: 1.6;
 }
 
@@ -1690,14 +1821,14 @@ button:disabled {
 
 .tarjeta-encabezado h2 {
     color: var(--fc-primary);
-    font-size: 16px;
+    font-size: calc(16px * var(--fc-font-scale, 1));
     font-weight: 700;
 }
 
 .tarjeta-encabezado p {
     margin-top: 4px;
     color: #64748b;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
 }
 
 .contador {
@@ -1705,7 +1836,7 @@ button:disabled {
     border-radius: 20px;
     background: var(--fc-light);
     color: var(--fc-primary);
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     font-weight: 600;
 }
 
@@ -1737,7 +1868,7 @@ button:disabled {
     padding-bottom: 10px;
     border-bottom: 1px solid #edf0f5;
     color: var(--fc-primary);
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     font-weight: 700;
 }
 
@@ -1763,7 +1894,7 @@ button:disabled {
     display: block;
     margin-bottom: 8px;
     color: #475569;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 600;
 }
 
@@ -1780,7 +1911,7 @@ button:disabled {
     border-radius: 8px;
     background: #fff;
     color: #334155;
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     outline: none;
     transition: border-color 0.2s, box-shadow 0.2s;
 }
@@ -1799,7 +1930,7 @@ button:disabled {
     display: block;
     margin-top: 7px;
     color: #94a3b8;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     line-height: 1.6;
 }
 
@@ -1810,7 +1941,7 @@ button:disabled {
 .error {
     margin-top: 6px;
     color: #dc2626;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
 }
 
 .formulario-inferior {
@@ -1826,7 +1957,7 @@ button:disabled {
 
 .formulario-inferior > span {
     color: #94a3b8;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
 }
 
 .acciones-formulario {
@@ -1875,7 +2006,7 @@ button:disabled {
     border: none;
     outline: none;
     color: #334155;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
 }
 
 .buscador input::placeholder {
@@ -1885,14 +2016,14 @@ button:disabled {
 .filtros select {
     width: auto;
     min-width: 145px;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     cursor: pointer;
 }
 
 .boton-limpiar {
     padding: 10px;
     color: var(--fc-accent);
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 600;
 }
 
@@ -1912,7 +2043,7 @@ button:disabled {
     min-width: 1250px;
     border-collapse: collapse;
     text-align: left;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
 }
 
 .tabla thead {
@@ -1922,7 +2053,7 @@ button:disabled {
 
 .tabla th {
     padding: 15px 17px;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     font-weight: 700;
     white-space: nowrap;
 }
@@ -1944,7 +2075,7 @@ button:disabled {
 
 .codigo {
     color: #64748b;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     font-weight: 600;
     white-space: nowrap;
 }
@@ -1975,7 +2106,7 @@ button:disabled {
 .medicamento-nombre strong {
     display: block;
     color: var(--fc-primary);
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 650;
 }
 
@@ -1983,7 +2114,7 @@ button:disabled {
     display: block;
     margin-top: 4px;
     color: #94a3b8;
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
 }
 
 .precio {
@@ -1994,7 +2125,7 @@ button:disabled {
 
 .sin-precio {
     color: #b45309;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
 }
 
 /* ESTADOS */
@@ -2005,7 +2136,7 @@ button:disabled {
     gap: 6px;
     padding: 6px 10px;
     border-radius: 20px;
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
     font-weight: 600;
     white-space: nowrap;
 }
@@ -2055,7 +2186,7 @@ button:disabled {
     gap: 5px;
     padding: 7px 10px;
     border-radius: 7px;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     font-weight: 600;
 }
 
@@ -2098,7 +2229,7 @@ button:disabled {
 .tabla-inferior {
     padding: 16px 22px;
     color: #94a3b8;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
 }
 
 /* SIN RESULTADOS */
@@ -2124,12 +2255,12 @@ button:disabled {
 
 .sin-resultados strong {
     color: var(--fc-primary);
-    font-size: 15px;
+    font-size: calc(15px * var(--fc-font-scale, 1));
 }
 
 .sin-resultados p {
     color: #94a3b8;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
 }
 
 /* ANIMACIONES */
@@ -2171,7 +2302,7 @@ button:disabled {
     }
 
     .indicador-superior > span {
-        font-size: 10px;
+        font-size: calc(10px * var(--fc-font-scale, 1));
     }
 
     .icono-indicador {
@@ -2180,7 +2311,7 @@ button:disabled {
     }
 
     .cantidad {
-        font-size: 26px;
+        font-size: calc(26px * var(--fc-font-scale, 1));
     }
 
     .campos-grid {
@@ -2248,14 +2379,14 @@ button:disabled {
 .clasificacion-encabezado h3 {
     margin: 0;
     color: var(--fc-primary);
-    font-size: 14px;
+    font-size: calc(14px * var(--fc-font-scale, 1));
     font-weight: 700;
 }
 
 .clasificacion-encabezado p {
     margin-top: 5px;
     color: #64748b;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     line-height: 1.6;
 }
 
@@ -2272,7 +2403,7 @@ button:disabled {
     background-color: #ffffff;
     color: #334155;
     font-family: inherit;
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     outline: none;
     cursor: pointer;
     appearance: none;
@@ -2336,13 +2467,13 @@ button:disabled {
 .aviso-controlado strong {
     display: block;
     margin-bottom: 5px;
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     font-weight: 700;
 }
 
 .aviso-controlado p {
     margin: 0;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     line-height: 1.7;
 }
 
@@ -2356,7 +2487,7 @@ button:disabled {
     border-radius: 7px;
     background: white;
     color: #64748b;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     line-height: 1.7;
 }
 
@@ -2472,14 +2603,14 @@ button:disabled {
     }
 
     .nota-clasificacion {
-        font-size: 11px;
+        font-size: calc(11px * var(--fc-font-scale, 1));
     }
 }
 
 /* FC-MEDICAMENTOS-REDISENO */
 
 .modulo-medicamentos {
-    font-family: 'Roboto', Arial, sans-serif;
+    font-family: var(--fc-font);
     gap: 22px;
     color: #334155;
 }
@@ -2490,7 +2621,7 @@ button:disabled {
 .boton-secundario {
     min-height: 43px;
     border-radius: 8px;
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     font-weight: 500;
 }
 
@@ -2548,7 +2679,7 @@ button:disabled {
 }
 
 .indicador-superior > span {
-    font-size: 14px;
+    font-size: calc(14px * var(--fc-font-scale, 1));
     font-weight: 500;
     color: #334155;
 }
@@ -2570,7 +2701,7 @@ button:disabled {
 }
 
 .cantidad {
-    font-size: 40px;
+    font-size: calc(40px * var(--fc-font-scale, 1));
     font-weight: 700;
     letter-spacing: -.5px;
     font-variant-numeric: tabular-nums;
@@ -2592,7 +2723,7 @@ button:disabled {
 
 .tarjeta-indicador p {
     color: #64748B;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     line-height: 1.5;
 }
 
@@ -2626,13 +2757,13 @@ button:disabled {
 }
 
 .fc-alerta-texto strong {
-    font-size: 16px;
+    font-size: calc(16px * var(--fc-font-scale, 1));
     font-weight: 600;
 }
 
 .fc-alerta-texto p {
     margin-top: 5px;
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     line-height: 1.5;
 }
 
@@ -2650,18 +2781,18 @@ button:disabled {
 }
 
 .tarjeta-encabezado h2 {
-    font-size: 19px;
+    font-size: calc(19px * var(--fc-font-scale, 1));
     font-weight: 600;
 }
 
 .tarjeta-encabezado p {
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     line-height: 1.5;
 }
 
 .contador {
     border-radius: 6px;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 500;
 }
 
@@ -2685,12 +2816,12 @@ button:disabled {
 
 .buscador input {
     min-height: 46px;
-    font-size: 14px;
+    font-size: calc(14px * var(--fc-font-scale, 1));
 }
 
 .filtros select {
     min-height: 44px;
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     padding: 10px 12px;
 }
 
@@ -2700,7 +2831,7 @@ button:disabled {
     border: 1px solid var(--fc-border);
     border-radius: 8px;
     background: #FFFFFF;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 500;
 }
 
@@ -2718,7 +2849,7 @@ button:disabled {
 
 .tabla {
     min-width: 1550px;
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
 }
 
 .tabla thead {
@@ -2727,7 +2858,7 @@ button:disabled {
 
 .tabla th {
     padding: 13px 12px;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 600;
 }
 
@@ -2747,7 +2878,7 @@ button:disabled {
 
 .codigo {
     color: #475569;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 500;
 }
 
@@ -2756,12 +2887,12 @@ button:disabled {
 }
 
 .medicamento-nombre strong {
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     font-weight: 600;
 }
 
 .medicamento-nombre small {
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     color: #64748B;
 }
 
@@ -2778,7 +2909,7 @@ button:disabled {
 .estado {
     border-radius: 6px;
     padding: 5px 8px;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     font-weight: 500;
     white-space: normal;
     line-height: 1.4;
@@ -2793,13 +2924,13 @@ button:disabled {
 .boton-estado {
     min-height: 32px;
     border-radius: 6px;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     font-weight: 500;
 }
 
 .tabla-inferior {
     padding: 16px 22px;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     color: #64748B;
     background: #FFFFFF;
 }
@@ -2817,7 +2948,7 @@ button:disabled {
     border-left: 3px solid var(--fc-accent);
     border-radius: 5px;
     background: var(--fc-light);
-    font-size: 14px;
+    font-size: calc(14px * var(--fc-font-scale, 1));
     font-weight: 600;
 }
 
@@ -2830,7 +2961,7 @@ button:disabled {
 }
 
 .campo label {
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     font-weight: 500;
     color: #334155;
 }
@@ -2838,14 +2969,14 @@ button:disabled {
 .campo input,
 .campo select {
     min-height: 45px;
-    font-size: 14px;
+    font-size: calc(14px * var(--fc-font-scale, 1));
     border-color: #CBD5E1;
     border-radius: 7px;
 }
 
 .campo small {
     color: #64748B;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
 }
 
 .campo input::placeholder,
@@ -2864,12 +2995,12 @@ button:disabled {
 }
 
 .clasificacion-encabezado h3 {
-    font-size: 15px;
+    font-size: calc(15px * var(--fc-font-scale, 1));
     font-weight: 600;
 }
 
 .clasificacion-encabezado p {
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
 }
 
 .aviso-controlado {
@@ -2877,12 +3008,12 @@ button:disabled {
 }
 
 .nota-clasificacion {
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
 }
 
 .formulario-inferior > span {
     color: #64748B;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
 }
 
 /* ACCESIBILIDAD */
@@ -2925,11 +3056,11 @@ button:focus-visible {
     }
 
     .indicador-superior > span {
-        font-size: 12px;
+        font-size: calc(12px * var(--fc-font-scale, 1));
     }
 
     .cantidad {
-        font-size: 32px;
+        font-size: calc(32px * var(--fc-font-scale, 1));
     }
 
     .filtros {
@@ -2953,13 +3084,571 @@ button:focus-visible {
     }
 
     .fc-alerta-texto strong {
-        font-size: 14px;
+        font-size: calc(14px * var(--fc-font-scale, 1));
     }
 }
 
 @media (max-width: 380px) {
     .indicadores {
         grid-template-columns: 1fr;
+    }
+}
+
+
+/* FC-MEDICAMENTOS-COMPACTO */
+
+.modulo-medicamentos {
+    font-family: var(--fc-font, 'Lato', sans-serif);
+    gap: 16px;
+    container-type: inline-size;
+}
+
+/* INDICADORES COMPACTOS */
+
+.indicadores {
+    grid-template-columns:
+        repeat(auto-fit, minmax(min(100%, 175px), 1fr));
+    gap: 12px;
+}
+
+.tarjeta-indicador {
+    min-height: 112px;
+    padding: 14px 16px;
+    border: 1px solid var(--fc-border);
+    border-radius: 10px;
+    background: #FFFFFF;
+    box-shadow: none;
+}
+
+.indicador-superior {
+    align-items: center;
+    gap: 8px;
+}
+
+.indicador-superior > span {
+    font-size: calc(12px * var(--fc-font-scale, 1));
+    font-weight: 700;
+    line-height: 1.4;
+}
+
+.icono-indicador {
+    width: 32px;
+    height: 32px;
+    border-radius: 7px;
+}
+
+.icono-indicador svg {
+    width: 18px;
+    height: 18px;
+}
+
+.cantidad {
+    margin: 7px 0 4px;
+    font-size: calc(30px * var(--fc-font-scale, 1));
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+.tarjeta-indicador p {
+    font-size: calc(11px * var(--fc-font-scale, 1));
+    line-height: 1.4;
+}
+
+.indicador-alerta-activa {
+    border-color: #FECACA;
+}
+
+/* ALERTAS Y MENSAJES */
+
+.fc-alerta-medicamentos {
+    padding: 12px 15px;
+    gap: 10px;
+    border-left-width: 3px;
+    border-radius: 8px;
+    background: #FFF7F7;
+}
+
+.fc-alerta-icono {
+    width: 32px;
+    height: 32px;
+    background: transparent;
+}
+
+.fc-alerta-icono svg {
+    width: 22px;
+    height: 22px;
+}
+
+.fc-alerta-texto strong {
+    font-size: calc(13px * var(--fc-font-scale, 1));
+    font-weight: 700;
+}
+
+.fc-alerta-texto p {
+    font-size: calc(12px * var(--fc-font-scale, 1));
+    margin-top: 3px;
+}
+
+.aviso-consulta,
+.mensaje-exito {
+    padding: 12px 15px;
+    border-radius: 8px;
+}
+
+/* TARJETAS */
+
+.tarjeta {
+    border: 1px solid var(--fc-border);
+    border-radius: 11px;
+    background: #FFFFFF;
+    box-shadow: none;
+}
+
+.tarjeta-encabezado {
+    padding: 16px 18px;
+    gap: 12px;
+    border-bottom: 1px solid var(--fc-border);
+}
+
+.tarjeta-encabezado h2 {
+    font-size: calc(17px * var(--fc-font-scale, 1));
+    font-weight: 700;
+}
+
+.tarjeta-encabezado p {
+    font-size: calc(12px * var(--fc-font-scale, 1));
+    margin-top: 3px;
+}
+
+.titulo-con-icono {
+    gap: 10px;
+}
+
+.icono-seccion {
+    width: 35px;
+    height: 35px;
+    border-radius: 8px;
+}
+
+.icono-seccion svg {
+    width: 18px;
+    height: 18px;
+}
+
+.contador {
+    padding: 5px 9px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
+    border-radius: 6px;
+}
+
+/* BOTONES */
+
+.boton-principal,
+.boton-secundario {
+    min-height: 38px;
+    padding: 9px 14px;
+    border-radius: 7px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
+    font-weight: 700;
+}
+
+.boton-principal svg {
+    width: 17px;
+    height: 17px;
+}
+
+.boton-principal:hover:not(:disabled) {
+    box-shadow: none;
+}
+
+/* FORMULARIO */
+
+.formulario {
+    padding: 18px;
+}
+
+.titulo-grupo {
+    margin-bottom: 14px;
+    padding: 9px 12px;
+    border-left: 3px solid var(--fc-accent);
+    border-radius: 5px;
+    background: var(--fc-light);
+    font-size: calc(13px * var(--fc-font-scale, 1));
+    font-weight: 700;
+}
+
+.segundo-grupo {
+    margin-top: 22px;
+}
+
+.campos-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px 16px;
+}
+
+.configuracion-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.campo label {
+    margin-bottom: 6px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
+    font-weight: 700;
+    color: #334155;
+}
+
+.campo input,
+.campo select {
+    box-sizing: border-box;
+    min-height: 39px;
+    padding: 9px 11px;
+    font-family: inherit;
+    font-size: calc(13px * var(--fc-font-scale, 1));
+    border: 1px solid #CBD5E1;
+    border-radius: 7px;
+}
+
+.campo select {
+    padding-right: 34px;
+}
+
+.campo input:focus,
+.campo select:focus {
+    border-color: var(--fc-accent);
+    box-shadow: 0 0 0 3px var(--fc-light);
+}
+
+.campo .input-error {
+    border-color: #DC2626;
+}
+
+.campo small {
+    margin-top: 5px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
+    line-height: 1.5;
+}
+
+.error {
+    font-size: calc(11px * var(--fc-font-scale, 1));
+}
+
+/* CLASIFICACION FARMACOLOGICA */
+
+.panel-clasificacion {
+    padding: 15px;
+    border: 1px solid var(--fc-border);
+    border-radius: 8px;
+    background: var(--fc-background);
+}
+
+.clasificacion-encabezado {
+    gap: 10px;
+    margin-bottom: 15px;
+    padding-bottom: 12px;
+}
+
+.clasificacion-encabezado .icono-seccion {
+    width: 35px;
+    height: 35px;
+    border-radius: 7px;
+}
+
+.clasificacion-encabezado h3 {
+    font-size: calc(13px * var(--fc-font-scale, 1));
+    font-weight: 700;
+}
+
+.clasificacion-encabezado p {
+    font-size: calc(12px * var(--fc-font-scale, 1));
+    line-height: 1.5;
+    margin-top: 3px;
+}
+
+.panel-clasificacion .campos-grid {
+    gap: 14px 16px;
+}
+
+.aviso-controlado {
+    margin-top: 15px;
+    padding: 12px;
+    border-radius: 7px;
+    border-left-width: 3px;
+}
+
+.aviso-controlado strong {
+    font-size: calc(12px * var(--fc-font-scale, 1));
+}
+
+.aviso-controlado p {
+    font-size: calc(11px * var(--fc-font-scale, 1));
+}
+
+.nota-clasificacion {
+    margin-top: 14px;
+    padding: 10px 12px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
+    line-height: 1.5;
+}
+
+.formulario-inferior {
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--fc-border);
+}
+
+.formulario-inferior > span {
+    font-size: calc(11px * var(--fc-font-scale, 1));
+}
+
+/* BUSCADOR Y FILTROS */
+
+.filtros {
+    display: grid;
+    grid-template-columns:
+        minmax(200px, 1.5fr)
+        repeat(3, minmax(120px, 1fr))
+        auto;
+    gap: 9px;
+    padding: 14px 16px;
+    background: var(--fc-background);
+    border-bottom: 1px solid var(--fc-border);
+}
+
+.filtros .buscador {
+    grid-column: auto;
+    border-radius: 7px;
+    padding: 0 10px;
+    gap: 8px;
+    border-color: #CBD5E1;
+}
+
+.buscador input {
+    min-height: 38px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
+    font-family: inherit;
+}
+
+.filtros select {
+    min-height: 40px;
+    padding: 8px 10px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
+    font-family: inherit;
+    border-radius: 7px;
+    border-color: #CBD5E1;
+}
+
+.boton-limpiar {
+    min-height: 40px;
+    padding: 8px 11px;
+    border-radius: 7px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
+    font-weight: 700;
+}
+
+/* TABLA COMPACTA */
+
+.tabla {
+    min-width: 1180px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
+}
+
+.tabla thead {
+    background: var(--fc-light);
+    color: var(--fc-primary);
+}
+
+.tabla th {
+    padding: 11px 9px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
+    font-weight: 700;
+    white-space: normal;
+    line-height: 1.4;
+}
+
+.tabla td {
+    padding: 10px 9px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
+    line-height: 1.4;
+    border-bottom: 1px solid #E8EDF2;
+}
+
+.tabla tbody tr:nth-child(even) {
+    background: #FAFBFC;
+}
+
+.tabla tbody tr:hover {
+    background: var(--fc-light);
+}
+
+.codigo {
+    font-size: calc(11px * var(--fc-font-scale, 1));
+    font-weight: 700;
+}
+
+.medicamento-nombre {
+    min-width: 135px;
+    gap: 8px;
+}
+
+.medicamento-icono {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+}
+
+.medicamento-icono svg {
+    width: 15px;
+    height: 15px;
+}
+
+.medicamento-nombre strong {
+    font-size: calc(12px * var(--fc-font-scale, 1));
+    font-weight: 700;
+}
+
+.medicamento-nombre small {
+    font-size: calc(11px * var(--fc-font-scale, 1));
+    margin-top: 3px;
+}
+
+.estado {
+    padding: 4px 7px;
+    border-radius: 5px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
+    font-weight: 700;
+    white-space: normal;
+}
+
+.acciones-tabla {
+    min-width: 85px;
+    gap: 5px;
+}
+
+.boton-editar,
+.boton-estado {
+    min-height: 30px;
+    padding: 5px 8px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
+    border-radius: 5px;
+}
+
+.tabla-inferior {
+    padding: 12px 16px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
+}
+
+.sin-resultados {
+    padding: 30px 16px;
+}
+
+/* ADAPTACION AL ANCHO REAL DEL MODULO */
+
+@container (max-width: 1000px) {
+    .filtros {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+    }
+
+    .filtros .buscador {
+        grid-column: 1 / -1;
+    }
+}
+
+@container (max-width: 720px) {
+    .indicadores {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .campos-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .filtros {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .boton-limpiar {
+        width: 100%;
+    }
+}
+
+@container (max-width: 480px) {
+    .campos-grid,
+    .configuracion-grid,
+    .panel-clasificacion .campos-grid,
+    .filtros {
+        grid-template-columns: 1fr;
+    }
+
+    .tarjeta-indicador {
+        padding: 11px;
+        min-height: 105px;
+    }
+
+    .indicador-superior > span {
+        font-size: calc(11px * var(--fc-font-scale, 1));
+    }
+
+    .cantidad {
+        font-size: calc(27px * var(--fc-font-scale, 1));
+    }
+
+    .formulario,
+    .tarjeta-encabezado,
+    .panel-clasificacion {
+        padding: 13px;
+    }
+}
+
+@container (max-width: 300px) {
+    .indicadores {
+        grid-template-columns: 1fr;
+    }
+}
+
+
+/* FC-CONTENIDO-MEDICAMENTO */
+
+.campo input.codigo-automatico {
+    background: var(--fc-background);
+    border-color: var(--fc-border);
+    color: var(--fc-primary);
+    font-weight: 700;
+    cursor: default;
+}
+
+.campo input.codigo-automatico:focus {
+    box-shadow: none;
+    border-color: var(--fc-border);
+}
+
+.nota-contenido {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--fc-border);
+    border-left: 3px solid var(--fc-accent);
+    border-radius: 6px;
+    background: var(--fc-background);
+    color: #64748B;
+    font-size: calc(11px * var(--fc-font-scale, 1));
+    line-height: 1.6;
+}
+
+.medicamento-nombre .contenido-medicamento {
+    color: var(--fc-primary);
+    font-weight: 700;
+    font-size: calc(11px * var(--fc-font-scale, 1));
+}
+
+
+/* FC-FORMULARIO-SIN-CODIGO */
+
+.campo-presentacion {
+    grid-column: span 2;
+}
+
+@container (max-width: 480px) {
+    .campo-presentacion {
+        grid-column: span 1;
     }
 }
 

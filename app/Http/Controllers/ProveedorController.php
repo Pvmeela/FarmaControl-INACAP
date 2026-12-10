@@ -96,10 +96,17 @@ class ProveedorController extends Controller
                 'max:12',
                 'regex:/^[0-9]{7,8}-[0-9K]$/',
                 $reglaRut,
+                function ($attribute, $value, $fail) {
+                    if (!$this->rutValido((string) $value)) {
+                        $fail('El RUT ingresado no es válido.');
+                    }
+                },
             ],
             'razon_social' => 'required|string|max:200',
             'nombre_comercial' => 'nullable|string|max:150',
             'direccion' => 'nullable|string|max:255',
+            'numero_direccion' => 'nullable|string|max:20',
+            'complemento_direccion' => 'nullable|string|max:100',
             'comuna' => 'nullable|string|max:100',
             'telefono' => 'nullable|string|max:30',
             'email' => 'nullable|email|max:255',
@@ -117,5 +124,36 @@ class ProveedorController extends Controller
             'autorizacion_sanitaria' => 'nullable|string|max:100',
             'observaciones' => 'nullable|string|max:2000',
         ]);
+    }
+
+    private function rutValido(string $rut): bool
+    {
+        if (!preg_match('/^[0-9]{7,8}-[0-9K]$/', $rut)) {
+            return false;
+        }
+
+        [$numero, $digito] = explode('-', $rut);
+
+        if ((int) $numero === 0) {
+            return false;
+        }
+
+        $suma = 0;
+        $factor = 2;
+
+        for ($i = strlen($numero) - 1; $i >= 0; $i--) {
+            $suma += (int) $numero[$i] * $factor;
+            $factor = $factor === 7 ? 2 : $factor + 1;
+        }
+
+        $resultado = 11 - ($suma % 11);
+
+        $esperado = match ($resultado) {
+            11 => '0',
+            10 => 'K',
+            default => (string) $resultado,
+        };
+
+        return $digito === $esperado;
     }
 }

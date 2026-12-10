@@ -72,6 +72,12 @@ function etiquetaRol(rol) {
         case 'tecnico en farmacia':
             return 'Técnico en Farmacia'
 
+        case 'vendedor':
+            return 'Vendedor'
+
+        case 'personal clinico':
+            return 'Personal Clínico'
+
         default:
             return rol || 'Sin rol asignado'
     }
@@ -88,6 +94,12 @@ function claseRol(rol) {
         case 'tecnico en farmacia':
             return 'rol-tecnico'
 
+        case 'vendedor':
+            return 'rol-vendedor'
+
+        case 'personal clinico':
+            return 'rol-clinico'
+
         default:
             return 'rol-default'
     }
@@ -103,6 +115,10 @@ function tieneRolValido(usuario) {
     return props.roles.some(rol =>
         String(rol.id) === String(usuario.rol_id)
     )
+}
+
+function codigoUsuario(usuario) {
+    return 'USR-' + String(usuario.id).padStart(6, '0')
 }
 
 function iniciales(nombre) {
@@ -247,6 +263,25 @@ const indicadores = computed(() => [
         rol: 'Tecnico en Farmacia',
         estado: '',
     },
+
+    {
+        titulo: 'Vendedores',
+        cantidad: contarRol('Vendedor'),
+        descripcion: 'Atención comercial',
+        icono: 'usuarios',
+        color: 'principal',
+        rol: 'Vendedor',
+        estado: '',
+    },
+    {
+        titulo: 'Personal clínico',
+        cantidad: contarRol('Personal Clinico'),
+        descripcion: 'Personal asistencial CESFAM',
+        icono: 'maletin',
+        color: 'verde',
+        rol: 'Personal Clinico',
+        estado: '',
+    },
 ])
 
 /*
@@ -263,6 +298,7 @@ const usuariosFiltrados = computed(() => {
 
         const contenido = normalizar([
             usuario.id,
+            codigoUsuario(usuario),
             usuario.name,
             usuario.email,
             rol,
@@ -715,7 +751,7 @@ const iconos = {
 
             <button
                 type="button"
-                class="boton-principal"
+                class="boton-principal fc-btn-primary fc-btn-accion-principal"
                 :disabled="ocupado"
                 @click="alternarFormulario"
             >
@@ -730,7 +766,7 @@ const iconos = {
                 {{
                     mostrarFormulario
                         ? 'Cerrar formulario'
-                        : 'Nuevo usuario'
+                        : 'REGISTRAR USUARIO'
                 }}
             </button>
 
@@ -913,7 +949,7 @@ const iconos = {
                 <section
                     v-if="mostrarFormulario"
                     ref="formularioRef"
-                    class="panel formulario-panel"
+                    class="panel formulario-panel fc-card"
                 >
 
                     <div class="panel-encabezado">
@@ -1467,7 +1503,7 @@ const iconos = {
 
             <!-- LISTADO -->
 
-            <section class="panel listado-panel">
+            <section class="panel listado-panel fc-card">
 
                 <div class="panel-encabezado">
 
@@ -1522,7 +1558,7 @@ const iconos = {
                                 id="buscar-usuarios"
                                 v-model="busqueda"
                                 type="search"
-                                placeholder="Nombre, correo o rol..."
+                                placeholder="Código, nombre, correo o rol..."
                             />
 
                         </div>
@@ -1602,7 +1638,7 @@ const iconos = {
 
                 <div class="tabla-contenedor">
 
-                    <table class="tabla-usuarios">
+                    <table class="tabla-usuarios fc-table">
 
                         <thead>
 
@@ -1659,11 +1695,11 @@ const iconos = {
                                                 v-if="esMiCuenta(usuario)"
                                                 class="usuario-actual"
                                             >
-                                                Tu cuenta
+                                                {{ codigoUsuario(usuario) }} · Tu cuenta
                                             </span>
 
                                             <span v-else>
-                                                Usuario #{{ usuario.id }}
+                                                {{ codigoUsuario(usuario) }}
                                             </span>
 
                                         </div>
@@ -2056,7 +2092,7 @@ svg {
     border-radius: 10px;
     background: var(--fc-accent, #1d4ed8);
     color: #ffffff;
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     font-weight: 650;
     white-space: nowrap;
     transition: background 0.2s, transform 0.2s;
@@ -2081,7 +2117,7 @@ svg {
     border-radius: 10px;
     background: #ffffff;
     color: #475569;
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     font-weight: 600;
 }
 
@@ -2183,21 +2219,21 @@ svg {
     border-radius: 6px;
     background: #f8fafc;
     color: #64748b;
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
     font-weight: 600;
 }
 
 .indicador-titulo {
     margin: 0;
     color: #64748b;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 600;
 }
 
 .indicador-numero {
     margin: 8px 0;
     color: var(--primary);
-    font-size: 32px;
+    font-size: calc(32px * var(--fc-font-scale, 1));
     font-weight: 750;
     line-height: 1;
     letter-spacing: -1px;
@@ -2206,7 +2242,7 @@ svg {
 .indicador-descripcion {
     margin: 0;
     color: #64748b;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     line-height: 1.5;
 }
 
@@ -2282,7 +2318,7 @@ svg {
 }
 
 .banner-etiqueta {
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
     font-weight: 650;
     letter-spacing: 1.4px;
     opacity: 0.8;
@@ -2290,7 +2326,7 @@ svg {
 
 .banner-contenido h2 {
     margin: 6px 0 8px;
-    font-size: 21px;
+    font-size: calc(21px * var(--fc-font-scale, 1));
     font-weight: 700;
     letter-spacing: -0.4px;
 }
@@ -2299,7 +2335,7 @@ svg {
     max-width: 630px;
     margin: 0;
     color: rgba(255, 255, 255, 0.85);
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     line-height: 1.8;
 }
 
@@ -2316,11 +2352,11 @@ svg {
     border: 1px solid rgba(255, 255, 255, 0.2);
     border-radius: 12px;
     background: rgba(255, 255, 255, 0.1);
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
 }
 
 .banner-roles strong {
-    font-size: 29px;
+    font-size: calc(29px * var(--fc-font-scale, 1));
     font-weight: 750;
 }
 
@@ -2335,7 +2371,7 @@ svg {
     padding: 15px 18px;
     border: 1px solid;
     border-radius: 12px;
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     font-weight: 550;
 }
 
@@ -2418,14 +2454,14 @@ svg {
 .panel-encabezado h2 {
     margin: 0 0 4px;
     color: var(--primary);
-    font-size: 17px;
+    font-size: calc(17px * var(--fc-font-scale, 1));
     font-weight: 700;
 }
 
 .panel-encabezado p {
     margin: 0;
     color: #64748b;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     line-height: 1.5;
 }
 
@@ -2435,7 +2471,7 @@ svg {
     border-radius: 7px;
     background: var(--light);
     color: var(--accent);
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     font-weight: 650;
 }
 
@@ -2485,21 +2521,21 @@ svg {
     border-radius: 9px;
     background: var(--light);
     color: var(--accent);
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 750;
 }
 
 .subtitulo-formulario h3 {
     margin: 0 0 4px;
     color: var(--primary);
-    font-size: 14px;
+    font-size: calc(14px * var(--fc-font-scale, 1));
     font-weight: 650;
 }
 
 .subtitulo-formulario p {
     margin: 0;
     color: #64748b;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     line-height: 1.5;
 }
 
@@ -2524,7 +2560,7 @@ svg {
 .filtros-contenedor label {
     display: block;
     color: #475569;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 650;
 }
 
@@ -2543,7 +2579,7 @@ svg {
     border-radius: 9px;
     background: #ffffff;
     color: #334155;
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     outline: none;
     transition:
         border-color 0.2s,
@@ -2558,7 +2594,7 @@ svg {
 .campo input::placeholder,
 .buscador input::placeholder {
     color: #94a3b8;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
 }
 
 .campo input:focus,
@@ -2577,7 +2613,7 @@ svg {
 .error-texto {
     margin: 0;
     color: #dc2626;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     line-height: 1.5;
 }
 
@@ -2591,7 +2627,7 @@ svg {
     border-radius: 8px;
     background: var(--light);
     color: var(--primary);
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
 }
 
 .aviso-proteccion {
@@ -2645,7 +2681,7 @@ svg {
 .requisito-password {
     margin: 0;
     color: #64748b;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
 }
 
 .requisito-cumplido,
@@ -2655,7 +2691,7 @@ svg {
 
 .confirmacion-password {
     margin: 0;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
 }
 
 /* =========================================================
@@ -2676,13 +2712,13 @@ svg {
 
 .estado-edicion strong {
     color: #334155;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
 }
 
 .estado-edicion p {
     margin: 5px 0 0;
     color: #64748b;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     line-height: 1.6;
 }
 
@@ -2703,12 +2739,12 @@ svg {
 }
 
 .aviso-academico strong {
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
 }
 
 .aviso-academico p {
     margin: 4px 0 0;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     line-height: 1.7;
     opacity: 0.85;
 }
@@ -2731,7 +2767,7 @@ svg {
 .formulario-acciones > p {
     margin: 0;
     color: #64748b;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
 }
 
 .acciones-grupo {
@@ -2810,7 +2846,7 @@ svg {
     border-radius: 9px;
     background: var(--light);
     color: var(--accent);
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 600;
 }
 
@@ -2843,7 +2879,7 @@ svg {
 .tabla-usuarios th {
     padding: 15px 14px;
     color: var(--primary);
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     font-weight: 700;
     white-space: nowrap;
 }
@@ -2852,7 +2888,7 @@ svg {
     padding: 17px 14px;
     border-top: 1px solid #edf0f4;
     color: #475569;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     vertical-align: middle;
 }
 
@@ -2886,7 +2922,7 @@ svg {
     width: 41px;
     height: 41px;
     border-radius: 12px;
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     font-weight: 750;
 }
 
@@ -2899,14 +2935,14 @@ svg {
 
 .usuario-informacion strong {
     color: #334155;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 650;
     overflow-wrap: anywhere;
 }
 
 .usuario-informacion > span {
     color: #64748b;
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
 }
 
 .usuario-informacion .usuario-actual {
@@ -2947,7 +2983,7 @@ svg {
     gap: 7px;
     padding: 6px 10px;
     border-radius: 7px;
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
     font-weight: 650;
     white-space: nowrap;
 }
@@ -3017,7 +3053,7 @@ svg {
     padding: 7px 10px;
     border: 1px solid transparent;
     border-radius: 7px;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     font-weight: 650;
     white-space: nowrap;
     transition: background 0.2s;
@@ -3068,7 +3104,7 @@ svg {
     gap: 5px;
     padding: 5px;
     color: #64748b;
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
     white-space: nowrap;
 }
 
@@ -3079,7 +3115,7 @@ svg {
 
 .sin-rol-aviso {
     color: #92400e;
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
     text-align: center;
 }
 
@@ -3112,14 +3148,14 @@ svg {
 .tabla-vacia h3 {
     margin: 0 0 7px;
     color: var(--primary);
-    font-size: 15px;
+    font-size: calc(15px * var(--fc-font-scale, 1));
     font-weight: 650;
 }
 
 .tabla-vacia p {
     margin: 0 0 15px;
     color: #64748b;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
 }
 
 /* =========================================================
@@ -3134,7 +3170,7 @@ svg {
     gap: 12px;
     padding: 19px 25px;
     color: #64748b;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
 }
 
 .tabla-footer strong {
@@ -3169,13 +3205,13 @@ svg {
 }
 
 .nota-seguridad strong {
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 650;
 }
 
 .nota-seguridad p {
     margin: 5px 0 0;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     line-height: 1.8;
 }
 
@@ -3224,7 +3260,7 @@ svg {
     }
 
     .banner-contenido h2 {
-        font-size: 18px;
+        font-size: calc(18px * var(--fc-font-scale, 1));
     }
 
     .banner-roles {
@@ -3267,15 +3303,15 @@ svg {
     }
 
     .indicador-numero {
-        font-size: 27px;
+        font-size: calc(27px * var(--fc-font-scale, 1));
     }
 
     .indicador-titulo {
-        font-size: 11px;
+        font-size: calc(11px * var(--fc-font-scale, 1));
     }
 
     .indicador-descripcion {
-        font-size: 10px;
+        font-size: calc(10px * var(--fc-font-scale, 1));
     }
 
     .banner-seguridad {
@@ -3301,7 +3337,7 @@ svg {
     }
 
     .banner-etiqueta {
-        font-size: 9px;
+        font-size: calc(9px * var(--fc-font-scale, 1));
         letter-spacing: 0.7px;
     }
 
@@ -3313,7 +3349,7 @@ svg {
     }
 
     .banner-roles strong {
-        font-size: 23px;
+        font-size: calc(23px * var(--fc-font-scale, 1));
     }
 
     .panel-encabezado {
@@ -3322,11 +3358,11 @@ svg {
     }
 
     .panel-encabezado h2 {
-        font-size: 15px;
+        font-size: calc(15px * var(--fc-font-scale, 1));
     }
 
     .panel-encabezado p {
-        font-size: 11px;
+        font-size: calc(11px * var(--fc-font-scale, 1));
     }
 
     .formulario-contenido {
@@ -3373,7 +3409,7 @@ svg {
     }
 
     .tabla-footer-seguridad {
-        font-size: 10px;
+        font-size: calc(10px * var(--fc-font-scale, 1));
     }
 
     .estado-edicion {
@@ -3393,6 +3429,330 @@ svg {
         scroll-behavior: auto !important;
     }
 
+}
+
+
+/* FC-USUARIOS-COMPACTO */
+
+.usuarios-page {
+    gap: var(--fc-space-lg, 16px);
+    font-family: var(--fc-font, Lato, Arial, sans-serif);
+}
+
+.indicadores-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.indicador-card {
+    padding: 14px 16px;
+    min-height: 125px;
+    border-radius: var(--fc-radius-card, 8px);
+    border-color: var(--border);
+    box-shadow: none;
+}
+
+.indicador-card:hover {
+    transform: none;
+    box-shadow: none;
+}
+
+.indicador-activo {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
+}
+
+.indicador-superior {
+    margin-bottom: 8px;
+}
+
+.indicador-icono {
+    width: 34px;
+    height: 34px;
+    border-radius: 5px;
+}
+
+.indicador-icono svg {
+    width: 19px;
+    height: 19px;
+}
+
+.indicador-etiqueta {
+    display: none;
+}
+
+.indicador-titulo {
+    font-size: var(--fc-font-sm);
+    color: #475569;
+}
+
+.indicador-numero {
+    margin: 6px 0;
+    font-size: calc(29px * var(--fc-font-scale, 1));
+}
+
+.indicador-descripcion {
+    font-size: var(--fc-font-xs);
+}
+
+.icono-morado,
+.icono-turquesa,
+.icono-naranjo {
+    background: var(--light);
+    color: var(--accent);
+}
+
+.banner-seguridad {
+    background: var(--light);
+    color: var(--primary);
+    border: 1px solid var(--border);
+    border-radius: var(--fc-radius-card, 8px);
+    padding: 16px 20px;
+    box-shadow: none;
+}
+
+.banner-seguridad::before,
+.banner-seguridad::after {
+    display: none;
+}
+
+.banner-icono {
+    width: 46px;
+    height: 46px;
+    border-radius: 5px;
+    background: #ffffff;
+    border-color: var(--border);
+    color: var(--accent);
+}
+
+.banner-icono svg {
+    width: 26px;
+    height: 26px;
+}
+
+.banner-etiqueta {
+    font-size: var(--fc-font-xs);
+    letter-spacing: .5px;
+}
+
+.banner-contenido h2 {
+    font-size: var(--fc-font-lg);
+    margin: 4px 0;
+}
+
+.banner-contenido p {
+    color: #475569;
+    font-size: var(--fc-font-sm);
+    line-height: 1.5;
+}
+
+.banner-roles {
+    min-width: 120px;
+    padding: 10px 14px;
+    border-radius: 5px;
+    border-color: var(--border);
+    background: #ffffff;
+    color: var(--primary);
+}
+
+.panel {
+    border-radius: var(--fc-radius-card, 8px);
+    border-color: var(--border);
+    box-shadow: none;
+}
+
+.panel-encabezado {
+    padding: 16px 20px;
+}
+
+.panel-icono {
+    width: 36px;
+    height: 36px;
+    border-radius: 5px;
+}
+
+.panel-encabezado h2 {
+    font-size: var(--fc-font-lg);
+}
+
+.formulario-contenido {
+    padding: 20px;
+}
+
+.subtitulo-formulario {
+    margin-bottom: 16px;
+}
+
+.numero-seccion {
+    border-radius: 5px;
+}
+
+.campos-grid {
+    gap: 16px;
+}
+
+.campo {
+    gap: 6px;
+}
+
+.campo label,
+.filtros-contenedor label {
+    font-size: var(--fc-font-sm);
+}
+
+.campo input,
+.campo select,
+.filtros-contenedor select,
+.buscador input {
+    min-height: var(--fc-input-height, 42px);
+    border-radius: var(--fc-radius-input, 3px);
+    font-size: var(--fc-font-base);
+}
+
+.campo input::placeholder,
+.buscador input::placeholder {
+    font-size: var(--fc-font-sm);
+}
+
+.boton-principal,
+.boton-secundario {
+    min-height: var(--fc-button-height, 44px);
+    border-radius: var(--fc-radius-button, 5px);
+    font-size: var(--fc-font-base);
+}
+
+.boton-principal.fc-btn-accion-principal {
+    min-width: 210px;
+    min-height: var(--fc-button-primary-height, 50px);
+    font-weight: 800;
+    padding: 14px 24px;
+}
+
+.boton-principal:hover:not(:disabled) {
+    transform: none;
+}
+
+.boton-cerrar,
+.boton-limpiar,
+.rol-seleccionado,
+.aviso-proteccion,
+.aviso-academico,
+.estado-edicion,
+.mensaje,
+.nota-seguridad {
+    border-radius: 5px;
+}
+
+.separador {
+    margin: 20px 0;
+}
+
+.formulario-acciones {
+    padding: 14px 20px;
+}
+
+.filtros-contenedor {
+    padding: 16px 20px;
+    gap: 12px;
+}
+
+.tabla-contenedor {
+    margin: 0 20px;
+    border-radius: 5px;
+}
+
+.tabla-usuarios {
+    min-width: 1000px;
+}
+
+.tabla-usuarios th {
+    padding: 12px;
+    font-size: var(--fc-font-xs);
+}
+
+.tabla-usuarios td {
+    padding: 12px;
+    font-size: var(--fc-font-sm);
+}
+
+.usuario-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 5px;
+}
+
+.usuario-informacion strong {
+    font-size: var(--fc-font-sm);
+}
+
+.usuario-informacion > span {
+    font-size: var(--fc-font-xs);
+}
+
+.rol-administrador,
+.rol-quimico,
+.rol-tecnico {
+    background: var(--light);
+    color: var(--primary);
+}
+
+.rol-badge,
+.estado-badge {
+    border-radius: 4px;
+    font-size: var(--fc-font-xs);
+}
+
+.boton-tabla {
+    min-height: 34px;
+    border-radius: 5px;
+    font-size: var(--fc-font-xs);
+}
+
+.tabla-footer {
+    padding: 14px 20px;
+}
+
+@media (max-width: 900px) {
+    .indicadores-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+    .indicadores-grid {
+        gap: 8px;
+    }
+
+    .indicador-card {
+        padding: 12px;
+    }
+
+    .formulario-contenido,
+    .panel-encabezado,
+    .filtros-contenedor {
+        padding: 14px;
+    }
+
+    .tabla-contenedor {
+        margin: 0 14px;
+    }
+
+    .boton-principal.fc-btn-accion-principal {
+        min-width: 180px;
+    }
+}
+
+
+/* FC-NUEVOS-ROLES */
+
+.rol-vendedor {
+    background: #E2EFF7;
+    color: #285574;
+}
+
+.rol-clinico {
+    background: #E4FDE1;
+    color: #315F39;
 }
 
 </style>

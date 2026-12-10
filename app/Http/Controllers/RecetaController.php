@@ -6,6 +6,8 @@ use App\Models\DetalleReceta;
 use App\Models\Medicamento;
 use App\Models\Paciente;
 use App\Models\Receta;
+use App\Services\SaldoRecetaService;
+use Illuminate\Support\Str;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -24,6 +26,8 @@ class RecetaController extends Controller
 
     public function index()
     {
+        $servicioSaldo = app(SaldoRecetaService::class);
+
         $recetas = Receta::with([
             'paciente',
             'detalles.medicamento',
@@ -32,10 +36,22 @@ class RecetaController extends Controller
             ->orderByDesc('fecha_emision')
             ->orderByDesc('id')
             ->get()
-            ->map(function ($receta) {
+            ->map(function ($receta) use ($servicioSaldo) {
 
                 $receta->vigencia_actual =
                     $this->obtenerVigencia($receta);
+
+                foreach ($receta->detalles as $detalle) {
+                    $saldo = $servicioSaldo->obtener(
+                        $receta,
+                        (int) $detalle->medicamento_id
+                    );
+
+                    $detalle->cantidad_vendida = $saldo['vendida'];
+                    $detalle->cantidad_dispensada = $saldo['dispensada'];
+                    $detalle->cantidad_utilizada = $saldo['utilizada'];
+                    $detalle->cantidad_disponible = $saldo['disponible'];
+                }
 
                 return $receta;
             });
@@ -137,12 +153,6 @@ class RecetaController extends Controller
     {
         $datos = $request->validate([
 
-            'codigo_receta' => [
-                'required',
-                'string',
-                'max:30',
-                Rule::unique('recetas', 'codigo_receta'),
-            ],
 
             'paciente_id' => [
                 'required',
@@ -170,13 +180,13 @@ class RecetaController extends Controller
             ],
 
             'rut_prescriptor' => [
-                'nullable',
+                'required',
                 'string',
                 'max:12',
             ],
 
             'tipo_receta' => [
-                'nullable',
+                'required',
                 Rule::in([
                     'simple',
                     'retenida',
@@ -185,7 +195,7 @@ class RecetaController extends Controller
             ],
 
             'formato_receta' => [
-                'nullable',
+                'required',
                 Rule::in([
                     'fisica',
                     'digital',
@@ -226,11 +236,7 @@ class RecetaController extends Controller
 
         ], [
 
-            'codigo_receta.required' =>
-                'Debes ingresar el código de la receta.',
 
-            'codigo_receta.unique' =>
-                'Ya existe una receta con ese código.',
 
             'paciente_id.required' =>
                 'Debes seleccionar un paciente.',
@@ -444,7 +450,7 @@ class RecetaController extends Controller
             $receta = Receta::create([
 
                 'codigo_receta' =>
-                    $datos['codigo_receta'],
+                    'TMP-' . Str::random(24),
 
                 'paciente_id' =>
                     $datos['paciente_id'],
@@ -483,6 +489,28 @@ class RecetaController extends Controller
             | Registrar medicamentos prescritos
             |--------------------------------------------------------------------------
             */
+
+            $codigoBase = 'REC-' . str_pad(
+                (string) $receta->id,
+                6,
+                '0',
+                STR_PAD_LEFT
+            );
+
+            $codigo = $codigoBase;
+            $sufijo = 1;
+
+            while (
+                Receta::where('codigo_receta', $codigo)
+                    ->where('id', '!=', $receta->id)
+                    ->exists()
+            ) {
+                $codigo = $codigoBase . '-' . $sufijo++;
+            }
+
+            $receta->update([
+                'codigo_receta' => $codigo,
+            ]);
 
             foreach ($datos['detalles'] as $detalle) {
 

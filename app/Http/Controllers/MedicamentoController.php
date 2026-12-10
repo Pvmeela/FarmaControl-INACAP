@@ -6,6 +6,8 @@ use App\Models\Medicamento;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -88,15 +90,6 @@ class MedicamentoController extends Controller
         ?Medicamento $medicamento = null
     ): array {
 
-        $reglaCodigo = Rule::unique(
-            'medicamentos',
-            'codigo'
-        );
-
-        if ($medicamento) {
-            $reglaCodigo->ignore($medicamento->id);
-        }
-
         $datos = $request->validate([
 
             'nombre' => [
@@ -129,11 +122,33 @@ class MedicamentoController extends Controller
                 'max:150',
             ],
 
-            'codigo' => [
-                'required',
-                'string',
-                'max:50',
-                $reglaCodigo,
+            'cantidad_contenido' => [
+                'nullable',
+                'required_with:unidad_contenido',
+                'numeric',
+                'min:0.0001',
+                'max:99999999.9999',
+                'decimal:0,4',
+            ],
+
+            'unidad_contenido' => [
+                'nullable',
+                'required_with:cantidad_contenido',
+                Rule::in([
+                    'mL',
+                    'L',
+                    'mg',
+                    'g',
+                    'kg',
+                    'mcg',
+                    'unidades',
+                    'comprimidos',
+                    'capsulas',
+                    'dosis',
+                    'sobres',
+                    'ampollas',
+                    'UI',
+                ]),
             ],
 
             'stock_minimo' => [
@@ -185,8 +200,17 @@ class MedicamentoController extends Controller
             'nombre.required' =>
                 'Debes ingresar el nombre del medicamento.',
 
-            'codigo.unique' =>
-                'Ya existe un medicamento con este código.',
+            'cantidad_contenido.required_with' =>
+                'Debes indicar la cantidad de contenido.',
+
+            'cantidad_contenido.min' =>
+                'La cantidad debe ser mayor que cero.',
+
+            'unidad_contenido.required_with' =>
+                'Debes seleccionar la unidad de medida.',
+
+            'unidad_contenido.in' =>
+                'La unidad de medida no es valida.',
 
             'tipo_control.in' =>
                 'La clasificación seleccionada no es válida.',
@@ -315,7 +339,34 @@ class MedicamentoController extends Controller
         $datos['stock_minimo'] =
             $datos['stock_minimo'] ?? 0;
 
-        Medicamento::create($datos);
+        DB::transaction(function () use ($datos) {
+            $datos['codigo'] = 'TMP-' . Str::uuid();
+
+            $medicamento = Medicamento::create($datos);
+
+            $base = 'MED-' . str_pad(
+                (string) $medicamento->id,
+                6,
+                '0',
+                STR_PAD_LEFT
+            );
+
+            $codigo = $base;
+            $sufijo = 1;
+
+            while (
+                Medicamento::where('codigo', $codigo)
+                    ->where('id', '!=', $medicamento->id)
+                    ->exists()
+            ) {
+                $codigo = $base . '-' . $sufijo;
+                $sufijo++;
+            }
+
+            $medicamento->update([
+                'codigo' => $codigo,
+            ]);
+        }, 3);
 
         return redirect()
             ->route('medicamentos.index')

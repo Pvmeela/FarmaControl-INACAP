@@ -9,6 +9,24 @@ class MovimientoInventario extends Model
 {
     protected $table = 'movimientos_inventario';
 
+    protected $appends = [
+        'codigo_interno',
+    ];
+
+    public function getCodigoInternoAttribute(): ?string
+    {
+        if ($this->id === null) {
+            return null;
+        }
+
+        return 'MOV-' . str_pad(
+            (string) $this->id,
+            6,
+            '0',
+            STR_PAD_LEFT
+        );
+    }
+
     protected $fillable = [
         'lote_id',
         'ubicacion_id',

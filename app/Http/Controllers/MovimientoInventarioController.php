@@ -34,7 +34,16 @@ class MovimientoInventarioController extends Controller
 
         $medicamentos = Medicamento::where('activo', true)
             ->orderBy('nombre')
-            ->get(['id', 'nombre', 'codigo']);
+            ->get([
+                'id',
+                'nombre',
+                'codigo',
+                'concentracion',
+                'forma_farmaceutica',
+                'presentacion',
+                'cantidad_contenido',
+                'unidad_contenido',
+            ]);
 
         return inertia('Movimientos/Index', [
             'movimientos' => $movimientos,

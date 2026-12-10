@@ -83,7 +83,7 @@ function imprimir() {
 
             <div class="barra-acciones">
 
-                <Link href="/ventas" class="boton volver">
+                <Link href="/ventas" class="boton volver fc-btn-navegacion">
 
                     <svg viewBox="0 0 24 24" fill="none">
                         <path d="M19 12H5M12 19l-7-7 7-7" />
@@ -563,7 +563,7 @@ function imprimir() {
     padding: 32px 24px 60px;
     background: #f1f5f9;
     color: #334155;
-    font-family: 'Roboto', Arial, sans-serif;
+    font-family: var(--fc-font);
 }
 
 .contenedor {
@@ -595,7 +595,7 @@ function imprimir() {
     gap: 9px;
     padding: 12px 17px;
     border-radius: 10px;
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     font-weight: 600;
     text-decoration: none;
     cursor: pointer;
@@ -658,21 +658,21 @@ function imprimir() {
 }
 
 .etiqueta-superior {
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
     font-weight: 700;
     letter-spacing: 1.5px;
     color: #1d4ed8;
 }
 
 .informacion-pagina h1 {
-    font-size: 27px;
+    font-size: calc(27px * var(--fc-font-scale, 1));
     font-weight: 800;
     color: #172554;
     margin: 7px 0;
 }
 
 .informacion-pagina p {
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     color: #64748b;
 }
 
@@ -685,7 +685,7 @@ function imprimir() {
     background: #ecfdf5;
     border: 1px solid #bbf7d0;
     color: #15803d;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     font-weight: 600;
     white-space: nowrap;
 }
@@ -761,7 +761,7 @@ function imprimir() {
     align-items: center;
     gap: 10px;
     color: #172554;
-    font-size: 29px;
+    font-size: calc(29px * var(--fc-font-scale, 1));
     font-weight: 800;
     letter-spacing: -1px;
 }
@@ -787,13 +787,13 @@ function imprimir() {
 
 .descripcion-marca {
     margin-top: 7px;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     color: #64748b;
 }
 
 .entorno {
     margin-top: 5px;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 700;
     color: #1d4ed8;
 }
@@ -813,7 +813,7 @@ function imprimir() {
 }
 
 .tipo-documento {
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
     font-weight: 700;
     letter-spacing: 2px;
     color: #64748b;
@@ -821,14 +821,14 @@ function imprimir() {
 
 .titulo-documento h2 {
     margin: 9px 0;
-    font-size: 27px;
+    font-size: calc(27px * var(--fc-font-scale, 1));
     font-weight: 800;
     color: #172554;
     letter-spacing: 0.7px;
 }
 
 .titulo-documento p {
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     color: #64748b;
 }
 
@@ -855,7 +855,7 @@ function imprimir() {
 
 .aviso-academico strong {
     display: block;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 800;
     letter-spacing: 0.5px;
 }
@@ -863,13 +863,13 @@ function imprimir() {
 .aviso-academico span {
     display: block;
     margin-top: 3px;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     font-weight: 700;
 }
 
 .aviso-academico p {
     margin-top: 7px;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     line-height: 1.6;
 }
 
@@ -880,7 +880,7 @@ function imprimir() {
 }
 
 .titulo-seccion {
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 0.7px;
@@ -903,7 +903,7 @@ function imprimir() {
 }
 
 .dato span {
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.5px;
@@ -911,7 +911,7 @@ function imprimir() {
 }
 
 .dato strong {
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     color: #172554;
     font-weight: 600;
 }
@@ -925,7 +925,7 @@ function imprimir() {
 .tabla-medicamentos {
     width: 100%;
     border-collapse: collapse;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
 }
 
 .tabla-medicamentos th {
@@ -933,7 +933,7 @@ function imprimir() {
     color: white;
     padding: 13px 12px;
     text-align: left;
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.3px;
@@ -968,7 +968,7 @@ function imprimir() {
 .codigo-medicamento {
     display: block;
     margin-top: 5px;
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
     color: #64748b;
 }
 
@@ -1000,7 +1000,7 @@ function imprimir() {
     align-items: center;
     gap: 15px;
     padding: 10px 5px;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     color: #475569;
 }
 
@@ -1034,19 +1034,19 @@ function imprimir() {
 
 .total-final span {
     display: block;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 800;
 }
 
 .total-final small {
     display: block;
     margin-top: 5px;
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
     color: #64748b;
 }
 
 .total-final strong {
-    font-size: 26px;
+    font-size: calc(26px * var(--fc-font-scale, 1));
     font-weight: 800;
     white-space: nowrap;
 }
@@ -1054,7 +1054,7 @@ function imprimir() {
 .nota-moneda {
     margin-top: 10px;
     text-align: right;
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
     color: #64748b;
 }
 
@@ -1070,14 +1070,14 @@ function imprimir() {
 }
 
 .nota-academica strong {
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     color: #172554;
     font-weight: 700;
 }
 
 .nota-academica p {
     margin-top: 8px;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     color: #64748b;
     line-height: 1.7;
 }
@@ -1092,13 +1092,13 @@ function imprimir() {
 }
 
 .pie-documento strong {
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     color: #172554;
     font-weight: 700;
 }
 
 .pie-documento p {
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
     color: #64748b;
     margin-top: 6px;
 }
@@ -1106,7 +1106,7 @@ function imprimir() {
 .pie-documento span {
     display: block;
     margin-top: 8px;
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
     color: #b91c1c;
     font-weight: 700;
 }
@@ -1118,7 +1118,7 @@ function imprimir() {
     gap: 9px;
     padding: 20px 10px;
     color: #64748b;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     text-align: center;
 }
 
@@ -1140,7 +1140,7 @@ function imprimir() {
     }
 
     .informacion-pagina h1 {
-        font-size: 23px;
+        font-size: calc(23px * var(--fc-font-scale, 1));
     }
 
     .acciones-documento {
@@ -1148,12 +1148,12 @@ function imprimir() {
     }
 
     .boton {
-        font-size: 12px;
+        font-size: calc(12px * var(--fc-font-scale, 1));
         padding: 11px 13px;
     }
 
     .marca-farmacontrol {
-        font-size: 22px;
+        font-size: calc(22px * var(--fc-font-scale, 1));
     }
 
     .icono-marca {
@@ -1166,7 +1166,7 @@ function imprimir() {
     }
 
     .titulo-documento h2 {
-        font-size: 22px;
+        font-size: calc(22px * var(--fc-font-scale, 1));
     }
 
     .tabla-medicamentos {
@@ -1191,15 +1191,15 @@ function imprimir() {
     }
 
     .marca-farmacontrol {
-        font-size: 19px;
+        font-size: calc(19px * var(--fc-font-scale, 1));
     }
 
     .descripcion-marca {
-        font-size: 9px;
+        font-size: calc(9px * var(--fc-font-scale, 1));
     }
 
     .total-final strong {
-        font-size: 21px;
+        font-size: calc(21px * var(--fc-font-scale, 1));
     }
 
 }
@@ -1242,7 +1242,7 @@ function imprimir() {
         position: fixed;
         top: 50%;
         left: 50%;
-        font-size: 70px;
+        font-size: calc(70px * var(--fc-font-scale, 1));
         opacity: 0.075;
     }
 

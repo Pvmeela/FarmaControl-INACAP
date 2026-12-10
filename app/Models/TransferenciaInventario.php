@@ -9,6 +9,24 @@ class TransferenciaInventario extends Model
 {
     protected $table = 'transferencia_inventarios';
 
+    protected $appends = [
+        'codigo_interno',
+    ];
+
+    public function getCodigoInternoAttribute(): ?string
+    {
+        if ($this->id === null) {
+            return null;
+        }
+
+        return 'TRA-' . str_pad(
+            (string) $this->id,
+            6,
+            '0',
+            STR_PAD_LEFT
+        );
+    }
+
     protected $fillable = [
         'lote_id',
         'ubicacion_origen_id',

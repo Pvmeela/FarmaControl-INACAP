@@ -357,28 +357,46 @@ function cantidadEntregadaReceta(recetaId, medicamentoId) {
         )
 }
 
+
 function cantidadPendiente(medicamentoId) {
     if (!recetaSeleccionada.value) return 0
 
-    const cantidadPrescrita = (
-        recetaSeleccionada.value.detalles || []
+    const detalle = recetaSeleccionada.value.detalles?.find(
+        item => mismoId(item.medicamento_id, medicamentoId)
     )
-        .filter(detalle =>
-            mismoId(detalle.medicamento_id, medicamentoId)
-        )
-        .reduce(
-            (total, detalle) =>
-                total + Number(detalle.cantidad_prescrita || 0),
-            0
-        )
 
     return Math.max(
         0,
-        cantidadPrescrita - cantidadEntregadaReceta(
-            recetaSeleccionada.value.id,
-            medicamentoId
-        )
+        Number(detalle?.cantidad_disponible ?? 0)
     )
+}
+
+function codigoDispensacion(dispensacion) {
+    return 'DIS-' + String(dispensacion.id).padStart(6, '0')
+}
+
+function codigoReceta(receta) {
+    if (!receta) return 'Sin receta'
+    return receta.codigo_receta || ('REC-' + String(receta.id).padStart(6, '0'))
+}
+
+function stockMedicamento(medicamento) {
+    return Number(medicamento?.stock_dispensacion ?? 0)
+}
+
+function presentacionMedicamento(medicamento) {
+    if (!medicamento) return ''
+
+    const contenido = medicamento.cantidad_contenido
+        ? Number(medicamento.cantidad_contenido).toLocaleString('es-CL')
+            + ' ' + (medicamento.unidad_contenido || '')
+        : ''
+
+    return [
+        medicamento.forma_farmaceutica,
+        medicamento.presentacion,
+        contenido
+    ].filter(Boolean).join(' · ')
 }
 
 const medicamentosDisponibles = computed(() => {
@@ -418,10 +436,34 @@ const pendienteReceta = computed(() =>
         : 0
 )
 
+
+const stockActual = computed(() =>
+    stockMedicamento(medicamentoSeleccionado.value)
+)
+
 const maximoEntregable = computed(() =>
-    modalidad.value === 'programa'
-        ? Math.min(pendienteReceta.value, cuotaDisponible.value)
-        : pendienteReceta.value
+    Math.max(
+        0,
+        Math.min(
+            pendienteReceta.value,
+            stockActual.value,
+            modalidad.value === 'programa'
+                ? cuotaDisponible.value
+                : Infinity
+        )
+    )
+)
+
+const requiereQuimico = computed(() =>
+    activo(medicamentoSeleccionado.value?.es_controlado) ||
+    ['retenida', 'cheque'].includes(
+        recetaSeleccionada.value?.tipo_receta
+    )
+)
+
+const autorizadoFarmaceutico = computed(() =>
+    !requiereQuimico.value ||
+    rolUsuario.value === 'Quimico Farmaceutico'
 )
 
 // VALIDACIONES
@@ -575,6 +617,7 @@ const puedeRegistrar = computed(() =>
         recetaSeleccionada.value &&
         medicamentoSeleccionado.value &&
         programaValido.value &&
+        autorizadoFarmaceutico.value &&
         retiranteValido.value &&
         form.alergias_revisadas === true &&
         Number.isInteger(Number(form.cantidad)) &&
@@ -682,6 +725,10 @@ const dispensacionesFiltradas = computed(() => {
     return props.dispensaciones.filter(dispensacion => {
         const contenido = normalizar([
             dispensacion.id,
+            codigoDispensacion(dispensacion),
+            dispensacion.receta?.codigo_receta,
+            dispensacion.retirante_nombre,
+            dispensacion.retirante_rut,
             nombrePaciente(dispensacion.paciente),
             dispensacion.paciente?.rut,
             formatearRut(dispensacion.paciente?.rut),
@@ -737,7 +784,7 @@ function limpiarFiltros() {
             <!-- NAVEGACIÓN -->
 
             <div class="navegacion">
-                <Link href="/dashboard" class="volver">
+                <Link href="/dashboard" class="volver fc-btn-navegacion">
                     <svg viewBox="0 0 24 24">
                         <path :d="iconos.volver" />
                     </svg>
@@ -769,7 +816,7 @@ function limpiarFiltros() {
                     <button
                         v-if="puedeDispensar"
                         type="button"
-                        class="boton principal"
+                        class="boton principal fc-btn-primary fc-btn-accion-principal"
                         :disabled="form.processing"
                         @click="mostrarFormulario
                             ? cancelarFormulario()
@@ -781,59 +828,12 @@ function limpiarFiltros() {
 
                         {{
                             mostrarFormulario
-                                ? 'Cerrar registro'
-                                : 'Nueva dispensación'
+                                ? 'CERRAR REGISTRO' : 'REGISTRAR DISPENSACIÓN'
                         }}
                     </button>
                 </div>
 
-                <div class="banner-ilustracion">
-                    <svg viewBox="0 0 250 220">
-                        <circle cx="125" cy="110" r="95" opacity=".2" />
-                        <circle cx="125" cy="110" r="78" opacity=".15" />
 
-                        <rect
-                            x="65" y="55"
-                            width="115" height="125"
-                            rx="16"
-                            fill="#ffffff"
-                            fill-opacity=".25"
-                        />
-
-                        <rect
-                            x="83" y="35"
-                            width="80" height="25"
-                            rx="7"
-                            fill="#e3d5f5"
-                        />
-
-                        <rect
-                            x="79" y="87"
-                            width="87" height="62"
-                            rx="8"
-                            fill="#ffffff"
-                            fill-opacity=".3"
-                        />
-
-                        <path
-                            d="M122 99v37 M104 117h36"
-                            stroke-width="5"
-                        />
-
-                        <g transform="rotate(-35 183 170)">
-                            <rect
-                                x="164" y="135"
-                                width="38" height="70"
-                                rx="19"
-                                fill="#f8f7fc"
-                            />
-                            <path d="M164 170h38" />
-                        </g>
-
-                        <path d="M35 55v20 M25 65h20" />
-                        <path d="M210 50v20 M200 60h20" />
-                    </svg>
-                </div>
             </section>
 
             <!-- INDICADORES -->
@@ -893,7 +893,7 @@ function limpiarFiltros() {
             <section
                 v-if="mostrarFormulario && puedeDispensar"
                 ref="formularioRef"
-                class="panel formulario-panel"
+                class="panel formulario-panel fc-card"
             >
                 <div class="panel-encabezado">
                     <div class="encabezado-identidad">
@@ -1252,7 +1252,7 @@ function limpiarFiltros() {
                                         :key="receta.id"
                                         :value="receta.id"
                                     >
-                                        Receta #{{ receta.id }}
+                                        {{ codigoReceta(receta) }}
                                         — {{ formatearFecha(receta.fecha_emision) }}
                                     </option>
                                 </select>
@@ -1296,6 +1296,7 @@ function limpiarFiltros() {
                                         {{ nombreMedicamento(medicamento) }}
                                         — Pendiente:
                                         {{ cantidadPendiente(medicamento.id) }}
+                                        | Stock: {{ stockMedicamento(medicamento) }}
                                     </option>
                                 </select>
 
@@ -1323,7 +1324,7 @@ function limpiarFiltros() {
                         >
                             <div class="receta-titulo">
                                 <strong>
-                                    Receta #{{ recetaSeleccionada.id }}
+                                    {{ codigoReceta(recetaSeleccionada) }}
                                 </strong>
 
                                 <span class="estado verde">
@@ -1352,7 +1353,7 @@ function limpiarFiltros() {
                             </div>
 
                             <div class="tabla-contenedor">
-                                <table>
+                                <table class="fc-table">
                                     <thead>
                                         <tr>
                                             <th>Medicamento prescrito</th>
@@ -1395,6 +1396,63 @@ function limpiarFiltros() {
                         </div>
 
                         <!-- CONTROL DE CUOTAS -->
+
+
+                        <div
+                            v-if="medicamentoSeleccionado"
+                            class="resumen-medicamento"
+                        >
+                            <div class="resumen-identidad">
+                                <strong>
+                                    {{ nombreMedicamento(medicamentoSeleccionado) }}
+                                </strong>
+
+                                <small>
+                                    {{ presentacionMedicamento(medicamentoSeleccionado) }}
+                                </small>
+
+                                <span
+                                    v-if="activo(medicamentoSeleccionado.es_controlado)"
+                                    class="estado ambar"
+                                >
+                                    Medicamento controlado
+                                </span>
+                            </div>
+
+                            <div class="resumen-unidades">
+                                <div>
+                                    <span>Saldo de receta</span>
+                                    <strong>{{ pendienteReceta }}</strong>
+                                </div>
+
+                                <div>
+                                    <span>Stock en dispensación</span>
+                                    <strong :class="stockActual > 0 ? 'texto-verde' : 'texto-rojo'">
+                                        {{ stockActual }}
+                                    </strong>
+                                </div>
+
+                                <div>
+                                    <span>Máximo entregable</span>
+                                    <strong>{{ maximoEntregable }}</strong>
+                                </div>
+                            </div>
+
+                            <div
+                                v-if="stockActual === 0"
+                                class="aviso rojo"
+                            >
+                                No hay stock utilizable en el área de dispensación.
+                                Revisa el inventario y las transferencias internas.
+                            </div>
+
+                            <div
+                                v-if="!autorizadoFarmaceutico"
+                                class="aviso ambar"
+                            >
+                                Esta entrega debe ser realizada por un químico farmacéutico.
+                            </div>
+                        </div>
 
                         <section
                             v-if="modalidad === 'programa' && medicamentoCanasta"
@@ -1735,7 +1793,7 @@ function limpiarFiltros() {
                         <!-- CONFIRMACIÓN -->
 
                         <div class="paso-titulo">
-                            <span>04</span>
+                            <span>05</span>
 
                             <div>
                                 <h3>Confirmación de entrega</h3>
@@ -1914,7 +1972,7 @@ function limpiarFiltros() {
                 </span>
             </div>
 
-            <section class="panel">
+            <section class="panel fc-card">
 
                 <!-- FILTROS -->
 
@@ -1998,7 +2056,7 @@ function limpiarFiltros() {
                     v-if="dispensacionesFiltradas.length"
                     class="tabla-contenedor historial-tabla"
                 >
-                    <table>
+                    <table class="fc-table">
                         <thead>
                             <tr>
                                 <th>Registro</th>
@@ -2007,6 +2065,7 @@ function limpiarFiltros() {
                                 <th>Medicamentos</th>
                                 <th>Alergias</th>
                                 <th>Retirante</th>
+                                <th>Responsable</th>
                                 <th>Comprobante</th>
                             </tr>
                         </thead>
@@ -2033,7 +2092,7 @@ function limpiarFiltros() {
                                     </small>
 
                                     <small>
-                                        Receta #{{ dispensacion.receta_id || '—' }}
+                                        {{ codigoReceta(dispensacion.receta) }}
                                     </small>
                                 </td>
 
@@ -2286,7 +2345,7 @@ function limpiarFiltros() {
     min-width: 0;
     padding-bottom: 90px;
     color: var(--texto);
-    font-family: 'Roboto', Arial, sans-serif;
+    font-family: var(--fc-font);
 }
 
 svg {
@@ -2336,7 +2395,7 @@ a:focus-visible {
     background: white;
     color: var(--principal);
     text-decoration: none;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 600;
     transition: .2s;
 }
@@ -2353,7 +2412,7 @@ a:focus-visible {
 
 .fecha-actual {
     color: var(--secundario);
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     text-transform: capitalize;
 }
 
@@ -2391,7 +2450,7 @@ a:focus-visible {
     border: 1px solid #ffffff90;
     border-radius: 7px;
     color: var(--principal);
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
     font-weight: 700;
     letter-spacing: .9px;
 }
@@ -2416,7 +2475,7 @@ a:focus-visible {
     max-width: 570px;
     margin: 0 0 24px;
     color: var(--principal);
-    font-size: 14px;
+    font-size: calc(14px * var(--fc-font-scale, 1));
     line-height: 1.8;
 }
 
@@ -2440,7 +2499,7 @@ a:focus-visible {
     padding: 11px 16px;
     border: 1px solid transparent;
     border-radius: 9px;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 600;
     white-space: nowrap;
     cursor: pointer;
@@ -2485,7 +2544,7 @@ a:focus-visible {
 
 .titulo-bloque h2 {
     margin: 0 0 5px;
-    font-size: 19px;
+    font-size: calc(19px * var(--fc-font-scale, 1));
     font-weight: 750;
     letter-spacing: -.4px;
 }
@@ -2493,7 +2552,7 @@ a:focus-visible {
 .titulo-bloque p {
     margin: 0;
     color: var(--secundario);
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     line-height: 1.6;
 }
 
@@ -2545,19 +2604,19 @@ a:focus-visible {
 
 .indicador-texto span {
     color: #6e6879;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 600;
 }
 
 .indicador-texto strong {
-    font-size: 30px;
+    font-size: calc(30px * var(--fc-font-scale, 1));
     font-weight: 750;
     line-height: 1.2;
 }
 
 .indicador-texto small {
     color: var(--secundario);
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
 }
 
 /* COLORES SEMÁNTICOS */
@@ -2639,14 +2698,14 @@ a:focus-visible {
 
 .panel-encabezado h2 {
     margin: 0 0 5px;
-    font-size: 19px;
+    font-size: calc(19px * var(--fc-font-scale, 1));
     font-weight: 750;
 }
 
 .panel-encabezado p {
     margin: 0;
     color: var(--secundario);
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
 }
 
 .formulario-cuerpo {
@@ -2680,21 +2739,21 @@ a:focus-visible {
     border-radius: 10px;
     background: var(--lavanda);
     color: var(--principal);
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 700;
     flex-shrink: 0;
 }
 
 .paso-titulo h3 {
     margin: 0 0 4px;
-    font-size: 15px;
+    font-size: calc(15px * var(--fc-font-scale, 1));
     font-weight: 700;
 }
 
 .paso-titulo p {
     margin: 0;
     color: var(--secundario);
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
 }
 
 hr {
@@ -2719,7 +2778,7 @@ hr {
 }
 
 .campo label {
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 650;
 }
 
@@ -2734,7 +2793,7 @@ hr {
     color: var(--texto);
     border: 1px solid var(--borde);
     border-radius: 9px;
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     transition: .2s;
 }
 
@@ -2759,13 +2818,13 @@ hr {
 
 .ayuda {
     color: var(--secundario);
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     line-height: 1.6;
 }
 
 .error {
     color: #b74c58;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
 }
 
 .error:empty {
@@ -2793,7 +2852,7 @@ hr {
     border-radius: 50%;
     background: var(--lavanda);
     color: var(--principal);
-    font-size: 16px;
+    font-size: calc(16px * var(--fc-font-scale, 1));
     font-weight: 700;
 }
 
@@ -2805,12 +2864,12 @@ hr {
 }
 
 .paciente-identidad strong {
-    font-size: 14px;
+    font-size: calc(14px * var(--fc-font-scale, 1));
 }
 
 .paciente-identidad span {
     color: var(--secundario);
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
 }
 
 .paciente-etiquetas {
@@ -2835,12 +2894,12 @@ hr {
 }
 
 .alerta-alergias strong {
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
 }
 
 .alerta-alergias p {
     margin: 5px 0 0;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     line-height: 1.7;
 }
 
@@ -2884,13 +2943,13 @@ hr {
 }
 
 .modalidad strong {
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     font-weight: 650;
 }
 
 .modalidad small {
     color: var(--secundario);
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     line-height: 1.5;
 }
 
@@ -2927,13 +2986,13 @@ hr {
 }
 
 .programa-informacion strong {
-    font-size: 15px;
+    font-size: calc(15px * var(--fc-font-scale, 1));
 }
 
 .programa-informacion p {
     margin: 0;
     color: var(--secundario);
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
 }
 
 .canasta-lista {
@@ -2949,7 +3008,7 @@ hr {
     border: 1px solid var(--borde);
     border-radius: 7px;
     color: var(--principal);
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
 }
 
 /* RECETA */
@@ -2968,7 +3027,7 @@ hr {
     display: flex;
     align-items: center;
     gap: 10px;
-    font-size: 14px;
+    font-size: calc(14px * var(--fc-font-scale, 1));
 }
 
 .receta-fechas {
@@ -2976,7 +3035,7 @@ hr {
     flex-wrap: wrap;
     gap: 20px;
     color: var(--secundario);
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
 }
 
 /* CONTROL DE CUOTAS */
@@ -3001,14 +3060,14 @@ hr {
 
 .cuota-encabezado h3 {
     margin: 0 0 6px;
-    font-size: 15px;
+    font-size: calc(15px * var(--fc-font-scale, 1));
     font-weight: 700;
 }
 
 .cuota-encabezado p {
     margin: 0;
     color: var(--secundario);
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
 }
 
 .cuota-indicadores {
@@ -3028,17 +3087,17 @@ hr {
 }
 
 .cuota-indicadores span {
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     color: var(--secundario);
 }
 
 .cuota-indicadores strong {
-    font-size: 28px;
+    font-size: calc(28px * var(--fc-font-scale, 1));
     font-weight: 750;
 }
 
 .cuota-indicadores small {
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     color: var(--secundario);
 }
 
@@ -3064,7 +3123,7 @@ hr {
     display: flex;
     justify-content: space-between;
     gap: 10px;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     color: var(--secundario);
 }
 
@@ -3082,17 +3141,17 @@ hr {
 }
 
 .costo-entrega span {
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 600;
 }
 
 .costo-entrega strong {
-    font-size: 28px;
+    font-size: calc(28px * var(--fc-font-scale, 1));
     font-weight: 750;
 }
 
 .costo-entrega small {
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
 }
 
 .confirmacion {
@@ -3121,12 +3180,12 @@ hr {
 }
 
 .confirmacion strong {
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
 }
 
 .confirmacion small {
     color: var(--secundario);
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     line-height: 1.6;
 }
 
@@ -3135,7 +3194,7 @@ hr {
     border-radius: 8px;
     border: 1px solid var(--borde);
     border-left: 3px solid #a18bbd;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     line-height: 1.7;
 }
 
@@ -3155,7 +3214,7 @@ hr {
     padding: 16px;
     border-radius: 11px;
     margin-bottom: 22px;
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
 }
 
 .notificacion svg {
@@ -3165,7 +3224,7 @@ hr {
 
 .notificacion p {
     margin: 6px 0;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
 }
 
 /* HISTORIAL */
@@ -3175,7 +3234,7 @@ hr {
     background: var(--lavanda);
     color: var(--principal);
     border-radius: 8px;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     font-weight: 600;
     white-space: nowrap;
 }
@@ -3223,14 +3282,14 @@ table {
     width: 100%;
     border-collapse: collapse;
     text-align: left;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
 }
 
 th {
     padding: 15px;
     background: #f4f0f9;
     color: #756587;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     font-weight: 650;
     white-space: nowrap;
     border-bottom: 1px solid var(--borde);
@@ -3253,14 +3312,14 @@ tbody tr:hover {
 
 td strong {
     color: var(--texto);
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 650;
 }
 
 td small {
     display: block;
     margin-top: 5px;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     line-height: 1.6;
     color: var(--secundario);
 }
@@ -3279,7 +3338,7 @@ td small {
     gap: 5px;
     padding: 5px 9px;
     border-radius: 6px;
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
     font-weight: 650;
     white-space: nowrap;
 }
@@ -3338,13 +3397,13 @@ td small {
 
 .estado-vacio h3 {
     margin: 0 0 8px;
-    font-size: 17px;
+    font-size: calc(17px * var(--fc-font-scale, 1));
     font-weight: 700;
 }
 
 .estado-vacio p {
     margin: 0 0 22px;
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     color: var(--secundario);
 }
 
@@ -3435,4 +3494,380 @@ td small {
         animation: none !important;
     }
 }
+
+/* FC-DISPENSACIONES-COMPACTO */
+
+.pagina {
+    --principal: var(--fc-primary, #315F39);
+    --hover: var(--fc-hover, #315F39);
+    --lavanda: var(--fc-light, #E4FDE1);
+    --fondo: var(--fc-background, #F7FBF6);
+    --borde: var(--fc-border, #DCEBDD);
+    --texto: #1E293B;
+    --secundario: #64748B;
+    font-family: var(--fc-font, 'Lato', Arial, sans-serif);
+}
+
+.banner {
+    min-height: 0;
+    padding: 24px;
+    margin-bottom: 22px;
+    background: var(--lavanda);
+    border: 1px solid var(--borde);
+    border-radius: var(--fc-radius-card, 8px);
+    box-shadow: none;
+}
+
+.banner-contenido {
+    max-width: 100%;
+}
+
+.banner-etiqueta {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-size: var(--fc-font-xs);
+    letter-spacing: .6px;
+}
+
+.punto {
+    display: none;
+}
+
+.banner h1 {
+    margin: 10px 0 8px;
+    font-size: var(--fc-font-title);
+    letter-spacing: -.4px;
+}
+
+.banner p {
+    margin-bottom: 18px;
+    max-width: 760px;
+    font-size: var(--fc-font-base);
+    line-height: 1.6;
+}
+
+.boton {
+    min-height: var(--fc-button-height, 44px);
+    border-radius: var(--fc-radius-button, 5px);
+    font-size: var(--fc-font-base);
+    box-shadow: none;
+}
+
+.banner .principal {
+    min-height: 50px;
+    min-width: 240px;
+    padding: 14px 24px;
+    font-weight: 800;
+    background: var(--fc-accent, #427549);
+}
+
+.secundario {
+    background: white;
+    border-color: var(--borde);
+    color: var(--principal);
+}
+
+.navegacion {
+    margin-bottom: 16px;
+}
+
+.indicadores {
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 12px;
+    margin-bottom: 24px;
+}
+
+.tarjeta-indicador {
+    padding: 16px;
+    gap: 12px;
+    border-radius: var(--fc-radius-card, 8px);
+    box-shadow: none;
+}
+
+.tarjeta-indicador:hover {
+    transform: none;
+    border-color: var(--fc-accent);
+}
+
+.indicador-icono {
+    width: 38px;
+    height: 38px;
+    border-radius: 6px;
+}
+
+.indicador-icono svg {
+    width: 21px;
+    height: 21px;
+}
+
+.indicador-texto strong {
+    font-size: var(--fc-font-title);
+}
+
+.indicador-texto span {
+    color: var(--secundario);
+    font-size: var(--fc-font-sm);
+}
+
+.lavanda {
+    background: var(--lavanda);
+    color: var(--principal);
+}
+
+.panel {
+    border-radius: var(--fc-radius-card, 8px);
+    box-shadow: none;
+}
+
+.panel-encabezado {
+    background: var(--fondo);
+    padding: 18px;
+}
+
+.formulario-cuerpo {
+    gap: 16px;
+    padding: 20px;
+}
+
+.formulario-pie {
+    background: var(--fondo);
+    padding: 16px 20px;
+}
+
+.paso-titulo > span {
+    width: 32px;
+    height: 32px;
+    border-radius: 5px;
+}
+
+.campo {
+    gap: 6px;
+}
+
+.campo label {
+    font-size: var(--fc-font-sm);
+}
+
+.campo input,
+.campo select,
+.campo textarea {
+    min-height: var(--fc-input-height, 42px);
+    border-radius: var(--fc-radius-input, 3px);
+    font-size: var(--fc-font-base);
+}
+
+.campo input:focus,
+.campo select:focus,
+.campo textarea:focus {
+    border-color: var(--fc-accent);
+    box-shadow: 0 0 0 2px var(--lavanda);
+}
+
+.campo input:disabled,
+.campo select:disabled,
+.campo textarea:disabled {
+    background: #F1F5F9;
+}
+
+.paciente-ficha,
+.receta-ficha,
+.programa-panel,
+.cuota-panel,
+.confirmacion,
+.modalidad,
+.alerta-alergias,
+.costo-entrega,
+.notificacion {
+    border-radius: var(--fc-radius-card, 8px);
+}
+
+.paciente-ficha,
+.receta-ficha,
+.programa-panel,
+.cuota-panel,
+.confirmacion,
+.modalidad {
+    padding: 14px;
+}
+
+.avatar {
+    border-radius: 6px;
+}
+
+.modalidad.seleccionada {
+    background: var(--lavanda);
+    border-color: var(--fc-accent);
+    box-shadow: none;
+}
+
+.modalidad:hover:not(:disabled) {
+    border-color: var(--fc-accent);
+}
+
+.radio {
+    border-color: var(--borde);
+}
+
+.seleccionada .radio {
+    border-color: var(--fc-accent);
+}
+
+.cuota-panel {
+    background: var(--fondo);
+    border-color: var(--borde);
+}
+
+.cuota-indicadores > div {
+    padding: 14px;
+    border-radius: 6px;
+}
+
+.progreso {
+    background: var(--borde);
+    border-radius: 4px;
+}
+
+.progreso-barra {
+    background: var(--fc-accent);
+    border-radius: 4px;
+}
+
+.progreso-barra.agotado {
+    background: #B74C58;
+}
+
+.aviso {
+    border-left-color: var(--fc-accent);
+}
+
+.aviso.rojo {
+    border-left-color: #B74C58;
+}
+
+.aviso.ambar {
+    border-left-color: #94601C;
+}
+
+.filtros {
+    padding: 16px;
+    gap: 12px;
+}
+
+th {
+    background: var(--fondo);
+    color: var(--principal);
+    padding: 12px;
+    font-size: var(--fc-font-xs);
+}
+
+td {
+    padding: 12px;
+    color: var(--texto);
+    border-bottom-color: var(--borde);
+    font-size: var(--fc-font-sm);
+}
+
+td strong {
+    font-size: var(--fc-font-sm);
+}
+
+tbody tr:hover {
+    background: var(--fondo);
+}
+
+.historial-tabla table {
+    min-width: 1150px;
+}
+
+.estado {
+    border-radius: 4px;
+}
+
+.boton-icono {
+    border-radius: 5px;
+    border: 1px solid var(--borde);
+}
+
+.vacio-icono {
+    background: var(--lavanda);
+    color: var(--principal);
+    border-radius: 8px;
+}
+
+.resumen-medicamento {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px;
+    background: var(--fondo);
+    border: 1px solid var(--borde);
+    border-radius: var(--fc-radius-card, 8px);
+}
+
+.resumen-identidad {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+}
+
+.resumen-identidad strong {
+    font-size: var(--fc-font-md);
+}
+
+.resumen-identidad small {
+    color: var(--secundario);
+    font-size: var(--fc-font-sm);
+}
+
+.resumen-unidades {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.resumen-unidades > div {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px;
+    background: white;
+    border: 1px solid var(--borde);
+    border-radius: 5px;
+}
+
+.resumen-unidades span {
+    font-size: var(--fc-font-sm);
+    color: var(--secundario);
+}
+
+.resumen-unidades strong {
+    font-size: var(--fc-font-title);
+}
+
+button:focus-visible,
+a:focus-visible {
+    outline-color: var(--fc-accent);
+}
+
+@media (max-width: 700px) {
+    .banner {
+        padding: 18px;
+    }
+
+    .formulario-cuerpo {
+        padding: 14px;
+    }
+
+    .resumen-unidades {
+        grid-template-columns: 1fr;
+    }
+
+    .banner .principal {
+        min-width: 0;
+        width: 100%;
+    }
+}
+
 </style>

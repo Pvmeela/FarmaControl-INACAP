@@ -9,6 +9,18 @@ class ProgramaSalud extends Model
 {
     protected $table = 'programas_salud';
 
+    protected $appends = ['codigo_interno'];
+
+    public function getCodigoInternoAttribute(): string
+    {
+        return 'PRG-' . str_pad(
+            (string) $this->id,
+            6,
+            '0',
+            STR_PAD_LEFT
+        );
+    }
+
     protected $fillable = [
         'nombre',
         'tipo',

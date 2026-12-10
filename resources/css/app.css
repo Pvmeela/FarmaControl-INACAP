@@ -1,4 +1,7 @@
-@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700;800&display=swap');
+@import "@fontsource/lato/300.css";
+@import "@fontsource/lato/400.css";
+@import "@fontsource/lato/700.css";
+@import "@fontsource/lato/900.css";
 
 @import 'tailwindcss';
 
@@ -13,18 +16,18 @@
    ========================================== */
 
 @theme {
-    --font-sans: 'Roboto', Arial, sans-serif;
+    --font-sans: 'Lato', Arial, sans-serif;
 
     --color-inacap-red: #E30613;
     --color-inacap-black: #222222;
 
-    --color-privada-primary: #001D39;
-    --color-privada-accent: #0A4174;
-    --color-privada-light: #E5F1F8;
+    --color-privada-primary: #285574;
+    --color-privada-accent: #356B8C;
+    --color-privada-light: #E2EFF7;
 
-    --color-cesfam-primary: #0C0420;
-    --color-cesfam-accent: #7B466A;
-    --color-cesfam-light: #F3E5ED;
+    --color-cesfam-primary: #315F39;
+    --color-cesfam-accent: #427549;
+    --color-cesfam-light: #E4FDE1;
 }
 
 @theme inline {
@@ -39,12 +42,12 @@
 /* PALETA PREDETERMINADA */
 
 :root {
-    --fc-primary: #001D39;
-    --fc-accent: #0A4174;
-    --fc-hover: #49769F;
-    --fc-light: #E5F1F8;
-    --fc-background: #FFFFFF;
-    --fc-border: #DCE8EF;
+    --fc-primary: #285574;
+    --fc-accent: #356B8C;
+    --fc-hover: #285574;
+    --fc-light: #E2EFF7;
+    --fc-background: #F7FAFC;
+    --fc-border: #D7E6EF;
 
     --fc-text: #1E293B;
     --fc-muted: #64748B;
@@ -52,28 +55,46 @@
 
     --fc-radius: 16px;
     --fc-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+    --fc-sidebar: #E2EFF7;
+    --fc-sidebar-activo: #B8D7E8;
+    --fc-sidebar-hover: #D0E5F1;
+    --fc-sidebar-texto: #244B68;
+    --fc-sidebar-detalle: #52778D;
+    --fc-decoracion: #91C0DA;
 }
 
 /* FARMACIA PRIVADA */
 
 [data-entorno="privada"] {
-    --fc-primary: #001D39;
-    --fc-accent: #0A4174;
-    --fc-hover: #49769F;
-    --fc-light: #E5F1F8;
-    --fc-background: #FFFFFF;
-    --fc-border: #DCE8EF;
+    --fc-primary: #285574;
+    --fc-accent: #356B8C;
+    --fc-hover: #285574;
+    --fc-light: #E2EFF7;
+    --fc-background: #F7FAFC;
+    --fc-border: #D7E6EF;
+    --fc-sidebar: #E2EFF7;
+    --fc-sidebar-activo: #B8D7E8;
+    --fc-sidebar-hover: #D0E5F1;
+    --fc-sidebar-texto: #244B68;
+    --fc-sidebar-detalle: #52778D;
+    --fc-decoracion: #91C0DA;
 }
 
 /* FARMACIA CESFAM */
 
 [data-entorno="cesfam"] {
-    --fc-primary: #0C0420;
-    --fc-accent: #7B466A;
-    --fc-hover: #5D3C64;
-    --fc-light: #F3E5ED;
-    --fc-background: #FFFFFF;
-    --fc-border: #E8DCE5;
+    --fc-primary: #315F39;
+    --fc-accent: #427549;
+    --fc-hover: #315F39;
+    --fc-light: #E4FDE1;
+    --fc-background: #F7FBF6;
+    --fc-border: #DCEBDD;
+    --fc-sidebar: #D5F5D2;
+    --fc-sidebar-activo: #A7DCA5;
+    --fc-sidebar-hover: #C6EDC3;
+    --fc-sidebar-texto: #315F39;
+    --fc-sidebar-detalle: #527B55;
+    --fc-decoracion: #A7DCA5;
 }
 
 /* ESTILOS GENERALES */
@@ -84,7 +105,7 @@ html {
 
 body {
     margin: 0;
-    font-family: 'Roboto', Arial, sans-serif;
+    font-family: var(--fc-font);
     background-color: var(--fc-background);
     color: var(--fc-text);
     -webkit-font-smoothing: antialiased;
@@ -135,7 +156,7 @@ textarea {
 
 .fc-card {
     background-color: white;
-    border: 1px solid #E2E8F0;
+    border: 1px solid var(--fc-border);
     border-radius: 12px;
     box-shadow: 0 2px 8px rgba(15,23,42,.04);
     padding: 24px;
@@ -164,7 +185,7 @@ textarea {
     gap: 8px;
     padding: 12px 20px;
     border-radius: 8px;
-    font-size: 14px;
+    font-size: calc(14px * var(--fc-font-scale, 1));
     font-weight: 500;
     text-decoration: none;
 }
@@ -200,7 +221,7 @@ textarea {
 .fc-label {
     display: block;
     margin-bottom: 8px;
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     font-weight: 500;
     color: var(--fc-text);
 }
@@ -212,7 +233,7 @@ textarea {
     border-radius: 8px;
     background-color: white;
     color: var(--fc-text);
-    font-size: 14px;
+    font-size: calc(14px * var(--fc-font-scale, 1));
     font-weight: 400;
 }
 
@@ -233,7 +254,7 @@ textarea {
 .fc-error-message {
     margin-top: 6px;
     color: #B91C1C;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
 }
 
 /* TABLAS */
@@ -241,7 +262,7 @@ textarea {
 .fc-table-container {
     overflow-x: auto;
     background-color: white;
-    border: 1px solid #E2E8F0;
+    border: 1px solid var(--fc-border);
     border-radius: var(--fc-radius);
     box-shadow: var(--fc-shadow);
 }
@@ -249,7 +270,7 @@ textarea {
 .fc-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 14px;
+    font-size: calc(14px * var(--fc-font-scale, 1));
     text-align: left;
 }
 
@@ -260,7 +281,7 @@ textarea {
 
 .fc-table th {
     padding: 16px 20px;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 600;
     letter-spacing: .04em;
     text-transform: uppercase;
@@ -329,16 +350,16 @@ textarea {
     z-index: 50;
     pointer-events: none;
     background-color: rgba(255, 255, 255, .96);
-    border: 1px solid #E2E8F0;
+    border: 1px solid var(--fc-border);
     border-left: 3px solid #E30613;
     border-radius: 8px;
     padding: 8px 12px;
     color: #64748B;
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
     line-height: 1.6;
     text-align: right;
     box-shadow: 0 3px 12px rgba(15, 23, 42, .06);
-    font-family: 'Roboto', Arial, sans-serif;
+    font-family: var(--fc-font);
 }
 
 /* FONDO ANIMADO */
@@ -492,8 +513,8 @@ textarea {
     .fc-watermark {
         bottom: 8px;
         right: 8px;
-        font-size: 9px;
-    font-family: 'Roboto', Arial, sans-serif;
+        font-size: calc(9px * var(--fc-font-scale, 1));
+    font-family: var(--fc-font);
 }
 }
 
@@ -504,7 +525,7 @@ textarea {
 .fc-card {
     padding: 26px;
     border-radius: 12px;
-    border-color: #E2E8F0;
+    border-color: var(--fc-border);
     box-shadow: 0 2px 8px rgba(15,23,42,.04);
 }
 
@@ -515,14 +536,14 @@ textarea {
     min-height: 44px;
     padding: 11px 19px;
     border-radius: 8px;
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     font-weight: 500;
 }
 
 /* Formularios */
 
 .fc-label {
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     font-weight: 500;
     margin-bottom: 9px;
 }
@@ -548,22 +569,22 @@ textarea {
 
 .fc-table th {
     padding: 17px 18px;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     letter-spacing: .4px;
     font-weight: 600;
 }
 
 .fc-table td {
     padding: 17px 18px;
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     line-height: 1.6;
     vertical-align: middle;
-    border-bottom-color: #E8EDF3;
+    border-bottom-color: var(--fc-border);
     font-weight: 400;
 }
 
 .fc-table tbody tr:hover {
-    background: #F8FAFC;
+    background: var(--fc-background);
 }
 
 .fc-table tbody tr:last-child td {
@@ -579,7 +600,7 @@ textarea {
     padding: 18px 20px;
     border-left-width: 4px;
     border-radius: 10px;
-    font-size: 14px;
+    font-size: calc(14px * var(--fc-font-scale, 1));
     line-height: 1.6;
 }
 
@@ -618,4 +639,166 @@ textarea {
     .fc-alert-info {
         padding: 14px 16px;
     }
+}
+
+
+/* FC-TIPOGRAFIA-GLOBAL */
+
+:root {
+    --fc-font: 'Lato', Arial, sans-serif;
+    --font-sans: var(--fc-font);
+}
+
+html,
+body {
+    font-family: var(--fc-font);
+}
+
+button,
+input,
+select,
+textarea {
+    font-family: inherit;
+}
+
+
+/* FC-NAVEGACION-UNIFICADA */
+
+a.fc-btn-navegacion {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 38px;
+    padding: 9px 14px !important;
+    background: var(--fc-light, #E2EFF7) !important;
+    color: var(--fc-primary, #285574) !important;
+    border: 1px solid var(--fc-border, #D7E6EF) !important;
+    border-radius: 7px !important;
+    font-family: 'Lato', sans-serif;
+    font-size: calc(13px * var(--fc-font-scale, 1)) !important;
+    font-weight: 700 !important;
+    line-height: 1.4;
+    text-decoration: none !important;
+    box-shadow: none !important;
+    box-sizing: border-box;
+    transition: background .15s ease, border-color .15s ease;
+}
+
+a.fc-btn-navegacion:hover {
+    background: var(--fc-sidebar-hover, #D0E5F1) !important;
+    border-color: var(--fc-accent, #356B8C) !important;
+    text-decoration: none !important;
+}
+
+a.fc-btn-navegacion:focus-visible {
+    outline: 2px solid var(--fc-accent, #356B8C);
+    outline-offset: 3px;
+}
+
+a.fc-btn-navegacion .fc-icono-volver {
+    width: 17px;
+    height: 17px;
+    flex-shrink: 0;
+    stroke: currentColor;
+}
+
+
+/* ==========================================
+   FC-SISTEMA-DISENO-GLOBAL
+   CONFIGURACION CENTRAL DE FARMACONTROL
+   ========================================== */
+
+:root {
+
+    /* ESCALA GENERAL */
+
+    --fc-font-scale: 1.08;
+
+    /* TIPOGRAFIA */
+
+    --fc-font: 'Lato', Arial, sans-serif;
+
+    --fc-font-xs: calc(12px * var(--fc-font-scale));
+    --fc-font-sm: calc(13px * var(--fc-font-scale));
+    --fc-font-base: calc(14px * var(--fc-font-scale));
+    --fc-font-md: calc(15px * var(--fc-font-scale));
+    --fc-font-lg: calc(18px * var(--fc-font-scale));
+    --fc-font-xl: calc(22px * var(--fc-font-scale));
+    --fc-font-title: calc(26px * var(--fc-font-scale));
+
+    /* BORDES */
+
+    --fc-radius-input: 3px;
+    --fc-radius-button: 5px;
+    --fc-radius-card: 8px;
+
+    /* ALTURAS */
+
+    --fc-input-height: 42px;
+    --fc-button-height: 44px;
+    --fc-button-primary-height: 50px;
+
+    /* ESPACIADOS */
+
+    --fc-space-xs: 4px;
+    --fc-space-sm: 8px;
+    --fc-space-md: 12px;
+    --fc-space-lg: 16px;
+    --fc-space-xl: 24px;
+}
+
+/* TIPOGRAFIA BASE */
+
+body {
+    font-family: var(--fc-font);
+    font-size: var(--fc-font-base);
+    line-height: 1.5;
+}
+
+button,
+input,
+select,
+textarea {
+    font-family: inherit;
+}
+
+/* COMPONENTES GLOBALES */
+
+.fc-card {
+    border-radius: var(--fc-radius-card);
+}
+
+.fc-input {
+    min-height: var(--fc-input-height);
+    border-radius: var(--fc-radius-input);
+    font-size: var(--fc-font-base);
+}
+
+.fc-label {
+    font-size: var(--fc-font-sm);
+}
+
+.fc-btn-primary,
+.fc-btn-secondary {
+    min-height: var(--fc-button-height);
+    border-radius: var(--fc-radius-button);
+    font-size: var(--fc-font-base);
+}
+
+.fc-btn-accion-principal {
+    min-height: var(--fc-button-primary-height);
+    min-width: 210px;
+    padding: 14px 24px;
+    font-size: var(--fc-font-base);
+    font-weight: 700;
+    border-radius: var(--fc-radius-button);
+}
+
+.fc-table th {
+    font-size: var(--fc-font-xs);
+}
+
+.fc-table td {
+    font-size: var(--fc-font-sm);
 }

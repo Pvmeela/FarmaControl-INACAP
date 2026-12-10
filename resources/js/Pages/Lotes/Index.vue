@@ -51,10 +51,23 @@ const filtroEstado = ref('todos')
 const filtroExistencias = ref('todos')
 const filtroUbicacion = ref('todos')
 
+function fechaHoy() {
+    const partes = new Intl.DateTimeFormat('es-CL', {
+        timeZone: 'America/Santiago',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+    }).formatToParts(new Date())
+
+    const obtener = tipo =>
+        partes.find(parte => parte.type === tipo).value
+
+    return `${obtener('year')}-${obtener('month')}-${obtener('day')}`
+}
+
 const form = useForm({
     medicamento_id: '',
-    numero_lote: '',
-    fecha_recepcion: '',
+    fecha_recepcion: fechaHoy(),
     fecha_vencimiento: '',
     cantidad_inicial: '',
 })
@@ -89,6 +102,42 @@ function fecha(valor) {
 
     return `${dia}-${mes}-${anio}`
 }
+
+function textoContenido(medicamento) {
+    if (
+        !medicamento ||
+        medicamento.cantidad_contenido == null ||
+        medicamento.cantidad_contenido === '' ||
+        !medicamento.unidad_contenido
+    ) {
+        return ''
+    }
+
+    const cantidad = new Intl.NumberFormat('es-CL', {
+        maximumFractionDigits: 4,
+    }).format(Number(medicamento.cantidad_contenido))
+
+    const unidad = medicamento.unidad_contenido === 'capsulas'
+        ? 'cápsulas'
+        : medicamento.unidad_contenido
+
+    return `${cantidad} ${unidad}`
+}
+
+function textoPresentacion(medicamento) {
+    return [
+        medicamento?.presentacion,
+        textoContenido(medicamento),
+    ].filter(Boolean).join(' · ')
+}
+
+const medicamentoSeleccionado = computed(() =>
+    props.medicamentos.find(
+        medicamento =>
+            String(medicamento.id) ===
+            String(form.medicamento_id)
+    )
+)
 
 function normalizar(texto) {
     return String(texto ?? '')
@@ -222,6 +271,9 @@ const lotesFiltrados = computed(() => {
         const coincideBusqueda = [
             lote.medicamento?.nombre,
             lote.medicamento?.codigo,
+            lote.codigo_interno,
+            lote.medicamento?.concentracion,
+            textoPresentacion(lote.medicamento),
             lote.numero_lote,
         ].some(valor =>
             normalizar(valor).includes(texto)
@@ -281,6 +333,7 @@ async function alternarFormulario() {
     mensajeExito.value = ''
 
     if (mostrarFormulario.value) {
+        form.fecha_recepcion = fechaHoy()
         await nextTick()
 
         formularioRef.value?.scrollIntoView({
@@ -721,9 +774,32 @@ function guardarLote() {
                                         :value="medicamento.id"
                                     >
                                         {{ medicamento.nombre }}
+                                        {{ medicamento.concentracion
+                                            ? ' · ' + medicamento.concentracion
+                                            : '' }}
+                                        {{ textoPresentacion(medicamento)
+                                            ? ' · ' + textoPresentacion(medicamento)
+                                            : '' }}
                                         - {{ medicamento.codigo }}
                                     </option>
                                 </select>
+
+                                <div
+                                    v-if="medicamentoSeleccionado"
+                                    class="detalle-medicamento"
+                                >
+                                    <strong>
+                                        {{ medicamentoSeleccionado.nombre }}
+                                    </strong>
+
+                                    <span>
+                                        {{ [
+                                            medicamentoSeleccionado.concentracion,
+                                            medicamentoSeleccionado.forma_farmaceutica,
+                                            textoPresentacion(medicamentoSeleccionado)
+                                        ].filter(Boolean).join(' · ') }}
+                                    </span>
+                                </div>
 
                                 <p
                                     v-if="form.errors.medicamento_id"
@@ -733,30 +809,8 @@ function guardarLote() {
                                 </p>
                             </div>
 
-                            <div class="campo">
-                                <label for="numero_lote">
-                                    Número de lote
-                                    <span class="obligatorio">*</span>
-                                </label>
 
-                                <input
-                                    id="numero_lote"
-                                    v-model="form.numero_lote"
-                                    type="text"
-                                    maxlength="100"
-                                    placeholder="Ej: PAR-2026-001"
-                                    required
-                                />
-
-                                <p
-                                    v-if="form.errors.numero_lote"
-                                    class="error"
-                                >
-                                    {{ form.errors.numero_lote }}
-                                </p>
-                            </div>
-
-                            <div class="campo">
+                            <div class="campo campo-completo">
                                 <label for="cantidad_inicial">
                                     Cantidad recibida
                                     <span class="obligatorio">*</span>
@@ -778,6 +832,15 @@ function guardarLote() {
                                 >
                                     {{ form.errors.cantidad_inicial }}
                                 </p>
+
+                                <small
+                                    v-if="textoContenido(medicamentoSeleccionado)"
+                                    class="ayuda-contenido"
+                                >
+                                    Contenido por unidad:
+                                    {{ textoContenido(medicamentoSeleccionado) }}.
+                                    Ingresa la cantidad de unidades recibidas.
+                                </small>
                             </div>
 
                             <div class="campo campo-completo">
@@ -815,6 +878,7 @@ function guardarLote() {
                                     v-model="form.fecha_recepcion"
                                     type="date"
                                     required
+                                    :max="fechaHoy()"
                                 />
 
                                 <p
@@ -864,8 +928,7 @@ function guardarLote() {
                             </svg>
 
                             <p>
-                                Verifica las cantidades, fechas y número
-                                de lote antes de registrar la recepción.
+                                Verifica las cantidades y fechas antes de registrar la recepción.
                             </p>
                         </div>
 
@@ -931,8 +994,8 @@ function guardarLote() {
                         <input
                             v-model="busqueda"
                             type="search"
-                            aria-label="Buscar medicamento o lote"
-                            placeholder="Buscar medicamento o lote..."
+                            aria-label="Buscar código, medicamento o lote"
+                            placeholder="Buscar código, medicamento o lote..."
                         />
                     </div>
 
@@ -1013,6 +1076,7 @@ function guardarLote() {
                     <table class="tabla">
                         <thead>
                             <tr>
+                                <th>Código interno</th>
                                 <th>Medicamento</th>
                                 <th>Número de lote</th>
                                 <th>Recepción</th>
@@ -1038,6 +1102,12 @@ function guardarLote() {
                                 :key="lote.id"
                             >
                                 <td>
+                                    <span class="codigo-interno">
+                                        {{ lote.codigo_interno }}
+                                    </span>
+                                </td>
+
+                                <td>
                                     <div class="medicamento-nombre">
                                         <div class="medicamento-icono">
                                             <svg viewBox="0 0 24 24">
@@ -1050,6 +1120,13 @@ function guardarLote() {
                                                 {{ lote.medicamento?.nombre
                                                     ?? 'Sin medicamento' }}
                                             </strong>
+
+                                            <small
+                                                v-if="textoPresentacion(lote.medicamento)"
+                                                class="contenido-lote"
+                                            >
+                                                {{ textoPresentacion(lote.medicamento) }}
+                                            </small>
 
                                             <small>
                                                 {{ lote.medicamento?.codigo
@@ -1146,8 +1223,8 @@ function guardarLote() {
                             <tr v-if="lotesFiltrados.length === 0">
                                 <td
                                     :colspan="stockOtrasUbicaciones > 0
-                                        ? 10
-                                        : 9"
+                                        ? 11
+                                        : 10"
                                 >
                                     <div class="sin-resultados">
                                         <div class="icono-seccion">
@@ -1287,7 +1364,7 @@ button:disabled {
     gap: 8px;
     padding: 12px 18px;
     border-radius: 9px;
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     font-weight: 600;
 }
 
@@ -1312,7 +1389,7 @@ button:disabled {
 
 .boton-enlace {
     color: var(--fc-accent);
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 600;
     text-align: left;
 }
@@ -1372,7 +1449,7 @@ button:disabled {
 }
 
 .etiqueta {
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
     text-transform: uppercase;
     letter-spacing: 1.4px;
     font-weight: 600;
@@ -1381,13 +1458,13 @@ button:disabled {
 
 .fefo-texto h2 {
     margin: 7px 0;
-    font-size: 21px;
+    font-size: calc(21px * var(--fc-font-scale, 1));
     font-weight: 700;
 }
 
 .fefo-texto p {
     max-width: 650px;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     line-height: 1.8;
     color: rgba(255,255,255,.9);
 }
@@ -1428,7 +1505,7 @@ button:disabled {
 
 .indicador-superior > span {
     color: #64748b;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     font-weight: 600;
 }
 
@@ -1467,7 +1544,7 @@ button:disabled {
 .cantidad {
     display: block;
     margin: 13px 0 6px;
-    font-size: 30px;
+    font-size: calc(30px * var(--fc-font-scale, 1));
     font-weight: 700;
     color: var(--fc-primary);
     overflow-wrap: anywhere;
@@ -1486,7 +1563,7 @@ button:disabled {
 }
 
 .tarjeta-indicador p {
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     line-height: 1.6;
     color: #64748b;
 }
@@ -1525,14 +1602,14 @@ button:disabled {
 
 .tarjeta-encabezado h2 {
     color: var(--fc-primary);
-    font-size: 16px;
+    font-size: calc(16px * var(--fc-font-scale, 1));
     font-weight: 700;
 }
 
 .tarjeta-encabezado p {
     margin-top: 4px;
     color: #64748b;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
 }
 
 .contador {
@@ -1540,7 +1617,7 @@ button:disabled {
     border-radius: 20px;
     background: var(--fc-light);
     color: var(--fc-primary);
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     font-weight: 600;
 }
 
@@ -1585,7 +1662,7 @@ button:disabled {
 }
 
 .etiqueta-ubicacion {
-    font-size: 9px;
+    font-size: calc(9px * var(--fc-font-scale, 1));
     font-weight: 700;
     letter-spacing: 1px;
     color: var(--fc-accent);
@@ -1593,7 +1670,7 @@ button:disabled {
 
 .ubicacion h3 {
     color: var(--fc-primary);
-    font-size: 15px;
+    font-size: calc(15px * var(--fc-font-scale, 1));
     font-weight: 700;
 }
 
@@ -1601,14 +1678,14 @@ button:disabled {
     display: block;
     margin: 8px 0;
     color: var(--fc-primary);
-    font-size: 36px;
+    font-size: calc(36px * var(--fc-font-scale, 1));
     font-weight: 700;
     letter-spacing: -1px;
 }
 
 .ubicacion p {
     color: #64748b;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
 }
 
 .barra-ubicacion {
@@ -1654,7 +1731,7 @@ button:disabled {
     flex-wrap: wrap;
     gap: 10px;
     color: #475569;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
 }
 
 .resumen-superior strong {
@@ -1674,7 +1751,7 @@ button:disabled {
     display: flex;
     flex-wrap: wrap;
     gap: 20px;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     color: #64748b;
 }
 
@@ -1706,7 +1783,7 @@ button:disabled {
     padding-bottom: 12px;
     border-bottom: 1px solid #edf0f5;
     color: var(--fc-primary);
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     font-weight: 700;
 }
 
@@ -1732,7 +1809,7 @@ button:disabled {
     display: block;
     margin-bottom: 8px;
     color: #475569;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 600;
 }
 
@@ -1750,7 +1827,7 @@ button:disabled {
     border-radius: 8px;
     background: white;
     color: #334155;
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     outline: none;
 }
 
@@ -1774,13 +1851,13 @@ button:disabled {
 
 .ubicacion-recepcion strong {
     display: block;
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
 }
 
 .ubicacion-recepcion small {
     display: block;
     margin-top: 5px;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     color: #64748b;
 }
 
@@ -1794,7 +1871,7 @@ button:disabled {
     border-radius: 9px;
     background: var(--fc-light);
     color: var(--fc-primary);
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     line-height: 1.7;
 }
 
@@ -1811,7 +1888,7 @@ button:disabled {
 
 .formulario-inferior small {
     color: #64748b;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
 }
 
 .acciones-formulario {
@@ -1824,7 +1901,7 @@ button:disabled {
     display: block;
     margin-top: 6px;
     color: #dc2626;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
 }
 
 /* MENSAJES */
@@ -1836,7 +1913,7 @@ button:disabled {
     gap: 12px;
     padding: 16px;
     border-radius: 10px;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     line-height: 1.7;
 }
 
@@ -1886,7 +1963,7 @@ button:disabled {
     border: none;
     outline: none;
     color: #334155;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
 }
 
 .buscador:focus-within {
@@ -1897,7 +1974,7 @@ button:disabled {
 .filtros select {
     width: auto;
     min-width: 150px;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
 }
 
 /* TABLA */
@@ -1912,7 +1989,7 @@ button:disabled {
     min-width: 1120px;
     border-collapse: collapse;
     text-align: left;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
 }
 
 .tabla thead {
@@ -1922,7 +1999,7 @@ button:disabled {
 
 .tabla th {
     padding: 15px;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     font-weight: 700;
     white-space: nowrap;
 }
@@ -1953,14 +2030,14 @@ button:disabled {
 .medicamento-nombre strong {
     display: block;
     color: var(--fc-primary);
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 600;
 }
 
 .medicamento-nombre small {
     display: block;
     margin-top: 4px;
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
     color: #64748b;
 }
 
@@ -1970,7 +2047,7 @@ button:disabled {
     border: 1px solid #e2e8f0;
     border-radius: 6px;
     background: #f8fafc;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     white-space: nowrap;
 }
 
@@ -1982,7 +2059,7 @@ button:disabled {
     border-radius: 7px;
     background: var(--fc-light);
     color: var(--fc-primary);
-    font-size: 14px;
+    font-size: calc(14px * var(--fc-font-scale, 1));
     font-weight: 700;
 }
 
@@ -1993,7 +2070,7 @@ button:disabled {
 
 .existencia {
     color: var(--fc-primary);
-    font-size: 16px;
+    font-size: calc(16px * var(--fc-font-scale, 1));
     font-weight: 700;
 }
 
@@ -2001,7 +2078,7 @@ button:disabled {
     display: block;
     margin-top: 4px;
     color: #64748b;
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
 }
 
 .estado {
@@ -2010,7 +2087,7 @@ button:disabled {
     gap: 6px;
     padding: 6px 10px;
     border-radius: 20px;
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
     font-weight: 600;
     white-space: nowrap;
 }
@@ -2045,7 +2122,7 @@ button:disabled {
 .tabla-inferior {
     padding: 16px 22px;
     color: #64748b;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
 }
 
 .sin-resultados {
@@ -2059,12 +2136,12 @@ button:disabled {
 
 .sin-resultados strong {
     color: var(--fc-primary);
-    font-size: 15px;
+    font-size: calc(15px * var(--fc-font-scale, 1));
 }
 
 .sin-resultados p {
     color: #64748b;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
 }
 
 /* INFORMACIÓN COMPLEMENTARIA */
@@ -2082,14 +2159,14 @@ button:disabled {
 .informacion-inventario h3 {
     margin-bottom: 8px;
     color: var(--fc-primary);
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     font-weight: 700;
 }
 
 .informacion-inventario p {
     margin-top: 6px;
     color: #64748b;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     line-height: 1.8;
 }
 
@@ -2135,7 +2212,7 @@ button:disabled {
     }
 
     .cantidad {
-        font-size: 25px;
+        font-size: calc(25px * var(--fc-font-scale, 1));
     }
 
     .panel-fefo {
@@ -2143,7 +2220,7 @@ button:disabled {
     }
 
     .fefo-texto h2 {
-        font-size: 17px;
+        font-size: calc(17px * var(--fc-font-scale, 1));
     }
 
     .boton-fefo {
@@ -2187,7 +2264,7 @@ button:disabled {
 /* FC-INVENTARIO-FINAL */
 
 .modulo-inventario {
-    font-family: 'Roboto', Arial, sans-serif;
+    font-family: var(--fc-font);
     font-weight: 400;
     gap: 20px;
     padding-bottom: 30px;
@@ -2219,7 +2296,7 @@ button:disabled {
 }
 
 .etiqueta {
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
     font-weight: 500;
     letter-spacing: 1px;
     color: var(--fc-accent);
@@ -2228,14 +2305,14 @@ button:disabled {
 
 .fefo-texto h2 {
     margin: 5px 0;
-    font-size: 21px;
+    font-size: calc(21px * var(--fc-font-scale, 1));
     font-weight: 600;
     letter-spacing: -.3px;
 }
 
 .fefo-texto p {
     color: #475569;
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     line-height: 1.6;
 }
 
@@ -2260,9 +2337,9 @@ button:disabled {
     min-height: 40px;
     padding: 10px 16px;
     border-radius: 8px;
-    font-family: 'Roboto', Arial, sans-serif;
+    font-family: var(--fc-font);
     font-weight: 500;
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
 }
 
 .boton-principal {
@@ -2275,7 +2352,7 @@ button:disabled {
 }
 
 .boton-enlace {
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 500;
 }
 
@@ -2308,7 +2385,7 @@ a:focus-visible {
 }
 
 .indicador-superior > span {
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 500;
     color: #334155;
     line-height: 1.5;
@@ -2327,7 +2404,7 @@ a:focus-visible {
 
 .cantidad {
     margin: 9px 0 5px;
-    font-size: 36px;
+    font-size: calc(36px * var(--fc-font-scale, 1));
     font-weight: 700;
     line-height: 1.2;
     letter-spacing: -.8px;
@@ -2335,7 +2412,7 @@ a:focus-visible {
 }
 
 .tarjeta-indicador p {
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     font-weight: 400;
     line-height: 1.5;
 }
@@ -2382,12 +2459,12 @@ a:focus-visible {
 }
 
 .tarjeta-encabezado h2 {
-    font-size: 17px;
+    font-size: calc(17px * var(--fc-font-scale, 1));
     font-weight: 600;
 }
 
 .tarjeta-encabezado p {
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 400;
 }
 
@@ -2398,7 +2475,7 @@ a:focus-visible {
 }
 
 .contador {
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 500;
     border-radius: 6px;
     padding: 6px 10px;
@@ -2438,19 +2515,19 @@ a:focus-visible {
 }
 
 .etiqueta-ubicacion {
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
     font-weight: 500;
     letter-spacing: .6px;
 }
 
 .ubicacion h3 {
-    font-size: 15px;
+    font-size: calc(15px * var(--fc-font-scale, 1));
     font-weight: 600;
 }
 
 .stock-ubicacion {
     margin: 6px 0;
-    font-size: 32px;
+    font-size: calc(32px * var(--fc-font-scale, 1));
     font-weight: 700;
     font-variant-numeric: tabular-nums;
 }
@@ -2491,14 +2568,14 @@ a:focus-visible {
 }
 
 .leyenda {
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     gap: 16px;
 }
 
 .aviso-formulario {
     margin-top: 14px;
     padding: 12px 14px;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     border-radius: 8px;
     line-height: 1.6;
 }
@@ -2510,7 +2587,7 @@ a:focus-visible {
 }
 
 .titulo-grupo {
-    font-size: 14px;
+    font-size: calc(14px * var(--fc-font-scale, 1));
     font-weight: 600;
     margin-bottom: 16px;
     padding-bottom: 10px;
@@ -2525,7 +2602,7 @@ a:focus-visible {
 }
 
 .campo label {
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     font-weight: 500;
     margin-bottom: 7px;
 }
@@ -2534,8 +2611,8 @@ a:focus-visible {
 .campo select,
 .filtros select {
     min-height: 42px;
-    font-family: 'Roboto', Arial, sans-serif;
-    font-size: 13px;
+    font-family: var(--fc-font);
+    font-size: calc(13px * var(--fc-font-scale, 1));
     font-weight: 400;
     border-radius: 8px;
     border-color: #CBD5E1;
@@ -2561,7 +2638,7 @@ a:focus-visible {
 }
 
 .error {
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
 }
 
 /* FILTROS */
@@ -2583,8 +2660,8 @@ a:focus-visible {
 
 .buscador input {
     min-height: 40px;
-    font-family: 'Roboto', Arial, sans-serif;
-    font-size: 13px;
+    font-family: var(--fc-font);
+    font-size: calc(13px * var(--fc-font-scale, 1));
 }
 
 .filtros select {
@@ -2592,7 +2669,7 @@ a:focus-visible {
     width: auto;
     min-width: 0;
     max-width: 100%;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
 }
 
 .filtros .boton-enlace {
@@ -2604,7 +2681,7 @@ a:focus-visible {
 
 .tabla {
     min-width: 980px;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-variant-numeric: tabular-nums;
 }
 
@@ -2615,7 +2692,7 @@ a:focus-visible {
 
 .tabla th {
     padding: 12px 10px;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     font-weight: 600;
     line-height: 1.5;
     white-space: normal;
@@ -2624,7 +2701,7 @@ a:focus-visible {
 .tabla td {
     padding: 12px 10px;
     border-bottom: 1px solid #E2E8F0;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 400;
 }
 
@@ -2653,18 +2730,18 @@ a:focus-visible {
 }
 
 .medicamento-nombre strong {
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 600;
 }
 
 .medicamento-nombre small {
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     margin-top: 3px;
 }
 
 .numero-lote {
     padding: 4px 6px;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     font-weight: 500;
     background: #F8FAFC;
     white-space: normal;
@@ -2675,7 +2752,7 @@ a:focus-visible {
     padding: 4px 8px;
     min-width: 32px;
     border-radius: 6px;
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     font-weight: 600;
 }
 
@@ -2685,25 +2762,25 @@ a:focus-visible {
 }
 
 .existencia {
-    font-size: 15px;
+    font-size: calc(15px * var(--fc-font-scale, 1));
     font-weight: 700;
 }
 
 .unidad {
     margin-top: 3px;
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
 }
 
 .estado {
     padding: 5px 8px;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     font-weight: 500;
     border-radius: 6px;
 }
 
 .tabla-inferior {
     padding: 13px 20px;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
 }
 
 /* MENSAJES OPERACIONALES */
@@ -2728,12 +2805,12 @@ a:focus-visible {
 }
 
 .informacion-inventario h3 {
-    font-size: 14px;
+    font-size: calc(14px * var(--fc-font-scale, 1));
     font-weight: 600;
 }
 
 .informacion-inventario p {
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     line-height: 1.6;
 }
 
@@ -2749,7 +2826,7 @@ a:focus-visible {
     }
 
     .cantidad {
-        font-size: 30px;
+        font-size: calc(30px * var(--fc-font-scale, 1));
     }
 }
 
@@ -2781,7 +2858,7 @@ a:focus-visible {
     }
 
     .fefo-texto h2 {
-        font-size: 18px;
+        font-size: calc(18px * var(--fc-font-scale, 1));
     }
 
     .ubicaciones-grid,
@@ -2797,7 +2874,7 @@ a:focus-visible {
     }
 
     .cantidad {
-        font-size: 28px;
+        font-size: calc(28px * var(--fc-font-scale, 1));
     }
 
     .buscador {
@@ -2817,6 +2894,485 @@ a:focus-visible {
     .indicadores {
         grid-template-columns: 1fr;
     }
+}
+
+
+/* FC-INVENTARIO-COMPACTO */
+
+.modulo-inventario {
+    container-type: inline-size;
+    font-family: var(--fc-font, 'Lato', sans-serif);
+    gap: 16px;
+    padding-bottom: 24px;
+}
+
+/* ENCABEZADO */
+
+.panel-fefo {
+    padding: 16px 20px;
+    gap: 14px;
+    border-radius: 11px;
+    background: var(--fc-light);
+    border: 1px solid var(--fc-border);
+}
+
+.fefo-icono {
+    width: 44px;
+    height: 44px;
+    border-radius: 9px;
+}
+
+.fefo-icono svg {
+    width: 23px;
+    height: 23px;
+}
+
+.fefo-texto h2 {
+    font-size: calc(19px * var(--fc-font-scale, 1));
+    font-weight: 700;
+    margin: 3px 0;
+}
+
+.fefo-texto p {
+    font-size: calc(12px * var(--fc-font-scale, 1));
+    line-height: 1.5;
+}
+
+.etiqueta {
+    font-size: calc(10px * var(--fc-font-scale, 1));
+    letter-spacing: .5px;
+}
+
+/* ACCESOS RAPIDOS */
+
+.accesos-inventario {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+    gap: 8px;
+}
+
+.acceso-inventario {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
+    font-weight: 600;
+    text-decoration: none;
+    background: #FFFFFF;
+    border: 1px solid var(--fc-border);
+    color: var(--fc-primary);
+}
+
+.acceso-inventario:hover {
+    background: var(--fc-light);
+    border-color: var(--fc-accent);
+}
+
+/* INDICADORES COMPACTOS */
+
+.indicadores {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.tarjeta-indicador {
+    min-height: 112px;
+    padding: 13px;
+    border: 1px solid var(--fc-border);
+    border-radius: 10px;
+    background: #FFFFFF;
+    box-shadow: 0 2px 6px rgba(15,23,42,.025);
+}
+
+.indicador-superior {
+    align-items: center;
+    gap: 6px;
+}
+
+.indicador-superior > span {
+    font-size: calc(12px * var(--fc-font-scale, 1));
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.icono-indicador {
+    width: 29px;
+    height: 29px;
+    border-radius: 7px;
+}
+
+.icono-indicador svg {
+    width: 16px;
+    height: 16px;
+}
+
+.cantidad {
+    font-size: calc(29px * var(--fc-font-scale, 1));
+    margin: 6px 0 3px;
+    letter-spacing: -.5px;
+}
+
+.tarjeta-indicador p {
+    font-size: calc(11px * var(--fc-font-scale, 1));
+    line-height: 1.4;
+}
+
+.indicador-naranja,
+.indicador-rojo,
+.indicador-sin-alertas {
+    background: #FFFFFF;
+    border-color: var(--fc-border);
+}
+
+/* TARJETAS GENERALES */
+
+.tarjeta {
+    border: 1px solid var(--fc-border);
+    border-radius: 11px;
+    box-shadow: 0 2px 6px rgba(15,23,42,.025);
+}
+
+.tarjeta-encabezado {
+    padding: 14px 17px;
+    gap: 10px;
+    border-bottom-color: var(--fc-border);
+}
+
+.tarjeta-encabezado h2 {
+    font-size: calc(16px * var(--fc-font-scale, 1));
+    font-weight: 700;
+}
+
+.tarjeta-encabezado p {
+    font-size: calc(12px * var(--fc-font-scale, 1));
+    margin-top: 3px;
+}
+
+.icono-seccion {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+}
+
+.titulo-con-icono {
+    gap: 10px;
+}
+
+/* DISTRIBUCION */
+
+.distribucion-contenido {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    align-items: stretch;
+    gap: 12px;
+    padding: 14px 17px;
+}
+
+.ubicaciones-grid {
+    gap: 12px;
+}
+
+.ubicacion {
+    padding: 13px 15px;
+    background: var(--fc-background);
+    border-radius: 9px;
+}
+
+.ubicacion-superior {
+    margin-bottom: 7px;
+}
+
+.icono-ubicacion {
+    width: 32px;
+    height: 32px;
+}
+
+.etiqueta-ubicacion {
+    font-size: calc(9px * var(--fc-font-scale, 1));
+    letter-spacing: .3px;
+}
+
+.ubicacion h3 {
+    font-size: calc(14px * var(--fc-font-scale, 1));
+    font-weight: 700;
+}
+
+.stock-ubicacion {
+    font-size: calc(29px * var(--fc-font-scale, 1));
+    margin: 4px 0;
+}
+
+.ubicacion p {
+    font-size: calc(11px * var(--fc-font-scale, 1));
+}
+
+.barra-ubicacion {
+    height: 6px;
+    margin: 10px 0;
+}
+
+.resumen-distribucion {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    margin: 0;
+    padding: 15px;
+    background: var(--fc-background);
+    border: 1px solid var(--fc-border);
+}
+
+.barra-distribucion {
+    height: 9px;
+    flex-shrink: 0;
+    margin: 15px 0;
+}
+
+.leyenda {
+    gap: 9px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
+}
+
+.distribucion-contenido > .aviso-formulario {
+    grid-column: 1 / -1;
+    margin-top: 0;
+}
+
+/* FORMULARIO */
+
+.formulario {
+    padding: 17px;
+}
+
+.titulo-grupo {
+    background: var(--fc-light);
+    color: var(--fc-primary);
+    border: none;
+    border-radius: 6px;
+    padding: 9px 12px;
+    margin-bottom: 12px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
+    font-weight: 700;
+}
+
+.segundo-grupo {
+    margin-top: 17px;
+}
+
+.campos-grid {
+    gap: 13px;
+}
+
+.campo label {
+    font-size: calc(12px * var(--fc-font-scale, 1));
+    font-weight: 600;
+    margin-bottom: 6px;
+}
+
+.campo input,
+.campo select,
+.filtros select {
+    min-height: 40px;
+    padding: 9px 11px;
+    border-color: var(--fc-border);
+    border-radius: 7px;
+}
+
+.ubicacion-recepcion {
+    padding: 10px 12px;
+    background: var(--fc-background);
+}
+
+.aviso-formulario {
+    padding: 10px 12px;
+    margin-top: 12px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
+    line-height: 1.5;
+}
+
+.formulario-inferior {
+    margin-top: 17px;
+    padding-top: 14px;
+}
+
+/* FILTROS Y TABLA */
+
+.filtros {
+    gap: 8px;
+    padding: 12px 17px;
+    background: var(--fc-background);
+    border-bottom-color: var(--fc-border);
+}
+
+.buscador {
+    border-color: var(--fc-border);
+}
+
+.tabla {
+    min-width: 900px;
+}
+
+.tabla th {
+    padding: 11px 9px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
+    font-weight: 700;
+}
+
+.tabla td {
+    padding: 11px 9px;
+    border-bottom-color: var(--fc-border);
+}
+
+.tabla tbody tr:nth-child(even) {
+    background: var(--fc-background);
+}
+
+.tabla tbody tr:hover {
+    background: var(--fc-light);
+}
+
+.medicamento-nombre {
+    gap: 8px;
+}
+
+.medicamento-nombre strong {
+    font-weight: 700;
+}
+
+.stock-etiqueta {
+    background: transparent;
+    padding: 2px 5px;
+    font-size: calc(14px * var(--fc-font-scale, 1));
+}
+
+.stock-cero {
+    color: #64748B;
+}
+
+.estado {
+    font-size: calc(11px * var(--fc-font-scale, 1));
+    border-radius: 5px;
+}
+
+.tabla-inferior {
+    padding: 11px 17px;
+}
+
+/* INFORMACION COMPLEMENTARIA */
+
+.informacion-inventario {
+    padding: 13px 16px;
+    background: var(--fc-background);
+    border-color: var(--fc-border);
+}
+
+.informacion-inventario p {
+    font-size: calc(11px * var(--fc-font-scale, 1));
+    line-height: 1.5;
+}
+
+/* ADAPTACION AL ESPACIO DISPONIBLE */
+
+@container (max-width: 1050px) {
+    .indicadores {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .distribucion-contenido {
+        grid-template-columns: 1fr;
+    }
+}
+
+@container (max-width: 600px) {
+    .indicadores {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .ubicaciones-grid,
+    .campos-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .panel-fefo,
+    .formulario,
+    .distribucion-contenido,
+    .tarjeta-encabezado,
+    .filtros {
+        padding: 12px;
+    }
+
+    .cantidad {
+        font-size: calc(25px * var(--fc-font-scale, 1));
+    }
+
+    .accesos-inventario {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@container (max-width: 320px) {
+    .indicadores,
+    .accesos-inventario {
+        grid-template-columns: 1fr;
+    }
+}
+
+
+/* FC-LOTES-CODIGO-CONTENIDO */
+
+.codigo-interno {
+    display: inline-block;
+    padding: 5px 8px;
+    border-radius: 5px;
+    background: var(--fc-light);
+    color: var(--fc-primary);
+    font-size: calc(11px * var(--fc-font-scale, 1));
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.detalle-medicamento {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 9px;
+    padding: 10px 12px;
+    border: 1px solid var(--fc-border);
+    border-radius: 7px;
+    background: var(--fc-background);
+}
+
+.detalle-medicamento strong {
+    color: var(--fc-primary);
+    font-size: calc(12px * var(--fc-font-scale, 1));
+    font-weight: 700;
+}
+
+.detalle-medicamento span {
+    color: #64748B;
+    font-size: calc(12px * var(--fc-font-scale, 1));
+    line-height: 1.5;
+}
+
+.ayuda-contenido {
+    display: block;
+    margin-top: 7px;
+    color: #64748B;
+    font-size: calc(11px * var(--fc-font-scale, 1));
+    line-height: 1.5;
+}
+
+.medicamento-nombre .contenido-lote {
+    color: var(--fc-accent);
+    font-weight: 600;
+    font-size: calc(11px * var(--fc-font-scale, 1));
+}
+
+.tabla {
+    min-width: 1020px;
 }
 
 </style>

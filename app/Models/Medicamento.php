@@ -14,6 +14,8 @@ class Medicamento extends Model
         'concentracion',
         'forma_farmaceutica',
         'presentacion',
+        'cantidad_contenido',
+        'unidad_contenido',
         'codigo',
         'activo',
         'stock_minimo',
@@ -30,6 +32,7 @@ class Medicamento extends Model
             'activo' => 'boolean',
             'stock_minimo' => 'integer',
             'precio_venta' => 'decimal:2',
+            'cantidad_contenido' => 'decimal:4',
             'es_controlado' => 'boolean',
             'requiere_receta' => 'boolean',
         ];

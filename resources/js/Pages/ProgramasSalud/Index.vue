@@ -55,15 +55,17 @@ const modoEdicion = ref(false);
 
 const fechaActual = new Date();
 
-const fechaLocal = [
-    fechaActual.getFullYear(),
-    String(fechaActual.getMonth() + 1).padStart(2, '0'),
-    String(fechaActual.getDate()).padStart(2, '0'),
-].join('-');
+const fechaLocal = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Santiago',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+}).format(fechaActual);
 
 const fechaFormateada = fechaActual.toLocaleDateString(
     'es-CL',
     {
+        timeZone: 'America/Santiago',
         weekday: 'long',
         day: 'numeric',
         month: 'long',
@@ -177,24 +179,66 @@ const indicadores = computed(() => [
 
 // FILTROS
 
+function normalizarTexto(valor) {
+    return String(valor ?? '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .trim();
+}
+
+function codigoPrograma(programa) {
+    return programa.codigo_interno ||
+        'PRG-' + String(programa.id).padStart(6, '0');
+}
+
+function textoPresentacion(medicamento) {
+    if (!medicamento) return '';
+
+    const contenido = medicamento.cantidad_contenido &&
+        medicamento.unidad_contenido
+        ? `${Number(medicamento.cantidad_contenido)} ${medicamento.unidad_contenido}`
+        : '';
+
+    return [
+        medicamento.concentracion,
+        medicamento.forma_farmaceutica,
+        medicamento.presentacion,
+        contenido
+    ].filter(Boolean).join(' · ');
+}
+
+const pacientesDisponibles = computed(() => {
+    const programa = props.programas.find(
+        p => String(p.id) === String(formularioAsignacion.programa_id)
+    );
+
+    const asociados = new Set(
+        (programa?.pacientes || []).map(p => String(p.id))
+    );
+
+    return props.pacientes.filter(
+        p => p.activo && !asociados.has(String(p.id))
+    );
+});
+
 const programasFiltrados = computed(() => {
-    const texto = busqueda.value.toLowerCase().trim();
+    const texto = normalizarTexto(busqueda.value);
 
     return props.programas.filter(programa => {
         const coincideBusqueda =
-            programa.nombre.toLowerCase().includes(texto) ||
-            (programa.descripcion || '')
-                .toLowerCase()
-                .includes(texto) ||
+            normalizarTexto(codigoPrograma(programa)).includes(texto) ||
+            normalizarTexto(programa.nombre).includes(texto) ||
+            normalizarTexto(programa.descripcion).includes(texto) ||
             (programa.pacientes || []).some(paciente =>
-                `${paciente.nombres} ${paciente.apellidos} ${paciente.rut || ''}`
-                    .toLowerCase()
-                    .includes(texto)
+                normalizarTexto(
+                    `${paciente.nombres} ${paciente.apellidos} ${paciente.rut || ''}`
+                ).includes(texto)
             ) ||
             (programa.medicamentos || []).some(medicamento =>
-                `${medicamento.nombre} ${medicamento.concentracion || ''} ${medicamento.codigo || ''}`
-                    .toLowerCase()
-                    .includes(texto)
+                normalizarTexto(
+                    `${medicamento.nombre} ${textoPresentacion(medicamento)} ${medicamento.codigo || ''}`
+                ).includes(texto)
             );
 
         const coincideTipo =
@@ -341,6 +385,11 @@ function abrirRegistro() {
     formularioPrograma.clearErrors();
 
     modal.value = 'programa';
+
+    requestAnimationFrame(() => {
+        document.getElementById('registro-programa')
+            ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
 }
 
 function registrarPrograma() {
@@ -564,7 +613,7 @@ function cambiarEstadoMedicamento(programa, medicamento) {
 
                 <Link
                     href="/dashboard"
-                    class="boton-volver"
+                    class="boton-volver fc-btn-navegacion"
                 >
                     <svg
                         viewBox="0 0 24 24"
@@ -622,7 +671,7 @@ function cambiarEstadoMedicamento(programa, medicamento) {
                     <div class="banner-acciones">
 
                         <button
-                            class="boton principal"
+                            class="boton principal fc-btn-accion-principal"
                             @click="abrirRegistro"
                         >
                             <svg
@@ -635,7 +684,7 @@ function cambiarEstadoMedicamento(programa, medicamento) {
                                 <path :d="iconos.agregar" />
                             </svg>
 
-                            Nuevo programa
+                            REGISTRAR PROGRAMA
                         </button>
 
                         <button
@@ -756,7 +805,130 @@ function cambiarEstadoMedicamento(programa, medicamento) {
 
             </section>
 
-            <!-- INDICADORES -->
+
+            <section
+                v-if="modal === 'programa'"
+                id="registro-programa"
+                class="registro-programa fc-card"
+            >
+                <div class="registro-encabezado">
+                    <div>
+                        <h2>Registrar programa de salud</h2>
+                        <p>Completa los datos del nuevo programa asistencial.</p>
+                    </div>
+
+                    <button
+                        type="button"
+                        class="boton secundario"
+                        @click="solicitarCierre"
+                        :disabled="formularioPrograma.processing"
+                    >
+                        Cerrar
+                    </button>
+                </div>
+<form
+                                class="formulario-programa"
+                                @submit.prevent="registrarPrograma"
+                            >
+
+                                <div class="modal-cuerpo">
+
+                                    <div class="campo">
+
+                                        <label for="nombre-programa">
+                                            Nombre del programa *
+                                        </label>
+
+                                        <input
+                                            id="nombre-programa"
+                                            v-model="formularioPrograma.nombre"
+                                            maxlength="150"
+                                            placeholder="Ej. Diabetes mellitus tipo 2"
+                                            required
+                                        />
+
+                                        <span class="error">
+                                            {{ formularioPrograma.errors.nombre }}
+                                        </span>
+
+                                    </div>
+
+                                    <div class="campo">
+
+                                        <label for="tipo-programa">
+                                            Tipo de programa *
+                                        </label>
+
+                                        <select
+                                            id="tipo-programa"
+                                            v-model="formularioPrograma.tipo"
+                                            required
+                                        >
+                                            <option value="GES">
+                                                GES/AUGE
+                                            </option>
+
+                                            <option value="Cronico">
+                                                Pacientes crónicos
+                                            </option>
+                                        </select>
+
+                                        <span class="error">
+                                            {{ formularioPrograma.errors.tipo }}
+                                        </span>
+
+                                    </div>
+
+                                    <div class="campo">
+
+                                        <label for="descripcion-programa">
+                                            Descripción
+                                        </label>
+
+                                        <textarea
+                                            id="descripcion-programa"
+                                            v-model="formularioPrograma.descripcion"
+                                            maxlength="1000"
+                                            rows="4"
+                                            placeholder="Describe el programa de salud..."
+                                        ></textarea>
+
+                                        <span class="error">
+                                            {{ formularioPrograma.errors.descripcion }}
+                                        </span>
+
+                                    </div>
+
+                                </div>
+
+                                <div class="modal-pie">
+
+                                    <button
+                                        type="button"
+                                        class="boton secundario"
+                                        @click="solicitarCierre"
+                                    >
+                                        Cancelar
+                                    </button>
+
+                                    <button
+                                        type="submit"
+                                        class="boton principal"
+                                        :disabled="formularioPrograma.processing"
+                                    >
+                                        {{
+                                            formularioPrograma.processing
+                                                ? 'Guardando...'
+                                                : 'Guardar programa'
+                                        }}
+                                    </button>
+
+                                </div>
+
+                            </form>
+            </section>
+
+<!-- INDICADORES -->
 
             <div class="titulo-bloque">
                 <div>
@@ -775,7 +947,7 @@ function cambiarEstadoMedicamento(programa, medicamento) {
                 <article
                     v-for="indicador in indicadores"
                     :key="indicador.titulo"
-                    class="tarjeta-indicador"
+                    class="tarjeta-indicador fc-card"
                 >
                     <div
                         class="indicador-icono"
@@ -886,7 +1058,7 @@ function cambiarEstadoMedicamento(programa, medicamento) {
 
             <!-- BUSCADOR Y FILTROS -->
 
-            <section class="panel-filtros">
+            <section class="panel-filtros fc-card">
 
                 <div class="campo campo-busqueda">
 
@@ -910,7 +1082,7 @@ function cambiarEstadoMedicamento(programa, medicamento) {
                             id="buscar-programa"
                             v-model="busqueda"
                             type="search"
-                            placeholder="Programa, paciente, RUT o medicamento..."
+                            placeholder="Código, programa, paciente, RUT o medicamento..."
                         />
 
                     </div>
@@ -1031,7 +1203,7 @@ function cambiarEstadoMedicamento(programa, medicamento) {
                 <article
                     v-for="programa in programasFiltrados"
                     :key="programa.id"
-                    class="tarjeta-programa"
+                    class="tarjeta-programa fc-card"
                 >
 
                     <div class="programa-superior">
@@ -1058,6 +1230,9 @@ function cambiarEstadoMedicamento(programa, medicamento) {
                             <div class="programa-texto">
 
                                 <div class="insignias">
+                                    <span class="insignia codigo-programa">
+                                        {{ codigoPrograma(programa) }}
+                                    </span>
 
                                     <span class="insignia tipo">
                                         {{
@@ -1292,7 +1467,7 @@ function cambiarEstadoMedicamento(programa, medicamento) {
 
                         <div v-else class="tabla-contenedor">
 
-                            <table>
+                            <table class="fc-table">
 
                                 <thead>
                                     <tr>
@@ -1332,9 +1507,7 @@ function cambiarEstadoMedicamento(programa, medicamento) {
                                                     </strong>
 
                                                     <small>
-                                                        {{ medicamento.concentracion }}
-                                                        ·
-                                                        {{ medicamento.forma_farmaceutica }}
+                                                        {{ textoPresentacion(medicamento) }}
                                                     </small>
 
                                                     <small>
@@ -1518,7 +1691,7 @@ function cambiarEstadoMedicamento(programa, medicamento) {
 
                         <div v-else class="tabla-contenedor">
 
-                            <table>
+                            <table class="fc-table">
 
                                 <thead>
                                     <tr>
@@ -1638,7 +1811,7 @@ function cambiarEstadoMedicamento(programa, medicamento) {
                 <Transition name="modal">
 
                     <div
-                        v-if="modal"
+                        v-if="modal && modal !== 'programa'"
                         class="modal-fondo"
                         @click.self="solicitarCierre"
                         @keydown.esc="solicitarCierre"
@@ -1718,111 +1891,12 @@ function cambiarEstadoMedicamento(programa, medicamento) {
 
                             <!-- FORMULARIO PROGRAMA -->
 
-                            <form
-                                v-if="modal === 'programa'"
-                                @submit.prevent="registrarPrograma"
-                            >
 
-                                <div class="modal-cuerpo">
-
-                                    <div class="campo">
-
-                                        <label for="nombre-programa">
-                                            Nombre del programa *
-                                        </label>
-
-                                        <input
-                                            id="nombre-programa"
-                                            v-model="formularioPrograma.nombre"
-                                            maxlength="150"
-                                            placeholder="Ej. Diabetes mellitus tipo 2"
-                                            required
-                                        />
-
-                                        <span class="error">
-                                            {{ formularioPrograma.errors.nombre }}
-                                        </span>
-
-                                    </div>
-
-                                    <div class="campo">
-
-                                        <label for="tipo-programa">
-                                            Tipo de programa *
-                                        </label>
-
-                                        <select
-                                            id="tipo-programa"
-                                            v-model="formularioPrograma.tipo"
-                                            required
-                                        >
-                                            <option value="GES">
-                                                GES/AUGE
-                                            </option>
-
-                                            <option value="Cronico">
-                                                Pacientes crónicos
-                                            </option>
-                                        </select>
-
-                                        <span class="error">
-                                            {{ formularioPrograma.errors.tipo }}
-                                        </span>
-
-                                    </div>
-
-                                    <div class="campo">
-
-                                        <label for="descripcion-programa">
-                                            Descripción
-                                        </label>
-
-                                        <textarea
-                                            id="descripcion-programa"
-                                            v-model="formularioPrograma.descripcion"
-                                            maxlength="1000"
-                                            rows="4"
-                                            placeholder="Describe el programa de salud..."
-                                        ></textarea>
-
-                                        <span class="error">
-                                            {{ formularioPrograma.errors.descripcion }}
-                                        </span>
-
-                                    </div>
-
-                                </div>
-
-                                <div class="modal-pie">
-
-                                    <button
-                                        type="button"
-                                        class="boton secundario"
-                                        @click="solicitarCierre"
-                                    >
-                                        Cancelar
-                                    </button>
-
-                                    <button
-                                        type="submit"
-                                        class="boton principal"
-                                        :disabled="formularioPrograma.processing"
-                                    >
-                                        {{
-                                            formularioPrograma.processing
-                                                ? 'Guardando...'
-                                                : 'Guardar programa'
-                                        }}
-                                    </button>
-
-                                </div>
-
-                            </form>
 
                             <!-- FORMULARIO PACIENTE -->
 
                             <form
-                                v-else-if="modal === 'paciente'"
+                                v-if="modal === 'paciente'"
                                 @submit.prevent="asignarPaciente"
                             >
 
@@ -1844,7 +1918,7 @@ function cambiarEstadoMedicamento(programa, medicamento) {
                                             </option>
 
                                             <option
-                                                v-for="paciente in pacientes"
+                                                v-for="paciente in pacientesDisponibles"
                                                 :key="paciente.id"
                                                 :value="paciente.id"
                                             >
@@ -1869,6 +1943,7 @@ function cambiarEstadoMedicamento(programa, medicamento) {
                                         <select
                                             id="programa-asignacion"
                                             v-model="formularioAsignacion.programa_id"
+                                            @change="formularioAsignacion.paciente_id = ''"
                                             required
                                         >
                                             <option value="" disabled>
@@ -1880,7 +1955,7 @@ function cambiarEstadoMedicamento(programa, medicamento) {
                                                 :key="programa.id"
                                                 :value="programa.id"
                                             >
-                                                {{ programa.nombre }}
+                                                {{ codigoPrograma(programa) }} · {{ programa.nombre }}
                                                 — {{ programa.tipo }}
                                             </option>
                                         </select>
@@ -1912,7 +1987,7 @@ function cambiarEstadoMedicamento(programa, medicamento) {
                                     </div>
 
                                     <div
-                                        v-if="!pacientes.length ||
+                                        v-if="!pacientesDisponibles.length ||
                                             !programasActivos.length"
                                         class="aviso"
                                     >
@@ -1937,7 +2012,7 @@ function cambiarEstadoMedicamento(programa, medicamento) {
                                         type="submit"
                                         class="boton principal"
                                         :disabled="formularioAsignacion.processing ||
-                                            !pacientes.length ||
+                                            !pacientesDisponibles.length ||
                                             !programasActivos.length"
                                     >
                                         {{
@@ -1979,7 +2054,7 @@ function cambiarEstadoMedicamento(programa, medicamento) {
                                         <input
                                             v-if="modoEdicion"
                                             id="medicamento-canasta"
-                                            :value="`${medicamentoSeleccionado?.nombre} ${medicamentoSeleccionado?.concentracion}`"
+                                            :value="`${medicamentoSeleccionado?.nombre || ''} · ${textoPresentacion(medicamentoSeleccionado)}`"
                                             readonly
                                         />
 
@@ -1998,8 +2073,7 @@ function cambiarEstadoMedicamento(programa, medicamento) {
                                                 :key="medicamento.id"
                                                 :value="medicamento.id"
                                             >
-                                                {{ medicamento.nombre }}
-                                                {{ medicamento.concentracion }}
+                                                {{ medicamento.nombre }} · {{ textoPresentacion(medicamento) }}
                                                 — {{ medicamento.codigo }}
                                             </option>
                                         </select>
@@ -2173,7 +2247,7 @@ function cambiarEstadoMedicamento(programa, medicamento) {
     --salud-text: #333344;
     --salud-muted: #777181;
 
-    font-family: 'Roboto', Arial, sans-serif;
+    font-family: var(--fc-font);
     color: var(--salud-text);
 }
 
@@ -2222,7 +2296,7 @@ a:focus-visible {
     background: #ffffff;
     color: var(--salud-primary);
     text-decoration: none;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 600;
     transition: all .2s ease;
 }
@@ -2243,7 +2317,7 @@ a:focus-visible {
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     color: var(--salud-muted);
     text-transform: capitalize;
 }
@@ -2285,7 +2359,7 @@ a:focus-visible {
     padding: 7px 11px;
     border: 1px solid #ffffff90;
     border-radius: 7px;
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
     font-weight: 700;
     letter-spacing: .9px;
 }
@@ -2308,7 +2382,7 @@ a:focus-visible {
 
 .banner p {
     max-width: 570px;
-    font-size: 14px;
+    font-size: calc(14px * var(--fc-font-scale, 1));
     line-height: 1.8;
     color: #665579;
     margin: 0;
@@ -2364,7 +2438,7 @@ a:focus-visible {
     padding: 11px 16px;
     border: 1px solid transparent;
     border-radius: 9px;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 600;
     cursor: pointer;
     white-space: nowrap;
@@ -2430,7 +2504,7 @@ a:focus-visible {
 }
 
 .titulo-bloque h2 {
-    font-size: 19px;
+    font-size: calc(19px * var(--fc-font-scale, 1));
     font-weight: 750;
     color: var(--salud-text);
     letter-spacing: -.4px;
@@ -2438,7 +2512,7 @@ a:focus-visible {
 }
 
 .titulo-bloque p {
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     color: var(--salud-muted);
     margin: 0;
     line-height: 1.6;
@@ -2449,7 +2523,7 @@ a:focus-visible {
     align-items: center;
     gap: 7px;
     color: var(--salud-muted);
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
 }
 
 .punto-verde {
@@ -2529,20 +2603,20 @@ a:focus-visible {
 }
 
 .indicador-titulo {
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     color: #6e6879;
     font-weight: 600;
 }
 
 .indicador-informacion strong {
-    font-size: 30px;
+    font-size: calc(30px * var(--fc-font-scale, 1));
     font-weight: 750;
     color: var(--salud-text);
     line-height: 1.2;
 }
 
 .indicador-descripcion {
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     color: #918b9b;
 }
 
@@ -2553,7 +2627,7 @@ a:focus-visible {
     border-radius: 8px;
     background: var(--salud-light);
     color: var(--salud-primary);
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     font-weight: 600;
     white-space: nowrap;
 }
@@ -2580,7 +2654,7 @@ a:focus-visible {
 
 .campo label {
     color: var(--salud-text);
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 650;
 }
 
@@ -2594,7 +2668,7 @@ a:focus-visible {
     border: 1px solid var(--salud-border);
     border-radius: 9px;
     color: var(--salud-text);
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     transition: all .2s ease;
 }
 
@@ -2697,7 +2771,7 @@ a:focus-visible {
 }
 
 .programa-texto h3 {
-    font-size: 20px;
+    font-size: calc(20px * var(--fc-font-scale, 1));
     font-weight: 750;
     color: var(--salud-text);
     margin: 9px 0 5px;
@@ -2705,7 +2779,7 @@ a:focus-visible {
 }
 
 .programa-texto p {
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     color: var(--salud-muted);
     line-height: 1.6;
     margin: 0;
@@ -2723,7 +2797,7 @@ a:focus-visible {
     gap: 6px;
     padding: 5px 9px;
     border-radius: 6px;
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
     font-weight: 650;
     white-space: nowrap;
 }
@@ -2790,12 +2864,12 @@ a:focus-visible {
 }
 
 .resumen-item span {
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     color: var(--salud-muted);
 }
 
 .resumen-item strong {
-    font-size: 23px;
+    font-size: calc(23px * var(--fc-font-scale, 1));
     color: var(--salud-text);
     font-weight: 750;
 }
@@ -2821,7 +2895,7 @@ a:focus-visible {
     border-bottom: 3px solid transparent;
     padding: 15px 4px;
     color: var(--salud-muted);
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     font-weight: 600;
     cursor: pointer;
     white-space: nowrap;
@@ -2847,7 +2921,7 @@ a:focus-visible {
     background: #f0edf4;
     color: var(--salud-muted);
     border-radius: 6px;
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
 }
 
 .seleccionada .numero-pestana {
@@ -2868,14 +2942,14 @@ a:focus-visible {
 }
 
 .seccion-encabezado h4 {
-    font-size: 15px;
+    font-size: calc(15px * var(--fc-font-scale, 1));
     font-weight: 700;
     margin: 0 0 5px;
     color: var(--salud-text);
 }
 
 .seccion-encabezado p {
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     color: var(--salud-muted);
     margin: 0;
 }
@@ -2893,14 +2967,14 @@ table {
     width: 100%;
     border-collapse: collapse;
     text-align: left;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
 }
 
 th {
     padding: 13px 15px;
     background: #f4f0f9;
     color: #756587;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     font-weight: 650;
     white-space: nowrap;
     border-bottom: 1px solid var(--salud-border);
@@ -2923,13 +2997,13 @@ tbody tr:hover {
 
 td strong {
     color: var(--salud-text);
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 650;
 }
 
 td small {
     display: block;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     color: var(--salud-muted);
     margin-top: 4px;
 }
@@ -2959,7 +3033,7 @@ td small {
 }
 
 .avatar-paciente {
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     font-weight: 700;
     border-radius: 50%;
 }
@@ -3018,7 +3092,7 @@ td small {
 
 .pequeno {
     padding: 7px 11px;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
 }
 
 /* ESTADOS VACÍOS */
@@ -3052,14 +3126,14 @@ td small {
 
 .estado-vacio h3 {
     color: var(--salud-text);
-    font-size: 17px;
+    font-size: calc(17px * var(--fc-font-scale, 1));
     font-weight: 700;
     margin: 0 0 8px;
 }
 
 .estado-vacio p {
     max-width: 410px;
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     line-height: 1.7;
     color: var(--salud-muted);
     margin: 0 0 22px;
@@ -3089,13 +3163,13 @@ td small {
 }
 
 .vacio-interno strong {
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     color: var(--salud-text);
     font-weight: 650;
 }
 
 .vacio-interno p {
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     color: var(--salud-muted);
     line-height: 1.6;
     margin: 7px 0 0;
@@ -3110,7 +3184,7 @@ td small {
     padding: 15px 18px;
     border-radius: 11px;
     margin-bottom: 22px;
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
 }
 
 .notificacion > svg {
@@ -3139,7 +3213,7 @@ td small {
     border: none;
     background: transparent;
     color: inherit;
-    font-size: 22px;
+    font-size: calc(22px * var(--fc-font-scale, 1));
     cursor: pointer;
 }
 
@@ -3205,14 +3279,14 @@ td small {
 }
 
 .modal-encabezado h2 {
-    font-size: 19px;
+    font-size: calc(19px * var(--fc-font-scale, 1));
     font-weight: 750;
     color: #333344;
     margin: 0 0 5px;
 }
 
 .modal-encabezado p {
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     color: #806d94;
     margin: 0;
 }
@@ -3255,7 +3329,7 @@ td small {
     text-align: right;
     background: #fcfbfe;
     color: #918b9b;
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
     line-height: 1.6;
 }
 
@@ -3276,12 +3350,12 @@ td small {
 }
 
 .programa-seleccionado span {
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     color: #806d94;
 }
 
 .programa-seleccionado strong {
-    font-size: 14px;
+    font-size: calc(14px * var(--fc-font-scale, 1));
     color: #333344;
 }
 
@@ -3291,14 +3365,14 @@ td small {
     border-left: 3px solid #a18bbd;
     border-radius: 8px;
     padding: 14px;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     color: #777181;
     line-height: 1.7;
 }
 
 .aviso strong {
     color: #665579;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
 }
 
 .aviso p {
@@ -3306,7 +3380,7 @@ td small {
 }
 
 .ayuda {
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     color: #918b9b;
     line-height: 1.6;
 }
@@ -3314,7 +3388,7 @@ td small {
 .error,
 .texto-error {
     color: #bd5363 !important;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
 }
 
 .error:empty {
@@ -3447,7 +3521,7 @@ td small {
     }
 
     .programa-texto h3 {
-        font-size: 17px;
+        font-size: calc(17px * var(--fc-font-scale, 1));
     }
 
     .programa-superior > .boton {
@@ -3469,7 +3543,7 @@ td small {
     }
 
     .modal-encabezado h2 {
-        font-size: 16px;
+        font-size: calc(16px * var(--fc-font-scale, 1));
     }
 }
 
@@ -3481,4 +3555,397 @@ td small {
         animation: none !important;
     }
 }
+
+/* FC-PROGRAMAS-COMPACTO */
+
+.pagina-programas,
+.modal-fondo {
+    --salud-primary: var(--fc-primary, #315F39);
+    --salud-hover: var(--fc-hover, #315F39);
+    --salud-light: var(--fc-light, #E4FDE1);
+    --salud-background: var(--fc-background, #F7FBF6);
+    --salud-border: var(--fc-border, #DCEBDD);
+    --salud-text: #1E293B;
+    --salud-muted: #64748B;
+    font-family: var(--fc-font, Lato, Arial, sans-serif);
+}
+
+/* El modal se encuentra fuera del layout por Teleport. */
+.modal-fondo {
+    --salud-primary: #315F39;
+    --salud-hover: #315F39;
+    --salud-light: #E4FDE1;
+    --salud-background: #F7FBF6;
+    --salud-border: #DCEBDD;
+    background: #172B1D70;
+    backdrop-filter: none;
+}
+
+.banner {
+    min-height: 175px;
+    padding: 24px;
+    background: var(--salud-light);
+    border: 1px solid var(--salud-border);
+    border-radius: var(--fc-radius-card, 8px);
+    box-shadow: none;
+    margin-bottom: 22px;
+}
+
+.circulo-decorativo,
+.banner-ilustracion {
+    display: none;
+}
+
+.banner-etiqueta {
+    background: #FFFFFF;
+    color: var(--salud-primary);
+    border-radius: 3px;
+    border-color: var(--salud-border);
+    letter-spacing: .6px;
+}
+
+.punto {
+    background: var(--salud-primary);
+}
+
+.banner h1 {
+    color: var(--salud-text);
+    font-size: var(--fc-font-title, 26px);
+    margin: 12px 0 8px;
+    letter-spacing: -.4px;
+}
+
+.banner p {
+    color: var(--salud-muted);
+    font-size: var(--fc-font-base, 14px);
+    line-height: 1.6;
+}
+
+.banner-acciones {
+    margin-top: 18px;
+}
+
+.boton {
+    border-radius: var(--fc-radius-button, 5px);
+    min-height: 38px;
+    font-size: var(--fc-font-sm, 13px);
+    box-shadow: none;
+}
+
+.banner-acciones .boton {
+    min-height: var(--fc-button-primary-height, 50px);
+    padding: 12px 20px;
+}
+
+.banner-acciones .principal {
+    min-width: 210px;
+    font-weight: 800;
+}
+
+.principal:hover:not(:disabled),
+.tarjeta-indicador:hover,
+.boton-icono:hover:not(:disabled) {
+    transform: none;
+    box-shadow: none;
+}
+
+.secundario,
+.blanco {
+    background: #FFFFFF;
+    color: var(--salud-primary);
+    border-color: var(--salud-border);
+}
+
+.blanco:hover:not(:disabled),
+.secundario:hover:not(:disabled) {
+    background: var(--salud-light);
+}
+
+.indicadores {
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 12px;
+    margin-bottom: 24px;
+}
+
+.tarjeta-indicador {
+    min-height: 112px;
+    padding: 16px;
+    gap: 12px;
+    border-radius: var(--fc-radius-card, 8px);
+    box-shadow: none;
+}
+
+.tarjeta-indicador:hover {
+    border-color: var(--salud-primary);
+}
+
+.indicador-icono {
+    width: 38px;
+    height: 38px;
+    border-radius: 5px;
+}
+
+.indicador-icono svg {
+    width: 21px;
+    height: 21px;
+}
+
+.indicador-informacion strong {
+    font-size: calc(28px * var(--fc-font-scale, 1));
+}
+
+.indicador-titulo,
+.indicador-descripcion {
+    color: var(--salud-muted);
+}
+
+.lavanda,
+.programa-icono,
+.tipo,
+.celda-icono,
+.avatar-paciente,
+.cobertura,
+.editar,
+.vacio-icono {
+    background: var(--salud-light);
+    color: var(--salud-primary);
+}
+
+.panel-filtros,
+.tarjeta-programa,
+.estado-vacio,
+.tabla-contenedor {
+    border-radius: var(--fc-radius-card, 8px);
+    box-shadow: none;
+}
+
+.panel-filtros {
+    padding: 16px;
+    gap: 12px;
+}
+
+.campo input,
+.campo select,
+.campo textarea {
+    border-radius: var(--fc-radius-input, 3px);
+    font-size: var(--fc-font-base, 14px);
+    border-color: var(--salud-border);
+}
+
+.campo input,
+.campo select {
+    min-height: var(--fc-input-height, 42px);
+}
+
+.campo input:focus,
+.campo select:focus,
+.campo textarea:focus {
+    border-color: var(--salud-primary);
+    box-shadow: 0 0 0 2px var(--salud-light);
+}
+
+.campo input[readonly] {
+    background: var(--salud-background);
+}
+
+.input-icono svg {
+    color: var(--salud-muted);
+}
+
+.programa-superior {
+    padding: 18px;
+}
+
+.programa-icono {
+    width: 44px;
+    height: 44px;
+    border-radius: 5px;
+}
+
+.programa-icono svg {
+    width: 24px;
+    height: 24px;
+}
+
+.programa-texto h3 {
+    font-size: var(--fc-font-lg, 18px);
+}
+
+.codigo-programa {
+    background: #F1F5F9;
+    color: #475569;
+    font-variant-numeric: tabular-nums;
+}
+
+.resumen-programa {
+    padding: 0 18px 16px;
+    gap: 12px;
+}
+
+.resumen-item {
+    background: var(--salud-background);
+    border-color: var(--salud-border);
+    border-radius: 5px;
+    padding: 12px;
+}
+
+.resumen-icono {
+    width: 34px;
+    height: 34px;
+    border-radius: 5px;
+}
+
+.pestanas {
+    padding: 0 18px;
+}
+
+.pestana.seleccionada {
+    border-bottom-color: var(--salud-primary);
+}
+
+.contenido-pestana {
+    padding: 18px;
+}
+
+.tabla-contenedor table {
+    min-width: 780px;
+}
+
+th {
+    background: var(--salud-background);
+    color: var(--salud-primary);
+    padding: 12px;
+}
+
+td {
+    padding: 12px;
+    color: var(--salud-text);
+    border-bottom-color: var(--salud-border);
+}
+
+tbody tr:hover {
+    background: var(--salud-background);
+}
+
+.boton-icono,
+.celda-icono,
+.avatar-paciente {
+    border-radius: 5px;
+}
+
+.modal-panel {
+    border-radius: var(--fc-radius-card, 8px);
+    border-color: var(--salud-border);
+    max-width: 650px;
+}
+
+.modal-encabezado {
+    background: var(--salud-light);
+    border-color: var(--salud-border);
+    padding: 18px;
+}
+
+.modal-encabezado h2,
+.modal-encabezado p,
+.modal-icono,
+.cerrar-modal {
+    color: var(--salud-primary);
+}
+
+.modal-cuerpo {
+    padding: 20px;
+    gap: 16px;
+}
+
+.modal-pie,
+.modal-nota {
+    background: var(--salud-background);
+    border-color: var(--salud-border);
+}
+
+.programa-seleccionado,
+.aviso {
+    background: var(--salud-background);
+    border-color: var(--salud-border);
+    color: var(--salud-muted);
+    border-radius: 5px;
+}
+
+.programa-seleccionado strong,
+.aviso strong {
+    color: var(--salud-primary);
+}
+
+.programa-seleccionado span,
+.ayuda {
+    color: var(--salud-muted);
+}
+
+.registro-programa {
+    background: #FFFFFF;
+    border: 1px solid var(--salud-border);
+    border-radius: var(--fc-radius-card, 8px);
+    margin-bottom: 24px;
+    overflow: hidden;
+    scroll-margin-top: 100px;
+}
+
+.registro-encabezado {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 18px 20px;
+    border-bottom: 1px solid var(--salud-border);
+}
+
+.registro-encabezado h2 {
+    font-size: var(--fc-font-lg, 18px);
+    color: var(--salud-text);
+    font-weight: 750;
+    margin: 0 0 5px;
+}
+
+.registro-encabezado p {
+    color: var(--salud-muted);
+    font-size: var(--fc-font-sm, 13px);
+    margin: 0;
+}
+
+.formulario-programa .modal-cuerpo {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+}
+
+.formulario-programa .campo:last-child {
+    grid-column: 1 / -1;
+}
+
+.vacio-interno {
+    background: var(--salud-background);
+    border-color: var(--salud-border);
+    border-radius: 5px;
+}
+
+button:focus-visible,
+a:focus-visible {
+    outline-color: var(--salud-primary);
+}
+
+@media (max-width: 700px) {
+    .formulario-programa .modal-cuerpo {
+        grid-template-columns: 1fr;
+    }
+
+    .banner {
+        padding: 18px;
+    }
+
+    .banner-acciones .boton {
+        width: 100%;
+        min-width: 0;
+    }
+}
+
 </style>

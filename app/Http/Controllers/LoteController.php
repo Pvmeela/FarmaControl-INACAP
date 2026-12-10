@@ -9,6 +9,7 @@ use App\Services\InventarioService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class LoteController extends Controller
@@ -128,7 +129,16 @@ class LoteController extends Controller
 
         $medicamentos = Medicamento::where('activo', true)
             ->orderBy('nombre')
-            ->get(['id', 'nombre', 'codigo']);
+            ->get([
+                'id',
+                'nombre',
+                'codigo',
+                'concentracion',
+                'forma_farmaceutica',
+                'presentacion',
+                'cantidad_contenido',
+                'unidad_contenido',
+            ]);
 
         return inertia('Lotes/Index', [
             'lotes' => $lotes,
@@ -162,11 +172,6 @@ class LoteController extends Controller
                 'exists:medicamentos,id',
             ],
 
-            'numero_lote' => [
-                'required',
-                'string',
-                'max:100',
-            ],
 
             'fecha_vencimiento' => [
                 'required',
@@ -209,32 +214,37 @@ class LoteController extends Controller
                 ]);
             }
 
-            $existe = Lote::where(
-                'medicamento_id',
-                $datos['medicamento_id']
-            )
-                ->where(
-                    'numero_lote',
-                    $datos['numero_lote']
-                )
-                ->where('entorno', $entorno)
-                ->exists();
-
-            if ($existe) {
-                throw ValidationException::withMessages([
-                    'numero_lote' =>
-                        'Este número de lote ya está registrado para el medicamento.',
-                ]);
-            }
-
             $lote = Lote::create([
                 'medicamento_id' => $datos['medicamento_id'],
                 'entorno' => $entorno,
-                'numero_lote' => $datos['numero_lote'],
+                'numero_lote' => 'TMP-' . Str::uuid(),
                 'fecha_vencimiento' => $datos['fecha_vencimiento'],
                 'fecha_recepcion' => $datos['fecha_recepcion'],
                 'cantidad_inicial' => $datos['cantidad_inicial'],
                 'cantidad_disponible' => $datos['cantidad_inicial'],
+            ]);
+
+            $base = 'SIM-LOT-' . str_pad(
+                (string) $lote->id,
+                6,
+                '0',
+                STR_PAD_LEFT
+            );
+
+            $numeroLote = $base;
+            $sufijo = 1;
+
+            while (
+                Lote::where('numero_lote', $numeroLote)
+                    ->where('id', '!=', $lote->id)
+                    ->exists()
+            ) {
+                $numeroLote = $base . '-' . $sufijo;
+                $sufijo++;
+            }
+
+            $lote->update([
+                'numero_lote' => $numeroLote,
             ]);
 
             $stockUbicacion = $inventario->registrarEntrada(
@@ -251,7 +261,7 @@ class LoteController extends Controller
                 'stock_anterior' => 0,
                 'stock_posterior' => $datos['cantidad_inicial'],
                 'motivo' => 'Registro inicial del lote ' .
-                    $datos['numero_lote'],
+                    $lote->numero_lote,
             ]);
 
         }, 3);

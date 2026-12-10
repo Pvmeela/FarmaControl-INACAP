@@ -120,6 +120,43 @@ const indicadores = computed(() => [
 
 // BÚSQUEDA Y FILTROS
 
+function textoContenido(medicamento) {
+    if (
+        !medicamento ||
+        medicamento.cantidad_contenido == null ||
+        medicamento.cantidad_contenido === '' ||
+        !medicamento.unidad_contenido
+    ) {
+        return ''
+    }
+
+    const cantidad = new Intl.NumberFormat('es-CL', {
+        maximumFractionDigits: 4,
+    }).format(Number(medicamento.cantidad_contenido))
+
+    const unidad = medicamento.unidad_contenido === 'capsulas'
+        ? 'cápsulas'
+        : medicamento.unidad_contenido
+
+    return `${cantidad} ${unidad}`
+}
+
+function textoPresentacion(medicamento) {
+    return [
+        medicamento?.concentracion,
+        medicamento?.presentacion,
+        textoContenido(medicamento),
+    ].filter(Boolean).join(' · ')
+}
+
+const medicamentoSeleccionado = computed(() =>
+    props.medicamentos.find(
+        medicamento =>
+            String(medicamento.id) ===
+            String(form.medicamento_id)
+    )
+)
+
 function normalizar(texto) {
     return String(texto ?? '')
         .normalize('NFD')
@@ -136,9 +173,14 @@ const movimientosFiltrados = computed(() => {
         const usuario = movimiento.usuario
 
         const coincideBusqueda = [
+            movimiento.codigo_interno,
             medicamento?.nombre,
             medicamento?.codigo,
+            textoPresentacion(medicamento),
+            movimiento.lote?.codigo_interno,
             movimiento.lote?.numero_lote,
+            movimiento.ubicacion?.nombre,
+            movimiento.ubicacion?.codigo,
             movimiento.tipo,
             movimiento.motivo,
             usuario?.name,
@@ -176,6 +218,7 @@ function formatearFecha(fecha) {
     }
 
     return fechaObj.toLocaleString('es-CL', {
+        timeZone: 'America/Santiago',
         day: '2-digit',
         month: '2-digit',
         year: 'numeric',
@@ -459,10 +502,26 @@ function registrarSalida() {
                                         :value="medicamento.id"
                                     >
                                         {{ medicamento.nombre }}
+                                        {{ textoPresentacion(medicamento)
+                                            ? ' · ' + textoPresentacion(medicamento)
+                                            : '' }}
                                         —
                                         {{ medicamento.codigo }}
                                     </option>
                                 </select>
+
+                                <div
+                                    v-if="medicamentoSeleccionado"
+                                    class="detalle-medicamento"
+                                >
+                                    <strong>
+                                        {{ medicamentoSeleccionado.nombre }}
+                                    </strong>
+
+                                    <span>
+                                        {{ textoPresentacion(medicamentoSeleccionado) }}
+                                    </span>
+                                </div>
 
                                 <small>
                                     Medicamento que será retirado
@@ -502,6 +561,13 @@ function registrarSalida() {
                                 <small>
                                     Ingresa una cantidad entera
                                     mayor que cero.
+
+                                    <template
+                                        v-if="textoContenido(medicamentoSeleccionado)"
+                                    >
+                                        Contenido por unidad:
+                                        {{ textoContenido(medicamentoSeleccionado) }}.
+                                    </template>
                                 </small>
 
                                 <p
@@ -656,7 +722,7 @@ function registrarSalida() {
                             v-model="busqueda"
                             type="search"
                             aria-label="Buscar movimientos"
-                            placeholder="Buscar medicamento, lote, usuario..."
+                            placeholder="Buscar código, medicamento, lote..."
                         />
                     </div>
 
@@ -692,9 +758,11 @@ function registrarSalida() {
                     <table class="tabla">
                         <thead>
                             <tr>
+                                <th>Código</th>
                                 <th>Fecha y hora</th>
                                 <th>Medicamento</th>
                                 <th>Número de lote</th>
+                                <th>Ubicación</th>
                                 <th>Tipo</th>
                                 <th>Cantidad</th>
                                 <th>Stock anterior</th>
@@ -709,6 +777,14 @@ function registrarSalida() {
                                 v-for="movimiento in movimientosFiltrados"
                                 :key="movimiento.id"
                             >
+                                <!-- CODIGO AUTOMATICO -->
+
+                                <td>
+                                    <span class="codigo-interno">
+                                        {{ movimiento.codigo_interno }}
+                                    </span>
+                                </td>
+
                                 <!-- FECHA -->
 
                                 <td>
@@ -745,6 +821,13 @@ function registrarSalida() {
                                                 }}
                                             </strong>
 
+                                            <small
+                                                v-if="textoPresentacion(movimiento.lote?.medicamento)"
+                                                class="contenido-medicamento"
+                                            >
+                                                {{ textoPresentacion(movimiento.lote?.medicamento) }}
+                                            </small>
+
                                             <small>
                                                 {{
                                                     movimiento.lote
@@ -760,12 +843,34 @@ function registrarSalida() {
                                 <!-- LOTE -->
 
                                 <td>
+                                    <small
+                                        v-if="movimiento.lote?.codigo_interno"
+                                        class="codigo-lote"
+                                    >
+                                        {{ movimiento.lote.codigo_interno }}
+                                    </small>
+
                                     <span class="numero-lote">
                                         {{
                                             movimiento.lote?.numero_lote
                                                 ?? '—'
                                         }}
                                     </span>
+                                </td>
+
+                                <!-- UBICACION -->
+
+                                <td>
+                                    <div class="ubicacion-movimiento">
+                                        <strong>
+                                            {{ movimiento.ubicacion?.nombre
+                                                ?? 'Sin ubicación registrada' }}
+                                        </strong>
+
+                                        <small>
+                                            {{ movimiento.ubicacion?.codigo }}
+                                        </small>
+                                    </div>
                                 </td>
 
                                 <!-- TIPO -->
@@ -876,7 +981,7 @@ function registrarSalida() {
                             <!-- SIN RESULTADOS -->
 
                             <tr v-if="movimientosFiltrados.length === 0">
-                                <td colspan="9">
+                                <td colspan="11">
                                     <div class="sin-resultados">
                                         <div class="icono-vacio">
                                             <svg viewBox="0 0 24 24">
@@ -993,7 +1098,7 @@ button:disabled {
     border-radius: 9px;
     background: var(--fc-accent);
     color: white;
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     font-weight: 600;
 }
 
@@ -1008,7 +1113,7 @@ button:disabled {
     border-radius: 9px;
     background: white;
     color: #475569;
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     font-weight: 600;
 }
 
@@ -1028,7 +1133,7 @@ button:disabled {
     border-radius: 10px;
     background: #ecfdf5;
     color: #166534;
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
 }
 
 /* INDICADORES */
@@ -1069,7 +1174,7 @@ button:disabled {
 
 .indicador-superior > span {
     color: #64748b;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 600;
     line-height: 1.5;
 }
@@ -1102,7 +1207,7 @@ button:disabled {
     display: block;
     margin: 14px 0 5px;
     color: var(--fc-primary);
-    font-size: 34px;
+    font-size: calc(34px * var(--fc-font-scale, 1));
     font-weight: 750;
     letter-spacing: -1px;
     overflow-wrap: anywhere;
@@ -1118,7 +1223,7 @@ button:disabled {
 
 .tarjeta-indicador p {
     color: #64748b;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     line-height: 1.6;
 }
 
@@ -1131,7 +1236,7 @@ button:disabled {
     padding-top: 12px;
     border-top: 1px solid #edf0f5;
     color: var(--fc-accent);
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     font-weight: 600;
 }
 
@@ -1193,7 +1298,7 @@ button:disabled {
 }
 
 .etiqueta-fefo {
-    font-size: 9px;
+    font-size: calc(9px * var(--fc-font-scale, 1));
     font-weight: 600;
     letter-spacing: 1.5px;
     opacity: 0.8;
@@ -1201,14 +1306,14 @@ button:disabled {
 
 .fefo-texto h2 {
     margin: 6px 0;
-    font-size: 19px;
+    font-size: calc(19px * var(--fc-font-scale, 1));
     font-weight: 700;
 }
 
 .fefo-texto p {
     max-width: 650px;
     color: rgba(255, 255, 255, 0.85);
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     line-height: 1.8;
 }
 
@@ -1225,7 +1330,7 @@ button:disabled {
     border-radius: 9px;
     background: rgba(255, 255, 255, 0.1);
     color: white;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 600;
     transition: background 0.2s;
 }
@@ -1274,14 +1379,14 @@ button:disabled {
 
 .tarjeta-encabezado h2 {
     color: var(--fc-primary);
-    font-size: 16px;
+    font-size: calc(16px * var(--fc-font-scale, 1));
     font-weight: 700;
 }
 
 .tarjeta-encabezado p {
     margin-top: 4px;
     color: #64748b;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
 }
 
 .contador {
@@ -1289,7 +1394,7 @@ button:disabled {
     border-radius: 20px;
     background: var(--fc-light);
     color: var(--fc-primary);
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     font-weight: 600;
 }
 
@@ -1321,7 +1426,7 @@ button:disabled {
     padding-bottom: 10px;
     border-bottom: 1px solid #edf0f5;
     color: var(--fc-primary);
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     font-weight: 700;
 }
 
@@ -1343,7 +1448,7 @@ button:disabled {
     display: block;
     margin-bottom: 8px;
     color: #475569;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 600;
 }
 
@@ -1362,7 +1467,7 @@ button:disabled {
     border-radius: 8px;
     background: white;
     color: #334155;
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     outline: none;
     transition: border-color 0.2s, box-shadow 0.2s;
 }
@@ -1389,7 +1494,7 @@ button:disabled {
     display: block;
     margin-top: 7px;
     color: #64748b;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     line-height: 1.6;
 }
 
@@ -1406,7 +1511,7 @@ button:disabled {
 .error {
     margin-top: 6px;
     color: #dc2626;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
 }
 
 .aviso-formulario {
@@ -1419,7 +1524,7 @@ button:disabled {
     border-radius: 9px;
     background: var(--fc-light);
     color: var(--fc-primary);
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     line-height: 1.7;
 }
 
@@ -1435,7 +1540,7 @@ button:disabled {
     border-radius: 9px;
     background: #fff7ed;
     color: #9a3412;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
 }
 
 .formulario-inferior {
@@ -1451,7 +1556,7 @@ button:disabled {
 
 .formulario-inferior > span {
     color: #64748b;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
 }
 
 .acciones-formulario {
@@ -1500,7 +1605,7 @@ button:disabled {
     border: none;
     outline: none;
     color: #334155;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
 }
 
 .buscador input::placeholder {
@@ -1510,14 +1615,14 @@ button:disabled {
 .filtros select {
     width: auto;
     min-width: 185px;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     cursor: pointer;
 }
 
 .boton-limpiar {
     padding: 10px;
     color: var(--fc-accent);
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 600;
 }
 
@@ -1537,7 +1642,7 @@ button:disabled {
     min-width: 1150px;
     border-collapse: collapse;
     text-align: left;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
 }
 
 .tabla thead {
@@ -1547,7 +1652,7 @@ button:disabled {
 
 .tabla th {
     padding: 15px 17px;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     font-weight: 700;
     white-space: nowrap;
 }
@@ -1572,7 +1677,7 @@ button:disabled {
     align-items: center;
     gap: 7px;
     color: #64748b;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     white-space: nowrap;
 }
 
@@ -1607,7 +1712,7 @@ button:disabled {
 .medicamento-nombre strong {
     display: block;
     color: var(--fc-primary);
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 650;
 }
 
@@ -1615,7 +1720,7 @@ button:disabled {
     display: block;
     margin-top: 4px;
     color: #64748b;
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
 }
 
 .numero-lote {
@@ -1625,7 +1730,7 @@ button:disabled {
     border-radius: 6px;
     background: #f8fafc;
     color: #475569;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     font-weight: 600;
     white-space: nowrap;
 }
@@ -1638,7 +1743,7 @@ button:disabled {
     gap: 6px;
     padding: 6px 10px;
     border-radius: 20px;
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
     font-weight: 600;
     white-space: nowrap;
 }
@@ -1664,7 +1769,7 @@ button:disabled {
 }
 
 .cantidad-movimiento {
-    font-size: 15px;
+    font-size: calc(15px * var(--fc-font-scale, 1));
     font-weight: 700;
     white-space: nowrap;
 }
@@ -1681,12 +1786,12 @@ button:disabled {
     display: block;
     margin-top: 3px;
     color: #64748b;
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
 }
 
 .stock-anterior {
     color: #64748b;
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
 }
 
 .stock-posterior {
@@ -1696,7 +1801,7 @@ button:disabled {
     border-radius: 7px;
     background: var(--fc-light);
     color: var(--fc-primary);
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     font-weight: 700;
     text-align: center;
 }
@@ -1708,7 +1813,7 @@ button:disabled {
     align-items: center;
     gap: 8px;
     min-width: 125px;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
 }
 
 .usuario-icono {
@@ -1737,7 +1842,7 @@ button:disabled {
 .tabla-inferior {
     padding: 16px 22px;
     color: #64748b;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
 }
 
 /* SIN RESULTADOS */
@@ -1763,12 +1868,12 @@ button:disabled {
 
 .sin-resultados strong {
     color: var(--fc-primary);
-    font-size: 15px;
+    font-size: calc(15px * var(--fc-font-scale, 1));
 }
 
 .sin-resultados p {
     color: #64748b;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
 }
 
 /* INFORMACIÓN COMPLEMENTARIA */
@@ -1786,13 +1891,13 @@ button:disabled {
 .informacion-movimientos h3 {
     margin-bottom: 8px;
     color: var(--fc-primary);
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     font-weight: 700;
 }
 
 .informacion-movimientos p {
     color: #64748b;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     line-height: 1.8;
 }
 
@@ -1829,7 +1934,7 @@ button:disabled {
     }
 
     .indicador-superior > span {
-        font-size: 11px;
+        font-size: calc(11px * var(--fc-font-scale, 1));
     }
 
     .icono-indicador {
@@ -1849,7 +1954,7 @@ button:disabled {
     }
 
     .cantidad {
-        font-size: 28px;
+        font-size: calc(28px * var(--fc-font-scale, 1));
     }
 
     .panel-fefo {
@@ -1872,7 +1977,7 @@ button:disabled {
     }
 
     .fefo-texto h2 {
-        font-size: 16px;
+        font-size: calc(16px * var(--fc-font-scale, 1));
     }
 
     .boton-fefo {
@@ -1920,4 +2025,361 @@ button:disabled {
         animation: none !important;
     }
 }
+
+/* FC-MOVIMIENTOS-COMPACTO */
+
+.modulo-movimientos {
+    gap: 16px;
+    container-type: inline-size;
+}
+
+.indicadores {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.tarjeta-indicador {
+    grid-column: auto;
+    padding: 14px 16px;
+    border-radius: 11px;
+    background: white;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, .025);
+}
+
+.tarjeta-indicador:first-child {
+    grid-column: auto;
+}
+
+.tarjeta-indicador:hover {
+    transform: none;
+    background: var(--fc-background);
+    border-color: var(--fc-accent);
+}
+
+.indicador-superior > span {
+    font-size: calc(12px * var(--fc-font-scale, 1));
+}
+
+.icono-indicador {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+}
+
+.icono-indicador svg {
+    width: 18px;
+    height: 18px;
+}
+
+.cantidad {
+    margin: 7px 0 3px;
+    font-size: calc(30px * var(--fc-font-scale, 1));
+    line-height: 1.2;
+}
+
+.indicador-inferior {
+    margin-top: 9px;
+    padding-top: 8px;
+    border-color: var(--fc-border);
+    font-size: calc(10px * var(--fc-font-scale, 1));
+}
+
+/* PANEL FEFO CLARO */
+
+.panel-fefo {
+    flex-wrap: wrap;
+    gap: 13px;
+    padding: 15px 18px;
+    border: 1px solid var(--fc-border);
+    border-radius: 10px;
+    background: var(--fc-light);
+    color: var(--fc-primary);
+}
+
+.panel-fefo::after {
+    display: none;
+    content: none;
+}
+
+.fefo-icono {
+    width: 42px;
+    height: 42px;
+    border: 1px solid var(--fc-border);
+    border-radius: 9px;
+    background: white;
+    color: var(--fc-accent);
+}
+
+.fefo-icono svg {
+    width: 23px;
+    height: 23px;
+}
+
+.fefo-texto {
+    min-width: 0;
+}
+
+.etiqueta-fefo {
+    font-size: calc(9px * var(--fc-font-scale, 1));
+    letter-spacing: .7px;
+}
+
+.fefo-texto h2 {
+    margin: 3px 0;
+    font-size: calc(15px * var(--fc-font-scale, 1));
+}
+
+.fefo-texto p {
+    color: #526174;
+    font-size: calc(11px * var(--fc-font-scale, 1));
+    line-height: 1.6;
+}
+
+.boton-fefo {
+    width: auto;
+    margin-left: 0;
+    padding: 9px 12px;
+    border: 1px solid var(--fc-border);
+    border-radius: 7px;
+    background: white;
+    color: var(--fc-primary);
+}
+
+.boton-fefo:hover {
+    background: var(--fc-background);
+}
+
+/* TARJETAS Y FORMULARIOS */
+
+.tarjeta {
+    border-radius: 11px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, .025);
+}
+
+.tarjeta-encabezado {
+    padding: 16px 18px;
+    gap: 12px;
+    border-color: var(--fc-border);
+}
+
+.icono-seccion {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+}
+
+.icono-seccion svg {
+    width: 18px;
+    height: 18px;
+}
+
+.formulario {
+    padding: 18px;
+}
+
+.titulo-grupo {
+    margin-bottom: 14px;
+    padding: 10px 12px;
+    border: none;
+    border-radius: 6px;
+    background: var(--fc-light);
+}
+
+.campos-grid {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 15px;
+}
+
+.campo label {
+    margin-bottom: 6px;
+}
+
+.campo input,
+.campo select,
+.campo textarea,
+.filtros select {
+    min-height: 39px;
+    padding: 9px 12px;
+    border-color: var(--fc-border);
+    border-radius: 7px;
+}
+
+.campo textarea {
+    min-height: 78px;
+}
+
+.campo .input-error {
+    border-color: #ef4444;
+}
+
+.detalle-medicamento {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 8px;
+    padding: 10px 12px;
+    border: 1px solid var(--fc-border);
+    border-radius: 7px;
+    background: var(--fc-background);
+    font-size: calc(12px * var(--fc-font-scale, 1));
+}
+
+.detalle-medicamento strong {
+    color: var(--fc-primary);
+}
+
+.detalle-medicamento span {
+    color: #64748b;
+    line-height: 1.5;
+}
+
+.aviso-formulario {
+    margin-top: 16px;
+    padding: 12px;
+}
+
+.formulario-inferior {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-color: var(--fc-border);
+}
+
+.boton-principal,
+.boton-secundario {
+    padding: 10px 15px;
+    border-radius: 7px;
+}
+
+/* FILTROS Y TABLA */
+
+.filtros {
+    padding: 13px 18px;
+    gap: 10px;
+}
+
+.buscador {
+    border-color: var(--fc-border);
+    border-radius: 7px;
+}
+
+.buscador input {
+    min-height: 39px;
+}
+
+.tabla {
+    min-width: 1280px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
+}
+
+.tabla th {
+    padding: 11px 10px;
+}
+
+.tabla td {
+    padding: 11px 10px;
+}
+
+.codigo-interno {
+    display: inline-block;
+    padding: 5px 8px;
+    border-radius: 5px;
+    background: var(--fc-light);
+    color: var(--fc-primary);
+    font-size: calc(11px * var(--fc-font-scale, 1));
+    font-weight: 700;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.codigo-lote {
+    display: block;
+    margin-bottom: 5px;
+    color: var(--fc-accent);
+    font-size: calc(10px * var(--fc-font-scale, 1));
+    font-weight: 700;
+}
+
+.numero-lote {
+    border-color: var(--fc-border);
+    background: var(--fc-background);
+}
+
+.ubicacion-movimiento {
+    min-width: 115px;
+}
+
+.ubicacion-movimiento strong {
+    display: block;
+    color: var(--fc-primary);
+    font-size: calc(11px * var(--fc-font-scale, 1));
+}
+
+.ubicacion-movimiento small {
+    display: block;
+    margin-top: 4px;
+    color: #64748b;
+    font-size: calc(10px * var(--fc-font-scale, 1));
+}
+
+.medicamento-icono {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+}
+
+.medicamento-nombre {
+    gap: 7px;
+}
+
+.medicamento-nombre .contenido-medicamento {
+    color: var(--fc-accent);
+    font-weight: 600;
+    line-height: 1.5;
+}
+
+.motivo {
+    min-width: 150px;
+    max-width: 240px;
+    line-height: 1.5;
+}
+
+.tabla-inferior {
+    padding: 12px 18px;
+}
+
+.informacion-movimientos {
+    padding: 14px 16px;
+    gap: 12px;
+    border-radius: 10px;
+}
+
+@container (max-width: 700px) {
+    .indicadores {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .tarjeta-indicador:first-child {
+        grid-column: 1 / -1;
+    }
+
+    .campos-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .boton-fefo {
+        width: 100%;
+    }
+}
+
+@container (max-width: 350px) {
+    .indicadores {
+        grid-template-columns: 1fr;
+    }
+
+    .buscador {
+        min-width: 0;
+        flex-basis: 100%;
+    }
+}
+
 </style>

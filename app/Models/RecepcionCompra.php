@@ -9,6 +9,22 @@ class RecepcionCompra extends Model
 {
     protected $table = 'recepciones_compra';
 
+    protected $appends = ['codigo_interno'];
+
+    public function getCodigoInternoAttribute(): ?string
+    {
+        if ($this->id === null) {
+            return null;
+        }
+
+        return 'REC-' . str_pad(
+            (string) $this->id,
+            6,
+            '0',
+            STR_PAD_LEFT
+        );
+    }
+
     protected $fillable = [
         'detalle_orden_compra_id',
         'lote_id',

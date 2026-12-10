@@ -10,6 +10,24 @@ class Lote extends Model
 {
     protected $table = 'lotes';
 
+    protected $appends = [
+        'codigo_interno',
+    ];
+
+    public function getCodigoInternoAttribute(): ?string
+    {
+        if ($this->id === null) {
+            return null;
+        }
+
+        return 'LOT-' . str_pad(
+            (string) $this->id,
+            6,
+            '0',
+            STR_PAD_LEFT
+        );
+    }
+
     protected $fillable = [
         'medicamento_id',
         'entorno',

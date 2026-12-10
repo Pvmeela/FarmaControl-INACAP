@@ -14,6 +14,8 @@ class VerificarUsuarioActivo
         'Administrador',
         'Quimico Farmaceutico',
         'Tecnico en Farmacia',
+        'Vendedor',
+        'Personal Clinico',
     ];
 
     /**
@@ -51,6 +53,65 @@ class VerificarUsuarioActivo
                 ->withErrors([
                     'email' => 'Tu cuenta no está habilitada para acceder al sistema.',
                 ]);
+        }
+
+        $rol = $usuario?->rol?->nombre;
+        $entorno = $request->session()->get('entorno');
+
+        // Permitir cerrar sesion a cualquier usuario autenticado.
+        if ($request->routeIs('logout')) {
+            return $next($request);
+        }
+
+        if ($rol === 'Vendedor') {
+            abort_unless(
+                $entorno === 'privada',
+                403,
+                'El vendedor solo puede acceder a farmacia privada.'
+            );
+
+            $rutasPermitidas = [
+                'dashboard',
+                'medicamentos.index',
+                'ventas.index',
+                'ventas.store',
+                'ventas.comprobante',
+                'ventas.pdf',
+                'ventas.pdf.descargar',
+            ];
+
+            abort_unless(
+                in_array(
+                    $request->route()?->getName(),
+                    $rutasPermitidas,
+                    true
+                ),
+                403,
+                'No tienes permisos para realizar esta operacion.'
+            );
+        }
+
+        if ($rol === 'Personal Clinico') {
+            abort_unless(
+                $entorno === 'cesfam',
+                403,
+                'El personal clinico solo puede acceder a CESFAM.'
+            );
+
+            $rutasPermitidas = [
+                'dashboard',
+                'medicamentos.index',
+            ];
+
+            abort_unless(
+                in_array(
+                    $request->route()?->getName(),
+                    $rutasPermitidas,
+                    true
+                ),
+                403,
+                'No tienes permisos para realizar esta operacion.'
+            );
         }
 
         return $next($request);

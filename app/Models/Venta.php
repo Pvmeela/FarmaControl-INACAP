@@ -10,6 +10,21 @@ class Venta extends Model
 {
     protected $table = 'ventas';
 
+    protected $appends = [
+        'codigo_interno',
+    ];
+
+    public function getCodigoInternoAttribute(): string
+    {
+        return 'VEN-' . str_pad(
+            (string) $this->id,
+            6,
+            '0',
+            STR_PAD_LEFT
+        );
+    }
+
+
     protected $fillable = [
         'user_id',
         'fecha_venta',

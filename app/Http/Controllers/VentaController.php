@@ -45,11 +45,39 @@ class VentaController extends Controller
                 'nombre',
                 'codigo',
                 'precio_venta',
+                'concentracion',
+                'forma_farmaceutica',
+                'presentacion',
+                'cantidad_contenido',
+                'unidad_contenido',
                 'es_controlado',
                 'tipo_control',
                 'requiere_receta',
                 'tipo_receta',
             ]);
+
+
+        // Stock utilizable de la vitrina privada.
+        $stockVitrina = DB::table('stock_ubicaciones as stock')
+            ->join('lotes as lote', 'lote.id', '=', 'stock.lote_id')
+            ->join('ubicaciones as ubicacion', 'ubicacion.id', '=', 'stock.ubicacion_id')
+            ->where('ubicacion.codigo', 'PRI-VIT-001')
+            ->where('ubicacion.entorno', 'privada')
+            ->where('ubicacion.activo', true)
+            ->where('lote.entorno', 'privada')
+            ->whereDate('lote.fecha_vencimiento', '>', Carbon::today())
+            ->where('stock.cantidad', '>', 0)
+            ->where('lote.cantidad_disponible', '>', 0)
+            ->groupBy('lote.medicamento_id')
+            ->selectRaw('lote.medicamento_id, SUM(stock.cantidad) as disponible')
+            ->pluck('disponible', 'medicamento_id');
+
+        foreach ($medicamentos as $medicamento) {
+            $medicamento->setAttribute(
+                'stock_vitrina',
+                (int) ($stockVitrina[$medicamento->id] ?? 0)
+            );
+        }
 
         $pacientes = Paciente::where('activo', true)
             ->orderBy('apellidos')
@@ -946,8 +974,8 @@ class VentaController extends Controller
                 */
 
                 $motivo =
-                    'Venta simulada #'
-                    . $venta->id;
+                    'Venta simulada '
+                    . $venta->codigo_interno;
 
                 if ($receta) {
 

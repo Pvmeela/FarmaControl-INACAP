@@ -12,6 +12,18 @@ const props = defineProps({
         type: Array,
         default: () => [],
     },
+    pacientes: {
+        type: Array,
+        default: () => [],
+    },
+    recetas: {
+        type: Array,
+        default: () => [],
+    },
+    esQuimicoFarmaceutico: {
+        type: Boolean,
+        default: false,
+    },
     flash: {
         type: Object,
         default: () => ({}),
@@ -20,6 +32,7 @@ const props = defineProps({
 
 const page = usePage()
 
+const mostrarFormulario = ref(false)
 const busqueda = ref('')
 const filtroTipo = ref('todos')
 const formularioRef = ref(null)
@@ -34,6 +47,8 @@ const nuevoItem = () => ({
 
 const form = useForm({
     tipo_comprobante: 'boleta',
+    paciente_id: '',
+    receta_id: '',
     items: [nuevoItem()],
 })
 
@@ -68,7 +83,7 @@ const dinero = valor =>
         style: 'currency',
         currency: 'CLP',
         minimumFractionDigits: 0,
-        maximumFractionDigits: 2,
+        maximumFractionDigits: 0,
     }).format(Number(valor) || 0)
 
 const numero = valor =>
@@ -84,6 +99,7 @@ const fecha = valor => {
     }
 
     return resultado.toLocaleString('es-CL', {
+        timeZone: 'America/Santiago',
         day: '2-digit',
         month: '2-digit',
         year: 'numeric',
@@ -99,6 +115,125 @@ function medicamentoSeleccionado(id) {
         medicamento =>
             String(medicamento.id) === String(id)
     )
+}
+
+function codigoVenta(venta) {
+    return venta.codigo_interno ||
+        'VEN-' + String(venta.id).padStart(6, '0')
+}
+
+function textoPresentacion(m) {
+    if (!m) return ''
+
+    const contenido = m.cantidad_contenido && m.unidad_contenido
+        ? Number(m.cantidad_contenido).toLocaleString('es-CL', {
+            maximumFractionDigits: 4
+        }) + ' ' + m.unidad_contenido
+        : ''
+
+    return [
+        m.concentracion,
+        m.forma_farmaceutica,
+        m.presentacion,
+        contenido
+    ].filter(Boolean).join(' · ')
+}
+
+const recetasPaciente = computed(() =>
+    props.recetas.filter(r =>
+        form.paciente_id &&
+        String(r.paciente_id) === String(form.paciente_id)
+    )
+)
+
+const recetaSeleccionada = computed(() =>
+    recetasPaciente.value.find(r =>
+        String(r.id) === String(form.receta_id)
+    )
+)
+
+function detalleReceta(id) {
+    return recetaSeleccionada.value?.detalles?.find(d =>
+        String(d.medicamento_id) === String(id)
+    )
+}
+
+function cambiarPaciente() {
+    form.receta_id = ''
+    form.clearErrors()
+}
+
+function cambiarReceta() {
+    form.clearErrors()
+}
+
+function stockDisponible(item) {
+    return Number(
+        medicamentoSeleccionado(item.medicamento_id)?.stock_vitrina || 0
+    )
+}
+
+function limiteCantidad(item) {
+    const stock = stockDisponible(item)
+
+    if (form.receta_id) {
+        return Math.min(
+            stock,
+            Number(detalleReceta(item.medicamento_id)?.cantidad_disponible || 0)
+        )
+    }
+
+    return stock
+}
+
+function problemaMedicamento(item) {
+    const m = medicamentoSeleccionado(item.medicamento_id)
+
+    if (!m) return ''
+
+    if (m.es_controlado && !props.esQuimicoFarmaceutico) {
+        return 'Venta exclusiva del químico farmacéutico.'
+    }
+
+    if ((m.requiere_receta || m.es_controlado) && !recetaSeleccionada.value) {
+        return 'Este medicamento requiere una receta médica.'
+    }
+
+    if (recetaSeleccionada.value) {
+        const receta = recetaSeleccionada.value
+
+        if (!detalleReceta(m.id)) {
+            return 'El medicamento no está incluido en la receta.'
+        }
+
+        if (
+            (m.requiere_receta || m.es_controlado) &&
+            receta.tipo_receta !== m.tipo_receta
+        ) {
+            return 'El tipo de receta no es compatible.'
+        }
+
+        if (
+            ['retenida', 'cheque'].includes(receta.tipo_receta) &&
+            !props.esQuimicoFarmaceutico
+        ) {
+            return 'La receta debe ser validada por un químico farmacéutico.'
+        }
+
+        if (Number(item.cantidad) > Number(detalleReceta(m.id).cantidad_disponible)) {
+            return 'La cantidad supera el saldo de la receta.'
+        }
+    }
+
+    if (stockDisponible(item) <= 0) {
+        return 'Sin stock utilizable en vitrina.'
+    }
+
+    if (Number(item.cantidad) > stockDisponible(item)) {
+        return 'La cantidad supera el stock disponible en vitrina.'
+    }
+
+    return ''
 }
 
 function precioCentavos(item) {
@@ -154,6 +289,20 @@ const total = computed(() =>
     totalCentavos.value / 100
 )
 
+
+// Desglose de IVA incluido en el precio.
+const totalPesos = computed(() =>
+    Math.round(totalCentavos.value / 100)
+)
+
+const netoPesos = computed(() =>
+    Math.round(totalCentavos.value / 119)
+)
+
+const ivaPesos = computed(() =>
+    totalPesos.value - netoPesos.value
+)
+
 const itemsSeleccionados = computed(() =>
     form.items.filter(
         item => item.medicamento_id !== ''
@@ -180,6 +329,12 @@ const unidadesSeleccionadas = computed(() =>
 
 const ventaValida = computed(() =>
     form.items.length > 0 &&
+
+    Boolean(form.paciente_id) === Boolean(form.receta_id) &&
+
+    (!form.receta_id || Boolean(recetaSeleccionada.value)) &&
+
+    form.items.every(item => !problemaMedicamento(item)) &&
 
     ['boleta', 'factura'].includes(
         form.tipo_comprobante
@@ -292,6 +447,11 @@ const ventasFiltradas = computed(() => {
     return props.ventas.filter(venta => {
         const coincideBusqueda = [
             venta.id,
+            codigoVenta(venta),
+            venta.paciente?.rut,
+            venta.paciente?.nombres,
+            venta.paciente?.apellidos,
+            venta.receta?.codigo_receta,
             `#${venta.id}`,
             resumenMedicamentos(venta),
             venta.usuario?.name,
@@ -381,6 +541,7 @@ function registrarVenta() {
         preserveScroll: true,
 
         onSuccess: () => {
+            mostrarFormulario.value = false
             form.reset()
             form.items = [nuevoItem()]
             form.tipo_comprobante = 'boleta'
@@ -393,7 +554,10 @@ function verComprobante(venta) {
     router.visit(`/ventas/${venta.id}/comprobante`)
 }
 
-function irFormulario() {
+async function irFormulario() {
+    mostrarFormulario.value = true
+    await nextTick()
+
     formularioRef.value?.scrollIntoView({
         behavior: 'smooth',
         block: 'start',
@@ -431,19 +595,31 @@ function irHistorial() {
 
                 <button
                     type="button"
-                    class="boton-principal"
+                    class="boton-principal boton-nueva-venta"
                     @click="irFormulario"
                 >
                     <svg viewBox="0 0 24 24">
                         <path :d="iconos.agregar" />
                     </svg>
 
-                    Nueva venta
+                    REGISTRAR VENTA
                 </button>
             </div>
         </template>
 
         <div class="modulo-ventas">
+
+            <section class="introduccion-ventas">
+                <div class="icono-seccion">
+                    <svg viewBox="0 0 24 24">
+                        <path :d="iconos.venta" />
+                    </svg>
+                </div>
+                <div>
+                    <h2>Punto de venta farmacéutico</h2>
+                    <p>Gestiona ventas, recetas y comprobantes simulados de farmacia privada.</p>
+                </div>
+            </section>
 
             <!-- MENSAJE DE ÉXITO -->
 
@@ -498,6 +674,7 @@ function irHistorial() {
             <!-- PUNTO DE VENTA -->
 
             <form
+                v-if="mostrarFormulario"
                 ref="formularioRef"
                 class="punto-venta"
                 @submit.prevent="registrarVenta"
@@ -532,6 +709,15 @@ function irHistorial() {
                             @click="limpiarVenta"
                         >
                             Limpiar venta
+                        </button>
+
+                        <button
+                            type="button"
+                            class="boton-secundario"
+                            :disabled="form.processing"
+                            @click="mostrarFormulario = false"
+                        >
+                            Cerrar formulario
                         </button>
                     </div>
 
@@ -589,6 +775,87 @@ function irHistorial() {
                                 {{ form.errors.tipo_comprobante }}
                             </p>
                         </div>
+
+                        <section class="datos-receta">
+                            <h3>Paciente y prescripción médica</h3>
+
+                            <p class="texto-ayuda">
+                                Para ventas libres no es necesario asociar una receta.
+                            </p>
+
+                            <div class="campos-receta">
+                                <div class="campo">
+                                    <label for="paciente-venta">Paciente</label>
+                                    <select
+                                        id="paciente-venta"
+                                        v-model="form.paciente_id"
+                                        :disabled="form.processing"
+                                        @change="cambiarPaciente"
+                                    >
+                                        <option value="">Sin paciente asociado</option>
+                                        <option
+                                            v-for="p in pacientes"
+                                            :key="p.id"
+                                            :value="p.id"
+                                        >
+                                            {{ p.rut }} · {{ p.nombres }} {{ p.apellidos }}
+                                        </option>
+                                    </select>
+                                    <p v-if="form.errors.paciente_id" class="error">
+                                        {{ form.errors.paciente_id }}
+                                    </p>
+                                </div>
+
+                                <div class="campo">
+                                    <label for="receta-venta">Receta vigente</label>
+                                    <select
+                                        id="receta-venta"
+                                        v-model="form.receta_id"
+                                        :disabled="!form.paciente_id || form.processing"
+                                        @change="cambiarReceta"
+                                    >
+                                        <option value="">Seleccionar receta</option>
+                                        <option
+                                            v-for="r in recetasPaciente"
+                                            :key="r.id"
+                                            :value="r.id"
+                                        >
+                                            {{ r.codigo_receta }} · {{ r.tipo_receta }}
+                                        </option>
+                                    </select>
+                                    <p v-if="form.errors.receta_id" class="error">
+                                        {{ form.errors.receta_id }}
+                                    </p>
+                                    <p
+                                        v-if="form.paciente_id && !recetasPaciente.length"
+                                        class="error"
+                                    >
+                                        El paciente no tiene recetas vigentes.
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div v-if="recetaSeleccionada" class="receta-informacion">
+                                <strong>Medicamentos prescritos</strong>
+                                <div
+                                    v-for="d in recetaSeleccionada.detalles"
+                                    :key="d.id"
+                                    class="saldo-receta"
+                                >
+                                    <span>{{ d.medicamento?.nombre }}</span>
+                                    <strong>
+                                        Saldo: {{ d.cantidad_disponible }} unidades
+                                    </strong>
+                                </div>
+                            </div>
+
+                            <Link href="/recetas" class="enlace">
+                                Consultar recetas médicas
+                                <svg viewBox="0 0 24 24">
+                                    <path :d="iconos.flecha" />
+                                </svg>
+                            </Link>
+                        </section>
 
                         <div class="separador">
                             <h3>Medicamentos de la venta</h3>
@@ -673,6 +940,8 @@ function irHistorial() {
                                         >
                                             {{ medicamento.nombre }}
                                             ({{ medicamento.codigo }})
+                                            · Stock: {{ medicamento.stock_vitrina }}
+                                            {{ medicamento.es_controlado ? ' · Controlado' : medicamento.requiere_receta ? ' · Con receta' : '' }}
                                         </option>
                                     </select>
 
@@ -708,6 +977,7 @@ function irHistorial() {
                                         :disabled="form.processing"
                                         type="number"
                                         min="1"
+                                        :max="item.medicamento_id ? limiteCantidad(item) : undefined"
                                         step="1"
                                         required
                                         :class="{
@@ -784,6 +1054,41 @@ function irHistorial() {
                             </div>
 
                             <!-- SUBTOTAL -->
+
+                            <div
+                                v-if="item.medicamento_id"
+                                class="informacion-medicamento"
+                            >
+                                <strong>
+                                    {{ medicamentoSeleccionado(item.medicamento_id)?.codigo }}
+                                </strong>
+
+                                <p>
+                                    {{ textoPresentacion(medicamentoSeleccionado(item.medicamento_id)) }}
+                                </p>
+
+                                <div class="datos-stock">
+                                    <span :class="stockDisponible(item) > 0 ? 'stock-positivo' : 'stock-negativo'">
+                                        Stock en vitrina: {{ stockDisponible(item) }} unidades
+                                    </span>
+
+                                    <span v-if="detalleReceta(item.medicamento_id)">
+                                        Saldo receta: {{ detalleReceta(item.medicamento_id).cantidad_disponible }}
+                                    </span>
+
+                                    <span v-if="medicamentoSeleccionado(item.medicamento_id)?.es_controlado" class="etiqueta-controlado">
+                                        Medicamento controlado
+                                    </span>
+
+                                    <span v-else-if="medicamentoSeleccionado(item.medicamento_id)?.requiere_receta">
+                                        Requiere receta
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div v-if="problemaMedicamento(item)" class="alerta-error">
+                                {{ problemaMedicamento(item) }}
+                            </div>
 
                             <div class="producto-inferior">
                                 <span>
@@ -954,15 +1259,32 @@ function irHistorial() {
                                 </div>
                             </div>
 
+                            <div class="desglose-tributario">
+                                <div>
+                                    <span>Monto neto</span>
+                                    <strong>{{ dinero(netoPesos) }}</strong>
+                                </div>
+
+                                <div>
+                                    <span>IVA (19 %)</span>
+                                    <strong>{{ dinero(ivaPesos) }}</strong>
+                                </div>
+
+                                <div>
+                                    <span>Descuento</span>
+                                    <strong>{{ dinero(0) }}</strong>
+                                </div>
+                            </div>
+
                             <div
                                 class="total-venta"
                                 aria-live="polite"
                             >
-                                <span>Total estimado</span>
+                                <span>Total a pagar</span>
 
                                 <strong>{{ dinero(total) }}</strong>
 
-                                <small>Pesos chilenos (CLP)</small>
+                                <small>Pesos chilenos · IVA incluido</small>
                             </div>
 
                             <button
@@ -1091,7 +1413,7 @@ function irHistorial() {
                             v-model="busqueda"
                             type="search"
                             aria-label="Buscar ventas"
-                            placeholder="Buscar venta, medicamento, usuario..."
+                            placeholder="Buscar código, medicamento, paciente o receta..."
                         />
                     </div>
 
@@ -1127,12 +1449,13 @@ function irHistorial() {
                     <table class="tabla">
                         <thead>
                             <tr>
-                                <th>Venta</th>
+                                <th>Código</th>
                                 <th>Fecha y hora</th>
                                 <th>Comprobante</th>
                                 <th>Medicamentos</th>
                                 <th>Unidades</th>
                                 <th>Total</th>
+                                <th>Paciente / receta</th>
                                 <th>Responsable</th>
                                 <th>Acciones</th>
                             </tr>
@@ -1145,7 +1468,7 @@ function irHistorial() {
                             >
                                 <td>
                                     <strong class="numero-venta">
-                                        #{{ venta.id }}
+                                        {{ codigoVenta(venta) }}
                                     </strong>
                                 </td>
 
@@ -1208,6 +1531,22 @@ function irHistorial() {
                                 </td>
 
                                 <td>
+                                    <div v-if="venta.paciente">
+                                        <strong>
+                                            {{ venta.paciente.nombres }}
+                                            {{ venta.paciente.apellidos }}
+                                        </strong>
+                                        <small class="dato-historial">
+                                            {{ venta.paciente.rut }}
+                                        </small>
+                                        <small v-if="venta.receta" class="dato-historial">
+                                            {{ venta.receta.codigo_receta }}
+                                        </small>
+                                    </div>
+                                    <span v-else>Venta libre</span>
+                                </td>
+
+                                <td>
                                     <div class="responsable">
                                         <div class="usuario-icono">
                                             <svg viewBox="0 0 24 24">
@@ -1242,7 +1581,7 @@ function irHistorial() {
                             <!-- SIN RESULTADOS -->
 
                             <tr v-if="ventasFiltradas.length === 0">
-                                <td colspan="8">
+                                <td colspan="9">
                                     <div class="sin-resultados">
                                         <div class="icono-vacio">
                                             <svg viewBox="0 0 24 24">
@@ -1335,7 +1674,7 @@ button:disabled {
     gap: 8px;
     padding: 11px 17px;
     border-radius: 9px;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 600;
 }
 
@@ -1369,7 +1708,7 @@ button:disabled {
 
 .boton-limpiar {
     color: var(--fc-accent);
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 600;
 }
 
@@ -1401,12 +1740,12 @@ button:disabled {
 }
 
 .mensaje-exito strong {
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
 }
 
 .mensaje-exito p {
     margin-top: 3px;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
 }
 
 /* INDICADORES */
@@ -1441,7 +1780,7 @@ button:disabled {
 
 .indicador-superior > span {
     color: #64748b;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 600;
 }
 
@@ -1481,7 +1820,7 @@ button:disabled {
 
 .tarjeta-indicador p {
     color: #64748b;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     line-height: 1.6;
 }
 
@@ -1533,14 +1872,14 @@ button:disabled {
 
 .tarjeta-encabezado h2 {
     color: var(--fc-primary);
-    font-size: 16px;
+    font-size: calc(16px * var(--fc-font-scale, 1));
     font-weight: 700;
 }
 
 .tarjeta-encabezado p {
     margin-top: 4px;
     color: #64748b;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     line-height: 1.6;
 }
 
@@ -1558,7 +1897,7 @@ button:disabled {
     display: block;
     margin-bottom: 9px;
     color: #475569;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 600;
 }
 
@@ -1576,7 +1915,7 @@ button:disabled {
     border-radius: 8px;
     background: white;
     color: #334155;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     outline: none;
     transition: border-color 0.2s, box-shadow 0.2s;
 }
@@ -1601,14 +1940,14 @@ button:disabled {
     display: block;
     margin-top: 8px;
     color: #64748b;
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
     line-height: 1.7;
 }
 
 .error {
     margin-top: 7px;
     color: #dc2626;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     line-height: 1.6;
 }
 
@@ -1647,7 +1986,7 @@ button:disabled {
 .opcion-comprobante strong {
     display: block;
     color: var(--fc-primary);
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     font-weight: 650;
 }
 
@@ -1655,7 +1994,7 @@ button:disabled {
     display: block;
     margin-top: 3px;
     color: #64748b;
-    font-size: 9px;
+    font-size: calc(9px * var(--fc-font-scale, 1));
 }
 
 .radio-visual {
@@ -1684,13 +2023,13 @@ button:disabled {
 
 .separador h3 {
     color: var(--fc-primary);
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     font-weight: 700;
 }
 
 .separador span {
     color: #64748b;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
 }
 
 .producto {
@@ -1714,7 +2053,7 @@ button:disabled {
     align-items: center;
     gap: 9px;
     color: var(--fc-primary);
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
 }
 
 .numero-producto {
@@ -1725,7 +2064,7 @@ button:disabled {
     border-radius: 7px;
     background: var(--fc-light);
     color: var(--fc-accent);
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     font-weight: 700;
 }
 
@@ -1736,7 +2075,7 @@ button:disabled {
     padding: 5px 8px;
     border-radius: 6px;
     color: #dc2626;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     font-weight: 600;
 }
 
@@ -1768,7 +2107,7 @@ button:disabled {
     border-radius: 8px;
     background: var(--fc-light);
     color: var(--fc-primary);
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     font-weight: 700;
     overflow-wrap: anywhere;
 }
@@ -1785,7 +2124,7 @@ button:disabled {
 
 .producto-inferior > span {
     color: #64748b;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
 }
 
 .producto-inferior > div {
@@ -1796,14 +2135,14 @@ button:disabled {
 .producto-inferior small {
     display: block;
     color: #64748b;
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
 }
 
 .producto-inferior strong {
     display: block;
     margin-top: 3px;
     color: var(--fc-primary);
-    font-size: 17px;
+    font-size: calc(17px * var(--fc-font-scale, 1));
     font-weight: 700;
 }
 
@@ -1818,7 +2157,7 @@ button:disabled {
     border-radius: 9px;
     background: var(--fc-light);
     color: var(--fc-accent);
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 600;
 }
 
@@ -1844,7 +2183,7 @@ button:disabled {
     border-radius: 8px;
     background: #fff7ed;
     color: #9a3412;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     line-height: 1.7;
 }
 
@@ -1860,7 +2199,7 @@ button:disabled {
     border-radius: 8px;
     background: #fef2f2;
     color: #b91c1c;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
 }
 
 /* RESUMEN DE VENTA */
@@ -1899,14 +2238,14 @@ button:disabled {
 }
 
 .resumen-encabezado h2 {
-    font-size: 15px;
+    font-size: calc(15px * var(--fc-font-scale, 1));
     font-weight: 700;
 }
 
 .resumen-encabezado p {
     margin-top: 4px;
     color: rgba(255, 255, 255, 0.8);
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
 }
 
 .resumen-contenido {
@@ -1940,12 +2279,12 @@ button:disabled {
 
 .carrito-vacio strong {
     color: var(--fc-primary);
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
 }
 
 .carrito-vacio p {
     color: #64748b;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     line-height: 1.7;
 }
 
@@ -1970,7 +2309,7 @@ button:disabled {
 .resumen-producto strong {
     display: block;
     color: #334155;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     overflow-wrap: anywhere;
 }
 
@@ -1978,7 +2317,7 @@ button:disabled {
     display: block;
     margin-top: 4px;
     color: #64748b;
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
 }
 
 .resumen-producto .importe {
@@ -2001,7 +2340,7 @@ button:disabled {
     justify-content: space-between;
     gap: 10px;
     color: #64748b;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
 }
 
 .resumen-detalles strong {
@@ -2018,7 +2357,7 @@ button:disabled {
 .total-venta > span {
     display: block;
     color: var(--fc-primary);
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 600;
 }
 
@@ -2026,7 +2365,7 @@ button:disabled {
     display: block;
     margin: 7px 0;
     color: var(--fc-primary);
-    font-size: 33px;
+    font-size: calc(33px * var(--fc-font-scale, 1));
     font-weight: 800;
     letter-spacing: -1px;
     overflow-wrap: anywhere;
@@ -2034,7 +2373,7 @@ button:disabled {
 
 .total-venta small {
     color: #64748b;
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
 }
 
 .boton-confirmar {
@@ -2048,7 +2387,7 @@ button:disabled {
     border-radius: 9px;
     background: var(--fc-accent);
     color: white;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 650;
 }
 
@@ -2060,7 +2399,7 @@ button:disabled {
 .ayuda-resumen {
     margin-top: 10px;
     color: #64748b;
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
     line-height: 1.7;
     text-align: center;
 }
@@ -2083,12 +2422,12 @@ button:disabled {
 
 .aviso-academico strong {
     color: #475569;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
 }
 
 .aviso-academico p {
     margin-top: 3px;
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
 }
 
 /* PANEL FEFO */
@@ -2110,14 +2449,14 @@ button:disabled {
 
 .panel-fefo h3 {
     color: var(--fc-primary);
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 700;
 }
 
 .panel-fefo p {
     margin: 6px 0 10px;
     color: #64748b;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     line-height: 1.8;
 }
 
@@ -2126,7 +2465,7 @@ button:disabled {
     align-items: center;
     gap: 5px;
     color: var(--fc-accent);
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     font-weight: 600;
 }
 
@@ -2150,7 +2489,7 @@ button:disabled {
     border-radius: 20px;
     background: var(--fc-light);
     color: var(--fc-primary);
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     font-weight: 600;
 }
 
@@ -2191,7 +2530,7 @@ button:disabled {
     border: none;
     outline: none;
     color: #334155;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
 }
 
 .buscador input::placeholder {
@@ -2215,7 +2554,7 @@ button:disabled {
     min-width: 1050px;
     border-collapse: collapse;
     text-align: left;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
 }
 
 .tabla thead {
@@ -2225,7 +2564,7 @@ button:disabled {
 
 .tabla th {
     padding: 15px 16px;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     font-weight: 700;
     white-space: nowrap;
 }
@@ -2247,13 +2586,13 @@ button:disabled {
 
 .numero-venta {
     color: var(--fc-accent);
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     font-weight: 700;
 }
 
 .fecha {
     white-space: nowrap;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
 }
 
 .tipo-documento {
@@ -2262,7 +2601,7 @@ button:disabled {
     gap: 6px;
     padding: 6px 10px;
     border-radius: 7px;
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
     font-weight: 600;
     white-space: nowrap;
 }
@@ -2293,13 +2632,13 @@ button:disabled {
     justify-content: space-between;
     gap: 9px;
     padding: 3px 0;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
 }
 
 .detalle-medicamento small {
     flex-shrink: 0;
     color: #64748b;
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
 }
 
 .unidades-tabla {
@@ -2315,7 +2654,7 @@ button:disabled {
 
 .total-tabla {
     color: var(--fc-primary);
-    font-size: 13px;
+    font-size: calc(13px * var(--fc-font-scale, 1));
     font-weight: 750;
     white-space: nowrap;
 }
@@ -2325,7 +2664,7 @@ button:disabled {
     align-items: center;
     gap: 8px;
     min-width: 120px;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
 }
 
 .usuario-icono {
@@ -2353,7 +2692,7 @@ button:disabled {
     border-radius: 7px;
     background: var(--fc-light);
     color: var(--fc-accent);
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
     font-weight: 650;
     white-space: nowrap;
 }
@@ -2372,7 +2711,7 @@ button:disabled {
 .tabla-inferior {
     padding: 16px 22px;
     color: #64748b;
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
 }
 
 /* ESTADO VACÍO */
@@ -2388,12 +2727,12 @@ button:disabled {
 
 .sin-resultados strong {
     color: var(--fc-primary);
-    font-size: 15px;
+    font-size: calc(15px * var(--fc-font-scale, 1));
 }
 
 .sin-resultados p {
     color: #64748b;
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
 }
 
 /* ANIMACIONES */
@@ -2480,7 +2819,7 @@ button:disabled {
     }
 
     .indicador-superior > span {
-        font-size: 11px;
+        font-size: calc(11px * var(--fc-font-scale, 1));
     }
 
     .icono-indicador {
@@ -2539,4 +2878,313 @@ button:disabled {
         transition: none !important;
     }
 }
+
+/* FC-VENTAS-COMPACTO */
+
+.modulo-ventas {
+    gap: 16px;
+    font-family: 'Lato', sans-serif;
+}
+
+.introduccion-ventas {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 18px;
+    background: var(--fc-light);
+    border: 1px solid var(--fc-border);
+    border-radius: 8px;
+}
+
+.introduccion-ventas h2 {
+    font-size: calc(17px * var(--fc-font-scale, 1));
+    font-weight: 700;
+    color: var(--fc-primary);
+}
+
+.introduccion-ventas p {
+    margin-top: 4px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
+    color: #64748b;
+}
+
+.indicadores {
+    gap: 12px;
+}
+
+.tarjeta-indicador {
+    padding: 15px 17px;
+    border-radius: 8px;
+    box-shadow: none;
+}
+
+.tarjeta-indicador:hover {
+    transform: none;
+    box-shadow: none;
+}
+
+.valor-indicador {
+    margin: 8px 0 4px;
+    font-size: calc(27px * var(--fc-font-scale, 1));
+}
+
+.icono-indicador,
+.icono-seccion {
+    width: 34px;
+    height: 34px;
+    border-radius: 6px;
+}
+
+.icono-indicador.azul,
+.icono-indicador.verde {
+    background: var(--fc-light);
+    color: var(--fc-primary);
+}
+
+.tarjeta {
+    border-radius: 8px;
+    box-shadow: none;
+}
+
+.tarjeta-encabezado,
+.contenido-productos,
+.resumen-contenido {
+    padding: 17px;
+}
+
+.campo input,
+.campo select,
+.filtros select,
+.buscador,
+.precio-unitario {
+    border-radius: 3px;
+    min-height: 39px;
+}
+
+.campo label {
+    margin-bottom: 6px;
+}
+
+.producto {
+    padding: 14px;
+    border-radius: 5px;
+    background: white;
+}
+
+.opcion-comprobante {
+    border-radius: 4px;
+    padding: 12px;
+}
+
+.resumen-encabezado {
+    background: var(--fc-light);
+    color: var(--fc-primary);
+    padding: 16px;
+    border-bottom: 1px solid var(--fc-border);
+}
+
+.resumen-encabezado p {
+    color: #64748b;
+}
+
+.icono-resumen {
+    background: white;
+    border: 1px solid var(--fc-border);
+    border-radius: 5px;
+}
+
+.total-venta {
+    border-radius: 5px;
+    padding: 14px;
+}
+
+.total-venta strong {
+    font-size: calc(29px * var(--fc-font-scale, 1));
+}
+
+.boton-principal,
+.boton-secundario,
+.boton-confirmar,
+.boton-agregar,
+.boton-comprobante {
+    border-radius: 5px;
+}
+
+.boton-agregar {
+    padding: 10px;
+}
+
+.datos-receta {
+    margin-top: 18px;
+    padding: 14px;
+    background: #f8fafc;
+    border: 1px solid var(--fc-border);
+    border-radius: 5px;
+}
+
+.datos-receta h3 {
+    font-size: calc(13px * var(--fc-font-scale, 1));
+    font-weight: 700;
+    color: var(--fc-primary);
+}
+
+.campos-receta {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin: 14px 0;
+}
+
+.receta-informacion {
+    padding: 12px;
+    margin-bottom: 12px;
+    background: white;
+    border: 1px solid var(--fc-border);
+    font-size: calc(12px * var(--fc-font-scale, 1));
+    color: var(--fc-primary);
+}
+
+.saldo-receta {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid #edf0f5;
+}
+
+.informacion-medicamento {
+    margin-top: 12px;
+    padding: 12px;
+    background: var(--fc-background);
+    border: 1px solid var(--fc-border);
+    font-size: calc(12px * var(--fc-font-scale, 1));
+    color: var(--fc-primary);
+}
+
+.informacion-medicamento p {
+    margin-top: 4px;
+    color: #64748b;
+}
+
+.datos-stock {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.datos-stock span {
+    padding: 5px 8px;
+    background: var(--fc-light);
+    border-radius: 4px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
+}
+
+.datos-stock .stock-positivo {
+    background: #ecfdf5;
+    color: #166534;
+}
+
+.datos-stock .stock-negativo,
+.datos-stock .etiqueta-controlado {
+    background: #fef2f2;
+    color: #b91c1c;
+}
+
+.dato-historial {
+    display: block;
+    margin-top: 4px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
+    color: #64748b;
+}
+
+.tabla {
+    min-width: 1150px;
+}
+
+.tabla th,
+.tabla td {
+    padding: 12px;
+}
+
+.contador,
+.usuario-icono,
+.icono-vacio {
+    border-radius: 5px;
+}
+
+.enlace {
+    padding: 7px 10px;
+    border: 1px solid var(--fc-border);
+    border-radius: 4px;
+    background: white;
+}
+
+@media (max-width: 650px) {
+    .campos-receta {
+        grid-template-columns: 1fr;
+    }
+}
+
+
+/* FC-VENTAS-IVA */
+
+.desglose-tributario {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 15px 0;
+    margin-bottom: 12px;
+    border-top: 1px solid var(--fc-border);
+}
+
+.desglose-tributario > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
+    color: #64748b;
+}
+
+.desglose-tributario strong {
+    color: var(--fc-primary);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+
+/* FC-BOTON-REGISTRAR-VENTA */
+
+.boton-nueva-venta {
+    min-width: 210px;
+    min-height: 50px;
+    padding: 14px 24px;
+    font-family: 'Lato', sans-serif;
+    font-size: calc(14px * var(--fc-font-scale, 1));
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    border-radius: 5px;
+    background: var(--fc-accent);
+    color: white;
+    gap: 10px;
+}
+
+.boton-nueva-venta svg {
+    width: 22px;
+    height: 22px;
+    stroke-width: 2;
+}
+
+.boton-nueva-venta:hover:not(:disabled) {
+    background: var(--fc-hover);
+}
+
+@media (max-width: 650px) {
+    .boton-nueva-venta {
+        flex: 1;
+        min-width: 180px;
+    }
+}
+
 </style>

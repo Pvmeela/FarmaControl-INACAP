@@ -84,6 +84,9 @@ class ReposicionStockService
                 'nombre' => $medicamento->nombre,
                 'codigo' => $medicamento->codigo,
                 'concentracion' => $medicamento->concentracion,
+                'presentacion' => $medicamento->presentacion,
+                'cantidad_contenido' => $medicamento->cantidad_contenido,
+                'unidad_contenido' => $medicamento->unidad_contenido,
                 'stock_minimo' => $minimo,
                 'stock_bodega' => $stockBodega,
                 'stock_salida' => $stockSalida,
@@ -392,7 +395,7 @@ class ReposicionStockService
                     'stock_anterior' => $stockAnterior,
                     'stock_posterior' => $nuevoTotal,
                     'motivo' => mb_substr(
-                        'Ajuste de inventario #' . $ajuste->id
+                        'Ajuste de inventario ' . $ajuste->codigo_interno
                         . ': ' . $ajuste->motivo,
                         0,
                         255

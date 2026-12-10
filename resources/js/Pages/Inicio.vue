@@ -16,7 +16,7 @@ const entornos = [
         id: 'cesfam',
         nombre: 'Farmacia Asistencial',
         descripcion: 'Entorno de atención primaria de salud · CESFAM.',
-        boton: 'Ingresar a Farmacia Asistencial',
+        boton: 'Ingresar a Farmacia Asistencial (CESFAM)',
         ruta: '/seleccionar-entorno/cesfam',
     },
 ]
@@ -50,22 +50,22 @@ const entornos = [
                     x="10" y="10"
                     width="80" height="180"
                     rx="40"
-                    fill="white"
+                    fill="currentColor"
                     fill-opacity=".08"
-                    stroke="white"
+                    stroke="currentColor"
                     stroke-opacity=".6"
                     stroke-width="2"
                 />
 
                 <path
                     d="M10 100H90V150A40 40 0 0 1 10 150Z"
-                    fill="white"
+                    fill="currentColor"
                     fill-opacity=".20"
                 />
 
                 <path
                     d="M10 100H90"
-                    stroke="white"
+                    stroke="currentColor"
                     stroke-opacity=".6"
                     stroke-width="2"
                 />
@@ -81,9 +81,9 @@ const entornos = [
                     x="20" y="30"
                     width="60" height="100"
                     rx="12"
-                    fill="white"
+                    fill="currentColor"
                     fill-opacity=".10"
-                    stroke="white"
+                    stroke="currentColor"
                     stroke-width="2"
                 />
 
@@ -91,20 +91,20 @@ const entornos = [
                     x="26" y="10"
                     width="48" height="24"
                     rx="5"
-                    fill="white"
+                    fill="currentColor"
                     fill-opacity=".25"
                 />
 
                 <rect
                     x="20" y="58"
                     width="60" height="45"
-                    fill="white"
+                    fill="currentColor"
                     fill-opacity=".15"
                 />
 
                 <path
                     d="M50 68V93M37 80H63"
-                    stroke="white"
+                    stroke="currentColor"
                     stroke-width="5"
                     stroke-linecap="round"
                 />
@@ -118,15 +118,15 @@ const entornos = [
             >
                 <circle
                     cx="40" cy="40" r="33"
-                    fill="white"
+                    fill="currentColor"
                     fill-opacity=".08"
-                    stroke="white"
+                    stroke="currentColor"
                     stroke-width="2"
                 />
 
                 <path
                     d="M17 63L63 17"
-                    stroke="white"
+                    stroke="currentColor"
                     stroke-width="2"
                 />
             </svg>
@@ -137,15 +137,15 @@ const entornos = [
             >
                 <circle
                     cx="40" cy="40" r="33"
-                    fill="white"
+                    fill="currentColor"
                     fill-opacity=".08"
-                    stroke="white"
+                    stroke="currentColor"
                     stroke-width="2"
                 />
 
                 <path
                     d="M17 63L63 17"
-                    stroke="white"
+                    stroke="currentColor"
                     stroke-width="2"
                 />
             </svg>
@@ -161,13 +161,13 @@ const entornos = [
                     x="15" y="10"
                     width="50" height="130"
                     rx="25"
-                    stroke="white"
+                    stroke="currentColor"
                     stroke-width="2"
                 />
 
                 <path
                     d="M15 75H65"
-                    stroke="white"
+                    stroke="currentColor"
                     stroke-width="2"
                 />
             </svg>
@@ -180,7 +180,7 @@ const entornos = [
             >
                 <path
                     d="M15 3H25V15H37V25H25V37H15V25H3V15H15Z"
-                    fill="white"
+                    fill="currentColor"
                 />
             </svg>
 
@@ -190,7 +190,7 @@ const entornos = [
             >
                 <path
                     d="M15 3H25V15H37V25H25V37H15V25H3V15H15Z"
-                    fill="white"
+                    fill="currentColor"
                 />
             </svg>
 
@@ -203,7 +203,7 @@ const entornos = [
             <div class="marca-farma">
 
                 <img
-                    :src="'/images/logo-farmacontrol-blanco.svg'"
+                    :src="'/images/logo-farmacontrol.svg'"
                     alt="Logo FarmaControl"
                     class="logo-farma"
                 />
@@ -479,7 +479,7 @@ const entornos = [
 
     background: var(--fc-fondo);
 
-    font-family: 'Roboto', Arial, sans-serif;
+    font-family: var(--fc-font);
     color: var(--fc-texto);
 }
 
@@ -559,7 +559,7 @@ const entornos = [
 .nombre-marca {
     color: #FFFFFF;
 
-    font-size: 28px;
+    font-size: calc(28px * var(--fc-font-scale, 1));
     font-weight: 800;
     letter-spacing: -.8px;
     line-height: 1.1;
@@ -568,7 +568,7 @@ const entornos = [
 .subtitulo-marca {
     color: #DBEAFE;
 
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 400;
 }
 
@@ -639,7 +639,7 @@ const entornos = [
 
     color: #C7D2FE;
 
-    font-size: 11px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
     font-weight: 700;
     letter-spacing: 2.5px;
 }
@@ -667,7 +667,7 @@ const entornos = [
 
     color: #FFFFFF;
 
-    font-size: 16px;
+    font-size: calc(16px * var(--fc-font-scale, 1));
     line-height: 1.8;
 
     text-wrap: balance;
@@ -705,7 +705,7 @@ const entornos = [
 
     color: #475569;
 
-    font-size: 14px;
+    font-size: calc(14px * var(--fc-font-scale, 1));
     line-height: 1.6;
 }
 
@@ -841,7 +841,7 @@ const entornos = [
 
     color: #64748B;
 
-    font-size: 14px;
+    font-size: calc(14px * var(--fc-font-scale, 1));
     line-height: 1.6;
 }
 
@@ -868,7 +868,7 @@ const entornos = [
 
     color: #FFFFFF;
 
-    font-size: 14px;
+    font-size: calc(14px * var(--fc-font-scale, 1));
     font-weight: 600;
     line-height: 1.4;
 
@@ -1087,7 +1087,7 @@ const entornos = [
 
     color: #64748B;
 
-    font-size: 12px;
+    font-size: calc(12px * var(--fc-font-scale, 1));
     font-weight: 500;
 }
 
@@ -1156,7 +1156,7 @@ const entornos = [
 
     color: #64748B;
 
-    font-size: 10px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
     line-height: 1.4;
 
     pointer-events: none;
@@ -1194,7 +1194,7 @@ a:focus-visible {
     }
 
     .nombre-marca {
-        font-size: 25px;
+        font-size: calc(25px * var(--fc-font-scale, 1));
     }
 
     .logo-inacap {
@@ -1216,7 +1216,7 @@ a:focus-visible {
 
     .texto-presentacion {
         margin-top: 15px;
-        font-size: 15px;
+        font-size: calc(15px * var(--fc-font-scale, 1));
     }
 
     .titulo-seleccion {
@@ -1257,11 +1257,11 @@ a:focus-visible {
     }
 
     .nombre-marca {
-        font-size: 23px;
+        font-size: calc(23px * var(--fc-font-scale, 1));
     }
 
     .subtitulo-marca {
-        font-size: 10px;
+        font-size: calc(10px * var(--fc-font-scale, 1));
     }
 
     .marca-institucional {
@@ -1278,7 +1278,7 @@ a:focus-visible {
 
     .sobre-titulo {
         margin-bottom: 10px;
-        font-size: 10px;
+        font-size: calc(10px * var(--fc-font-scale, 1));
     }
 
     .presentacion h1 {
@@ -1287,7 +1287,7 @@ a:focus-visible {
 
     .texto-presentacion {
         margin-top: 10px;
-        font-size: 13px;
+        font-size: calc(13px * var(--fc-font-scale, 1));
     }
 
     .titulo-seleccion {
@@ -1295,12 +1295,12 @@ a:focus-visible {
     }
 
     .titulo-seleccion h2 {
-        font-size: 24px;
+        font-size: calc(24px * var(--fc-font-scale, 1));
     }
 
     .titulo-seleccion p {
         margin-top: 5px;
-        font-size: 12px;
+        font-size: calc(12px * var(--fc-font-scale, 1));
     }
 
     .tarjeta-entorno {
@@ -1315,12 +1315,12 @@ a:focus-visible {
     }
 
     .texto-entorno h3 {
-        font-size: 23px;
+        font-size: calc(23px * var(--fc-font-scale, 1));
     }
 
     .texto-entorno p {
         margin-top: 6px;
-        font-size: 12px;
+        font-size: calc(12px * var(--fc-font-scale, 1));
     }
 
     .boton-ingresar {
@@ -1329,7 +1329,7 @@ a:focus-visible {
         margin-top: 17px;
         padding: 10px 14px;
 
-        font-size: 13px;
+        font-size: calc(13px * var(--fc-font-scale, 1));
     }
 
     .pie-pagina {
@@ -1363,11 +1363,11 @@ a:focus-visible {
     }
 
     .texto-entorno h3 {
-        font-size: 24px;
+        font-size: calc(24px * var(--fc-font-scale, 1));
     }
 
     .texto-entorno p {
-        font-size: 13px;
+        font-size: calc(13px * var(--fc-font-scale, 1));
     }
 
     .capsula-uno,
@@ -1413,11 +1413,11 @@ a:focus-visible {
     }
 
     .nombre-marca {
-        font-size: 23px;
+        font-size: calc(23px * var(--fc-font-scale, 1));
     }
 
     .subtitulo-marca {
-        font-size: 10px;
+        font-size: calc(10px * var(--fc-font-scale, 1));
     }
 
     .logo-inacap {
@@ -1441,7 +1441,7 @@ a:focus-visible {
     }
 
     .texto-presentacion {
-        font-size: 14px;
+        font-size: calc(14px * var(--fc-font-scale, 1));
     }
 
     .entornos-grid {
@@ -1459,7 +1459,7 @@ a:focus-visible {
     }
 
     .titulo-seleccion h2 {
-        font-size: 25px;
+        font-size: calc(25px * var(--fc-font-scale, 1));
     }
 
     .pie-pagina {
@@ -1491,7 +1491,7 @@ a:focus-visible {
     }
 
     .nombre-marca {
-        font-size: 20px;
+        font-size: calc(20px * var(--fc-font-scale, 1));
     }
 
     .logo-farma {
@@ -1517,11 +1517,11 @@ a:focus-visible {
     }
 
     .presentacion h1 {
-        font-size: 33px;
+        font-size: calc(33px * var(--fc-font-scale, 1));
     }
 
     .sobre-titulo {
-        font-size: 9px;
+        font-size: calc(9px * var(--fc-font-scale, 1));
         letter-spacing: 1.5px;
     }
 
@@ -1535,19 +1535,19 @@ a:focus-visible {
     }
 
     .texto-entorno h3 {
-        font-size: 22px;
+        font-size: calc(22px * var(--fc-font-scale, 1));
     }
 
     .texto-entorno p {
-        font-size: 12px;
+        font-size: calc(12px * var(--fc-font-scale, 1));
     }
 
     .boton-ingresar {
-        font-size: 13px;
+        font-size: calc(13px * var(--fc-font-scale, 1));
     }
 
     .proyecto {
-        font-size: 10px;
+        font-size: calc(10px * var(--fc-font-scale, 1));
     }
 }
 
@@ -1574,6 +1574,372 @@ a:focus-visible {
     .tarjeta-entorno:hover,
     .boton-ingresar:hover svg {
         transform: none;
+    }
+}
+
+
+/* ==========================================
+   FC-INICIO-MINIMALISTA
+   ========================================== */
+
+.fc-inicio {
+    --fc-fondo: #FFFFFF;
+    --fc-texto: #244B68;
+
+    background: #FFFFFF;
+    color: #244B68;
+}
+
+/* FONDO BLANCO CON ILUMINACION PASTEL */
+
+.fondo-degradado {
+    height: 100%;
+
+    background:
+        radial-gradient(
+            ellipse at 0% 42%,
+            rgba(184, 215, 232, .65) 0%,
+            rgba(226, 239, 247, .35) 23%,
+            transparent 48%
+        ),
+        radial-gradient(
+            ellipse at 100% 45%,
+            rgba(198, 237, 195, .65) 0%,
+            rgba(228, 253, 225, .35) 23%,
+            transparent 48%
+        ),
+        #FFFFFF;
+}
+
+/* ENCABEZADO */
+
+.nombre-marca {
+    color: #285574;
+}
+
+.subtitulo-marca {
+    color: #64748B;
+}
+
+.marca-institucional {
+    background: #FFFFFF;
+    border: 1px solid #E8EDF2;
+    box-shadow: 0 3px 12px rgba(15, 23, 42, .04);
+}
+
+/* PRESENTACION */
+
+.presentacion {
+    padding-bottom: 35px;
+}
+
+.sobre-titulo {
+    color: #52778D;
+}
+
+.presentacion h1 {
+    color: #244B68;
+    text-shadow: none;
+}
+
+.texto-presentacion {
+    color: #64748B;
+}
+
+.titulo-seleccion {
+    margin-bottom: 24px;
+}
+
+.titulo-seleccion h2 {
+    color: #244B68;
+}
+
+.titulo-seleccion p {
+    color: #64748B;
+}
+
+/* RECUADROS PRINCIPALES */
+
+.seleccion-entornos {
+    max-width: 1320px;
+}
+
+.entornos-grid {
+    gap: 28px;
+}
+
+.tarjeta-entorno[data-entorno="privada"] {
+    --entorno-primary: #285574;
+    --entorno-accent: #356B8C;
+    --entorno-hover: #244B68;
+    --entorno-border: #B8D7E8;
+
+    --entorno-fondo: linear-gradient(
+        180deg,
+        #FFFFFF 0%,
+        #F5F9FC 45%,
+        #E2EFF7 100%
+    );
+}
+
+.tarjeta-entorno[data-entorno="cesfam"] {
+    --entorno-primary: #315F39;
+    --entorno-accent: #427549;
+    --entorno-hover: #254B2C;
+    --entorno-border: #C6EDC3;
+
+    --entorno-fondo: linear-gradient(
+        180deg,
+        #FFFFFF 0%,
+        #F5FBF4 45%,
+        #E4FDE1 100%
+    );
+}
+
+.tarjeta-entorno {
+    min-height: 320px;
+
+    padding: 32px 35px 28px;
+
+    border-radius: 18px;
+
+    box-shadow:
+        0 12px 35px rgba(15, 23, 42, .06);
+}
+
+.tarjeta-entorno:hover {
+    transform: translateY(-5px);
+
+    box-shadow:
+        0 18px 40px rgba(15, 23, 42, .09);
+}
+
+/* CONTENIDO CENTRADO */
+
+.informacion-entorno {
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+
+    gap: 18px;
+
+    flex: 1;
+
+    text-align: center;
+}
+
+.icono-entorno {
+    width: 76px;
+    height: 76px;
+}
+
+.texto-entorno h3 {
+    font-size: clamp(25px, 2.3vw, 34px);
+    font-weight: 700;
+}
+
+.texto-entorno p {
+    margin-top: 10px;
+
+    font-size: calc(14px * var(--fc-font-scale, 1));
+    line-height: 1.6;
+}
+
+/* BOTONES DE INGRESO */
+
+.boton-ingresar {
+    min-height: 56px;
+
+    margin-top: 25px;
+    padding: 15px 18px;
+
+    border-radius: 9px;
+
+    font-size: calc(15px * var(--fc-font-scale, 1));
+    font-weight: 600;
+
+    color: #FFFFFF;
+}
+
+.boton-ingresar:hover {
+    color: #FFFFFF;
+}
+
+/* DECORACIONES MINIMAS */
+
+.orbita,
+.comprimido-uno,
+.comprimido-dos,
+.capsula-dos,
+.cruz-uno,
+.cruz-dos {
+    display: none;
+}
+
+.capsula-uno {
+    top: 20%;
+    left: 2%;
+
+    width: 85px;
+
+    color: #65A4CF;
+    opacity: .15;
+}
+
+.frasco {
+    top: 19%;
+    right: 2%;
+
+    width: 85px;
+
+    color: #89C786;
+    opacity: .15;
+}
+
+/* PIE DE PAGINA */
+
+.proyecto {
+    color: #64748B;
+}
+
+.boton-animacion {
+    border-color: #D7E6EF;
+    color: #52778D;
+}
+
+.boton-animacion:hover {
+    color: #285574;
+}
+
+.marca-agua {
+    border-left-color: #E30613;
+    background: rgba(255, 255, 255, .95);
+}
+
+/* ACCESIBILIDAD */
+
+button:focus-visible,
+a:focus-visible {
+    outline-color: #356B8C;
+}
+
+.tarjeta-entorno[data-entorno="cesfam"] a:focus-visible {
+    outline-color: #427549;
+}
+
+/* COMPUTADORES PORTATILES */
+
+@media (max-height: 850px) {
+    .presentacion {
+        padding-bottom: 25px;
+    }
+
+    .tarjeta-entorno {
+        min-height: 275px;
+        padding: 25px 28px;
+    }
+
+    .icono-entorno {
+        width: 62px;
+        height: 62px;
+    }
+
+    .informacion-entorno {
+        gap: 14px;
+    }
+
+    .boton-ingresar {
+        min-height: 50px;
+        margin-top: 20px;
+    }
+}
+
+@media (max-height: 680px) and (min-width: 901px) {
+    .presentacion {
+        padding-bottom: 18px;
+    }
+
+    .titulo-seleccion {
+        margin-bottom: 14px;
+    }
+
+    .tarjeta-entorno {
+        min-height: 220px;
+        padding: 18px 24px;
+    }
+
+    .icono-entorno {
+        width: 48px;
+        height: 48px;
+    }
+
+    .informacion-entorno {
+        gap: 9px;
+    }
+
+    .texto-entorno h3 {
+        font-size: calc(25px * var(--fc-font-scale, 1));
+    }
+
+    .texto-entorno p {
+        font-size: calc(12px * var(--fc-font-scale, 1));
+        margin-top: 5px;
+    }
+
+    .boton-ingresar {
+        min-height: 44px;
+        margin-top: 15px;
+        font-size: calc(13px * var(--fc-font-scale, 1));
+    }
+}
+
+/* DISPOSITIVOS MOVILES */
+
+@media (max-width: 900px), (max-height: 540px) {
+    .seleccion-entornos {
+        max-width: 600px;
+    }
+
+    .entornos-grid {
+        gap: 20px;
+    }
+
+    .tarjeta-entorno {
+        min-height: 260px;
+        padding: 25px;
+    }
+
+    .icono-entorno {
+        width: 60px;
+        height: 60px;
+    }
+
+    .texto-entorno h3 {
+        font-size: calc(26px * var(--fc-font-scale, 1));
+    }
+
+    .boton-ingresar {
+        font-size: calc(14px * var(--fc-font-scale, 1));
+    }
+
+    .capsula-uno,
+    .frasco {
+        opacity: .09;
+    }
+}
+
+@media (max-width: 480px) {
+    .tarjeta-entorno {
+        min-height: 240px;
+        padding: 22px 18px;
+    }
+
+    .texto-entorno h3 {
+        font-size: calc(24px * var(--fc-font-scale, 1));
+    }
+
+    .boton-ingresar {
+        font-size: calc(12px * var(--fc-font-scale, 1));
     }
 }
 

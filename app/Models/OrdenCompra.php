@@ -10,6 +10,22 @@ class OrdenCompra extends Model
 {
     protected $table = 'ordenes_compra';
 
+    protected $appends = ['codigo_interno'];
+
+    public function getCodigoInternoAttribute(): ?string
+    {
+        if ($this->id === null) {
+            return null;
+        }
+
+        return 'OC-' . str_pad(
+            (string) $this->id,
+            6,
+            '0',
+            STR_PAD_LEFT
+        );
+    }
+
     protected $fillable = [
         'numero_orden',
         'proveedor_id',

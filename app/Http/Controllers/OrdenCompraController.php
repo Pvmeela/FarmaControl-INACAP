@@ -73,7 +73,7 @@ class OrdenCompraController extends Controller
                 'required|integer|min:1|max:1000000',
 
             'detalles.*.precio_unitario' =>
-                'required|numeric|min:0.01|max:100000000|decimal:0,2',
+                'required|integer|min:1|max:100000000',
 
             'detalles.*.observaciones' =>
                 'nullable|string|max:2000',

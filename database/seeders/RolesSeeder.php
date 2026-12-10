@@ -25,6 +25,14 @@ class RolesSeeder extends Seeder
                 'nombre' => 'Tecnico en Farmacia',
                 'descripcion' => 'Realiza operaciones de inventario y dispensación autorizadas.',
             ],
+            [
+                'nombre' => 'Vendedor',
+                'descripcion' => 'Realiza operaciones comerciales y ventas simuladas en farmacia privada.',
+            ],
+            [
+                'nombre' => 'Personal Clinico',
+                'descripcion' => 'Consulta disponibilidad y participa en operaciones de carros clinicos de CESFAM.',
+            ],
         ];
 
         foreach ($roles as $rol) {

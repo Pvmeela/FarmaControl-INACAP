@@ -62,6 +62,65 @@ class DispensacionController extends Controller
             ->orderBy('nombre')
             ->get();
 
+
+        $servicioSaldo = app(SaldoRecetaService::class);
+
+        foreach ($recetas as $receta) {
+            foreach ($receta->detalles as $detalle) {
+                $saldo = $servicioSaldo->obtener(
+                    $receta,
+                    (int) $detalle->medicamento_id
+                );
+
+                $detalle->setAttribute(
+                    'cantidad_vendida',
+                    (int) $saldo['vendida']
+                );
+
+                $detalle->setAttribute(
+                    'cantidad_dispensada',
+                    (int) $saldo['dispensada']
+                );
+
+                $detalle->setAttribute(
+                    'cantidad_disponible',
+                    (int) $saldo['disponible']
+                );
+            }
+        }
+
+        $stockDisponible = DB::table('stock_ubicaciones as stock')
+            ->join('lotes as lote', 'lote.id', '=', 'stock.lote_id')
+            ->join(
+                'ubicaciones as ubicacion',
+                'ubicacion.id',
+                '=',
+                'stock.ubicacion_id'
+            )
+            ->where('ubicacion.codigo', 'CES-DIS-001')
+            ->where('ubicacion.entorno', 'cesfam')
+            ->where('ubicacion.activo', true)
+            ->where('lote.entorno', 'cesfam')
+            ->whereDate(
+                'lote.fecha_vencimiento',
+                '>',
+                Carbon::today()
+            )
+            ->where('stock.cantidad', '>', 0)
+            ->where('lote.cantidad_disponible', '>', 0)
+            ->groupBy('lote.medicamento_id')
+            ->selectRaw(
+                'lote.medicamento_id, SUM(stock.cantidad) as total'
+            )
+            ->pluck('total', 'medicamento_id');
+
+        foreach ($medicamentos as $medicamento) {
+            $medicamento->setAttribute(
+                'stock_dispensacion',
+                (int) ($stockDisponible[$medicamento->id] ?? 0)
+            );
+        }
+
         $dispensaciones = Dispensacion::with([
             'paciente',
             'receta',

@@ -21,6 +21,8 @@ class UsuarioController extends Controller
         'Administrador',
         'Quimico Farmaceutico',
         'Tecnico en Farmacia',
+        'Vendedor',
+        'Personal Clinico',
     ];
 
     /**
