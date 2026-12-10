@@ -38,6 +38,8 @@ class UsuarioController extends Controller
                 return [
                     'id' => $usuario->id,
                     'name' => $usuario->name,
+                    'rut' => $usuario->rut,
+                    'telefono' => $usuario->telefono,
                     'email' => $usuario->email,
                     'rol_id' => $usuario->rol_id,
                     'rol' => $usuario->rol?->nombre
@@ -66,7 +68,10 @@ class UsuarioController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        $this->normalizarIdentificacion($request);
+
         $datos = $request->validate([
+            ...$this->reglasIdentificacion(),
             'name' => [
                 'required',
                 'string',
@@ -92,7 +97,7 @@ class UsuarioController extends Controller
                         self::ROLES_PERMITIDOS
                     ),
             ],
-        ]);
+        ], $this->mensajesIdentificacion());
 
         // Los usuarios nuevos se crean activos.
         $datos['activo'] = true;
@@ -115,7 +120,10 @@ class UsuarioController extends Controller
         User $usuario
     ): RedirectResponse
     {
+        $this->normalizarIdentificacion($request);
+
         $datos = $request->validate([
+            ...$this->reglasIdentificacion($usuario),
             'name' => [
                 'required',
                 'string',
@@ -142,7 +150,7 @@ class UsuarioController extends Controller
                         self::ROLES_PERMITIDOS
                     ),
             ],
-        ]);
+        ], $this->mensajesIdentificacion());
 
         // Impedir que el administrador cambie su propio rol.
         if (
@@ -234,4 +242,111 @@ class UsuarioController extends Controller
                     : 'Usuario desactivado correctamente.'
             );
     }
+
+    private function normalizarIdentificacion(Request $request): void
+    {
+        $rut = $request->input('rut');
+        $telefono = $request->input('telefono');
+
+        if (is_string($rut)) {
+            $rut = strtoupper(trim($rut));
+
+            $rut = preg_replace('/[.\s-]/', '', $rut);
+
+            if (preg_match('/^[0-9]{1,8}[0-9K]$/', $rut)) {
+                $cuerpo = ltrim(substr($rut, 0, -1), '0');
+
+                $rut = ($cuerpo ?: '0')
+                    . '-' . substr($rut, -1);
+            }
+        }
+
+        if (is_string($telefono)) {
+            $telefono = preg_replace(
+                '/[\s()-]/',
+                '',
+                trim($telefono)
+            );
+
+            if (preg_match('/^[0-9]{9}$/', $telefono)) {
+                $telefono = '+56' . $telefono;
+            } elseif (preg_match('/^56[0-9]{9}$/', $telefono)) {
+                $telefono = '+' . $telefono;
+            }
+        }
+
+        $request->merge([
+            'rut' => $rut,
+            'telefono' => $telefono,
+        ]);
+    }
+
+    private function rutValido(string $rut): bool
+    {
+        if (!preg_match('/^[1-9][0-9]{0,7}-[0-9K]$/', $rut)) {
+            return false;
+        }
+
+        [$numero, $dv] = explode('-', $rut);
+
+        $suma = 0;
+        $factor = 2;
+
+        for ($i = strlen($numero) - 1; $i >= 0; $i--) {
+            $suma += (int) $numero[$i] * $factor;
+
+            $factor = $factor === 7 ? 2 : $factor + 1;
+        }
+
+        $resultado = 11 - ($suma % 11);
+
+        $esperado = match ($resultado) {
+            11 => '0',
+            10 => 'K',
+            default => (string) $resultado,
+        };
+
+        return $dv === $esperado;
+    }
+
+    private function reglasIdentificacion(?User $usuario = null): array
+    {
+        $rutUnico = Rule::unique('users', 'rut');
+
+        if ($usuario !== null) {
+            $rutUnico->ignore($usuario->id);
+        }
+
+        return [
+            'rut' => [
+                'bail',
+                'required',
+                'string',
+                'max:10',
+                function ($attribute, $value, $fail) {
+                    if (!$this->rutValido($value)) {
+                        $fail('Ingresa un RUT válido.');
+                    }
+                },
+                $rutUnico,
+            ],
+
+            'telefono' => [
+                'required',
+                'string',
+                'regex:/^\+56[2-9][0-9]{8}$/',
+            ],
+        ];
+    }
+
+    private function mensajesIdentificacion(): array
+    {
+        return [
+            'rut.required' => 'El RUT es obligatorio.',
+            'rut.unique' => 'Este RUT ya está registrado.',
+            'telefono.required' => 'El teléfono es obligatorio.',
+            'telefono.regex' => 'Ingresa un teléfono chileno válido.',
+        ];
+    }
+
 }

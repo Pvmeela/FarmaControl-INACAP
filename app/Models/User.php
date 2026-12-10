@@ -13,6 +13,8 @@ use Illuminate\Notifications\Notifiable;
 
 #[Fillable([
     'name',
+    'rut',
+    'telefono',
     'email',
     'password',
     'rol_id',

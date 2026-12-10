@@ -29,6 +29,8 @@ const cambiandoEstadoId = ref(null)
 
 const form = useForm({
     name: '',
+    rut: '',
+    telefono: '',
     email: '',
     password: '',
     password_confirmation: '',
@@ -301,6 +303,9 @@ const usuariosFiltrados = computed(() => {
             codigoUsuario(usuario),
             usuario.name,
             usuario.email,
+            usuario.rut,
+            usuario.rut?.replace(/-/g, ''),
+            usuario.telefono,
             rol,
             estaActivo(usuario) ? 'Activo' : 'Inactivo',
         ].join(' '))
@@ -384,8 +389,82 @@ const contrasenaValida = computed(() => {
         contrasenasCoinciden.value
 })
 
+
+function normalizarRut(valor) {
+    const limpio = String(valor ?? '')
+        .trim()
+        .toUpperCase()
+        .replace(/[.\s-]/g, '')
+
+    if (!/^[0-9]{1,8}[0-9K]$/.test(limpio)) {
+        return String(valor ?? '').trim()
+    }
+
+    const cuerpo = limpio.slice(0, -1)
+        .replace(/^0+/, '') || '0'
+
+    return cuerpo + '-' + limpio.slice(-1)
+}
+
+function validarRut(valor) {
+    const rut = normalizarRut(valor)
+
+    if (!/^[1-9][0-9]{0,7}-[0-9K]$/.test(rut)) {
+        return false
+    }
+
+    const [numero, dv] = rut.split('-')
+
+    let suma = 0
+    let factor = 2
+
+    for (let i = numero.length - 1; i >= 0; i--) {
+        suma += Number(numero[i]) * factor
+        factor = factor === 7 ? 2 : factor + 1
+    }
+
+    const resultado = 11 - suma % 11
+
+    const esperado = resultado === 11
+        ? '0'
+        : resultado === 10
+            ? 'K'
+            : String(resultado)
+
+    return dv === esperado
+}
+
+function normalizarTelefono(valor) {
+    const limpio = String(valor ?? '')
+        .trim()
+        .replace(/[\s()-]/g, '')
+
+    if (/^[0-9]{9}$/.test(limpio)) {
+        return '+56' + limpio
+    }
+
+    if (/^56[0-9]{9}$/.test(limpio)) {
+        return '+' + limpio
+    }
+
+    return limpio
+}
+
+const rutCorrecto = computed(() =>
+    validarRut(form.rut)
+)
+
+const telefonoCorrecto = computed(() =>
+    /^\+56[2-9][0-9]{8}$/.test(
+        normalizarTelefono(form.telefono)
+    )
+)
+
+
 const puedeGuardar = computed(() =>
     form.name.trim().length > 0 &&
+    rutCorrecto.value &&
+    telefonoCorrecto.value &&
     form.email.trim().length > 0 &&
     contrasenaValida.value &&
     rolValido.value &&
@@ -453,6 +532,8 @@ function confirmarCambios() {
 function prepararFormulario(datos = {}) {
     const valores = {
         name: datos.name || '',
+        rut: datos.rut || '',
+        telefono: datos.telefono || '',
         email: datos.email || '',
         password: '',
         password_confirmation: '',
@@ -536,6 +617,9 @@ function guardarUsuario() {
     }
 
     limpiarMensajes()
+
+    form.rut = normalizarRut(form.rut)
+    form.telefono = normalizarTelefono(form.telefono)
 
     const editando = modoEdicion.value
 
@@ -1094,6 +1178,84 @@ const iconos = {
 
                                 </div>
 
+
+                                <div class="campo">
+
+                                    <label for="rut-usuario">
+                                        RUT <span>*</span>
+                                    </label>
+
+                                    <input
+                                        id="rut-usuario"
+                                        v-model="form.rut"
+                                        type="text"
+                                        required
+                                        maxlength="12"
+                                        placeholder="12.345.678-5"
+                                        :disabled="ocupado"
+                                        :class="{
+                                            'campo-error':
+                                                form.errors.rut ||
+                                                (form.rut && !rutCorrecto)
+                                        }"
+                                        @blur="form.rut = normalizarRut(form.rut)"
+                                    />
+
+                                    <p
+                                        v-if="form.errors.rut"
+                                        class="error-texto"
+                                    >
+                                        {{ form.errors.rut }}
+                                    </p>
+
+                                    <p
+                                        v-else-if="form.rut && !rutCorrecto"
+                                        class="error-texto"
+                                    >
+                                        Ingresa un RUT válido.
+                                    </p>
+
+                                </div>
+
+                                <div class="campo">
+
+                                    <label for="telefono-usuario">
+                                        Teléfono <span>*</span>
+                                    </label>
+
+                                    <input
+                                        id="telefono-usuario"
+                                        v-model="form.telefono"
+                                        type="tel"
+                                        required
+                                        maxlength="20"
+                                        autocomplete="tel"
+                                        placeholder="+56 9 0000 0000"
+                                        :disabled="ocupado"
+                                        :class="{
+                                            'campo-error':
+                                                form.errors.telefono ||
+                                                (form.telefono && !telefonoCorrecto)
+                                        }"
+                                        @blur="form.telefono = normalizarTelefono(form.telefono)"
+                                    />
+
+                                    <p
+                                        v-if="form.errors.telefono"
+                                        class="error-texto"
+                                    >
+                                        {{ form.errors.telefono }}
+                                    </p>
+
+                                    <p
+                                        v-else-if="form.telefono && !telefonoCorrecto"
+                                        class="error-texto"
+                                    >
+                                        Ingresa un teléfono chileno válido.
+                                    </p>
+
+                                </div>
+
                                 <div class="campo campo-completo">
 
                                     <label for="rol">
@@ -1558,7 +1720,7 @@ const iconos = {
                                 id="buscar-usuarios"
                                 v-model="busqueda"
                                 type="search"
-                                placeholder="Código, nombre, correo o rol..."
+                                placeholder="Código, nombre, RUT, teléfono o correo..."
                             />
 
                         </div>
@@ -1644,6 +1806,8 @@ const iconos = {
 
                             <tr>
                                 <th>Usuario</th>
+                                <th>RUT</th>
+                                <th>Teléfono</th>
                                 <th>Correo electrónico</th>
                                 <th>Rol asignado</th>
                                 <th>Estado</th>
@@ -1706,6 +1870,16 @@ const iconos = {
 
                                     </div>
 
+                                </td>
+
+                                <!-- IDENTIFICACION -->
+
+                                <td class="identificacion-celda">
+                                    {{ usuario.rut || 'No registrado' }}
+                                </td>
+
+                                <td class="identificacion-celda">
+                                    {{ usuario.telefono || 'No registrado' }}
                                 </td>
 
                                 <!-- CORREO -->
@@ -1900,7 +2074,7 @@ const iconos = {
                             <tr v-if="usuariosFiltrados.length === 0">
 
                                 <td
-                                    colspan="6"
+                                    colspan="8"
                                     class="tabla-vacia"
                                 >
 
@@ -3753,6 +3927,18 @@ svg {
 .rol-clinico {
     background: #E4FDE1;
     color: #315F39;
+}
+
+
+/* FC-USUARIOS-IDENTIFICACION */
+
+.identificacion-celda {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.tabla-usuarios {
+    min-width: 1240px;
 }
 
 </style>
