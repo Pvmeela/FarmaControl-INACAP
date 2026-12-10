@@ -1,4 +1,8 @@
 <script setup>
+import EncabezadoModulo from '@/Components/EncabezadoModulo.vue'
+
+import FormularioIntegrado from '@/Components/FormularioIntegrado.vue'
+
 import { computed, ref, nextTick } from 'vue'
 import { Head, router, useForm, usePage } from '@inertiajs/vue3'
 import FarmaLayout from '../../Layouts/FarmaLayout.vue'
@@ -575,12 +579,24 @@ function cambiarEstadoMedicamento(medicamento) {
 <template>
     <Head title="Medicamentos | FarmaControl" />
 
-    <FarmaLayout
+    <FarmaLayout :ocultar-encabezado="true" v-slot="{ modulos }"
         titulo="Medicamentos"
         subtitulo="Consulta y administra el catálogo de medicamentos del sistema."
     >
-        <template #acciones>
-            <button
+
+
+        <div class="modulo-medicamentos">
+
+
+<EncabezadoModulo
+    titulo="Medicamentos"
+    descripcion="Administra el catálogo de medicamentos y sus antecedentes farmacéuticos. Permite registrar principios activos, concentraciones, formas farmacéuticas y presentaciones, además de controlar sus condiciones de dispensación."
+    icono="M10 4a5 5 0 0 1 7 0l3 3a5 5 0 0 1 0 7l-6 6a5 5 0 0 1-7 0l-3-3a5 5 0 0 1 0-7zM8 8l8 8"
+    seccion="Gestión farmacéutica"
+    :modulos="modulos"
+    :rutas="['/medicamentos']"
+>
+    <button
                 v-if="puedeAdministrarMedicamentos"
                 type="button"
                 class="boton-principal"
@@ -597,178 +613,40 @@ function cambiarEstadoMedicamento(medicamento) {
                 {{
                     mostrarFormulario
                         ? 'Cancelar registro'
-                        : 'Nuevo medicamento'
+                        : 'Registrar medicamento'
                 }}
             </button>
-        </template>
-
-        <div class="modulo-medicamentos">
-
-            <!-- INDICADORES -->
-
-            <section class="indicadores">
-                <article
-                    v-for="indicador in indicadores"
-                    :key="indicador.titulo"
-                    class="tarjeta-indicador"
-                    :class="[
-                        'indicador-' + indicador.color,
-                        {
-                            'indicador-alerta-activa':
-                                indicador.color === 'naranja' &&
-                                indicador.cantidad > 0
-                        }
-                    ]"
-                >
-                    <div class="indicador-superior">
-                        <span>{{ indicador.titulo }}</span>
-
-                        <div
-                            class="icono-indicador"
-                            :class="indicador.color"
-                        >
-                            <svg viewBox="0 0 24 24">
-                                <path :d="iconos[indicador.icono]" />
-                            </svg>
-                        </div>
-                    </div>
-
-                    <strong class="cantidad">
-                        {{ indicador.cantidad }}
-                    </strong>
-
-                    <p>{{ indicador.descripcion }}</p>
-                </article>
-            </section>
-
-
-            <div
-                v-if="totalAlertas > 0"
-                class="fc-alerta-medicamentos"
-                role="status"
-            >
-                <div class="fc-alerta-icono">
-                    <svg viewBox="0 0 24 24">
-                        <path :d="iconos.alerta" />
-                    </svg>
-                </div>
-
-                <div class="fc-alerta-texto">
-                    <strong>
-                        Medicamentos que requieren revisión
-                    </strong>
-
-                    <p>
-                        {{ totalAlertas }}
-                        medicamentos presentan quiebres
-                        o stock bajo.
-                    </p>
-                </div>
-            </div>
-
-            <!-- MENSAJES -->
-
-            <div
-                v-if="!puedeAdministrarMedicamentos"
-                class="aviso-consulta"
-            >
-                <svg viewBox="0 0 24 24">
-                    <path :d="iconos.alerta" />
-                </svg>
-
-                <div>
-                    <strong>Modo de consulta</strong>
-
-                    <p>
-                        Tu rol permite consultar el catálogo,
-                        pero no registrar, editar o cambiar
-                        el estado de los medicamentos.
-                    </p>
-                </div>
-            </div>
-
-            <Transition>
-                <div
-                    v-if="mensajeExito"
-                    class="mensaje-exito"
-                    role="status"
-                >
-                    <svg viewBox="0 0 24 24">
-                        <path :d="iconos.check" />
-                    </svg>
-
-                    <span>{{ mensajeExito }}</span>
-
-                    <button
-                        type="button"
-                        aria-label="Cerrar mensaje"
-                        @click="mensajeExito = ''"
-                    >
-                        <svg viewBox="0 0 24 24">
-                            <path :d="iconos.cerrar" />
-                        </svg>
-                    </button>
-                </div>
-            </Transition>
-
-            <!-- FORMULARIO -->
-
-            <Transition>
-                <section
-                    v-if="
-                        puedeAdministrarMedicamentos &&
-                        (mostrarFormulario || mostrarEdicion)
-                    "
-                    ref="formularioRef"
-                    class="tarjeta formulario-tarjeta"
-                >
-                    <div class="tarjeta-encabezado">
-                        <div class="titulo-con-icono">
-                            <div class="icono-seccion">
-                                <svg viewBox="0 0 24 24">
-                                    <path
-                                        :d="mostrarEdicion
-                                            ? iconos.editar
-                                            : iconos.agregar"
-                                    />
-                                </svg>
-                            </div>
-
-                            <div>
-                                <h2>
-                                    {{
-                                        mostrarEdicion
-                                            ? 'Editar medicamento'
-                                            : 'Registrar medicamento'
-                                    }}
-                                </h2>
-
-                                <p>
-                                    Completa la información
-                                    farmacéutica del medicamento.
-                                </p>
-                            </div>
-                        </div>
-
-                        <button
-                            type="button"
-                            class="boton-icono"
-                            aria-label="Cerrar formulario"
-                            @click="cerrarFormulario"
-                        >
-                            <svg viewBox="0 0 24 24">
-                                <path :d="iconos.cerrar" />
-                            </svg>
-                        </button>
-                    </div>
-
-                    <form
+</EncabezadoModulo>
+<div class="fc-registro-integrado">
+<FormularioIntegrado
+        v-if="puedeAdministrarMedicamentos && (mostrarFormulario || mostrarEdicion)"
+        :titulo="mostrarEdicion ? 'Editar medicamento' : 'Registrar medicamento'"
+        descripcion="Completa los antecedentes farmacéuticos del producto."
+        :icono="mostrarEdicion ? iconos.editar : iconos.agregar"
+        :procesando="formularioActual.processing"
+        @cerrar="cerrarFormulario"
+    >
+        <div
+            ref="formularioRef"
+            class="modulo-medicamentos med-modal-interior"
+        >
+            <form
                         class="formulario"
                         @submit.prevent="enviarFormulario"
                     >
-                        <div class="titulo-grupo">
-                            Información general
-                        </div>
+
+    <div class="med-seccion">
+        <div class="med-seccion-icono">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M8 3h8v4H8zM7 7h10l2 4v10H5V11zM12 12v6M9 15h6"/>
+            </svg>
+        </div>
+        <div>
+            <h3>Identificación del medicamento</h3>
+            <p>Completa los datos que identifican el producto farmacéutico.</p>
+        </div>
+    </div>
+
 
                         <div class="campos-grid">
                             <div
@@ -805,9 +683,19 @@ function cambiarEstadoMedicamento(medicamento) {
 
                         </div>
 
-                        <div class="titulo-grupo segundo-grupo">
-                            Contenido de la presentación
-                        </div>
+
+    <div class="med-seccion">
+        <div class="med-seccion-icono">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/>
+            </svg>
+        </div>
+        <div>
+            <h3>Presentación y contenido</h3>
+            <p>Especifica la cantidad y unidad contenida en cada presentación.</p>
+        </div>
+    </div>
+
 
                         <div class="campos-grid configuracion-grid">
                             <div class="campo">
@@ -887,7 +775,7 @@ function cambiarEstadoMedicamento(medicamento) {
                             No modifica las unidades de stock del inventario.
                         </div>
 
-                        <div class="titulo-grupo segundo-grupo">
+                        <div class="titulo-grupo segundo-grupo"><svg class="fc-icono-tematico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM8 8h8M8 12h8M8 16h5"/></svg>
                             Configuración de inventario y precio
                         </div>
 
@@ -951,7 +839,7 @@ function cambiarEstadoMedicamento(medicamento) {
                         </div>
                          <!-- CLASIFICACIÓN FARMACOLÓGICA -->
 
-<div class="titulo-grupo segundo-grupo">
+<div class="titulo-grupo segundo-grupo"><svg class="fc-icono-tematico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM8 8h8M8 12h8M8 16h5"/></svg>
     Clasificación farmacológica y control de recetas
 </div>
 
@@ -1189,8 +1077,127 @@ function cambiarEstadoMedicamento(medicamento) {
                             </div>
                         </div>
                     </form>
-                </section>
+        </div>
+    </FormularioIntegrado>
+</div>
+
+
+
+
+
+
+            <!-- INDICADORES -->
+
+            <section class="indicadores">
+                <article
+                    v-for="indicador in indicadores"
+                    :key="indicador.titulo"
+                    class="tarjeta-indicador"
+                    :class="[
+                        'indicador-' + indicador.color,
+                        {
+                            'indicador-alerta-activa':
+                                indicador.color === 'naranja' &&
+                                indicador.cantidad > 0
+                        }
+                    ]"
+                >
+                    <div class="indicador-superior">
+                        <span>{{ indicador.titulo }}</span>
+
+                        <div
+                            class="icono-indicador"
+                            :class="indicador.color"
+                        >
+                            <svg viewBox="0 0 24 24">
+                                <path :d="iconos[indicador.icono]" />
+                            </svg>
+                        </div>
+                    </div>
+
+                    <strong class="cantidad">
+                        {{ indicador.cantidad }}
+                    </strong>
+
+                    <p>{{ indicador.descripcion }}</p>
+                </article>
+            </section>
+
+
+            <div
+                v-if="totalAlertas > 0"
+                class="fc-alerta-medicamentos"
+                role="status"
+            >
+                <div class="fc-alerta-icono">
+                    <svg viewBox="0 0 24 24">
+                        <path :d="iconos.alerta" />
+                    </svg>
+                </div>
+
+                <div class="fc-alerta-texto">
+                    <strong>
+                        Medicamentos que requieren revisión
+                    </strong>
+
+                    <p>
+                        {{ totalAlertas }}
+                        medicamentos presentan quiebres
+                        o stock bajo.
+                    </p>
+                </div>
+            </div>
+
+            <!-- MENSAJES -->
+
+            <div
+                v-if="!puedeAdministrarMedicamentos"
+                class="aviso-consulta"
+            >
+                <svg viewBox="0 0 24 24">
+                    <path :d="iconos.alerta" />
+                </svg>
+
+                <div>
+                    <strong>Modo de consulta</strong>
+
+                    <p>
+                        Tu rol permite consultar el catálogo,
+                        pero no registrar, editar o cambiar
+                        el estado de los medicamentos.
+                    </p>
+                </div>
+            </div>
+
+            <Transition>
+                <div
+                    v-if="mensajeExito"
+                    class="mensaje-exito"
+                    role="status"
+                >
+                    <svg viewBox="0 0 24 24">
+                        <path :d="iconos.check" />
+                    </svg>
+
+                    <span>{{ mensajeExito }}</span>
+
+                    <button
+                        type="button"
+                        aria-label="Cerrar mensaje"
+                        @click="mensajeExito = ''"
+                    >
+                        <svg viewBox="0 0 24 24">
+                            <path :d="iconos.cerrar" />
+                        </svg>
+                    </button>
+                </div>
             </Transition>
+
+            <!-- FORMULARIO -->
+
+
+
+
 
             <!-- CATÁLOGO -->
 
@@ -3651,5 +3658,835 @@ button:focus-visible {
         grid-column: span 1;
     }
 }
+
+/* FC-HOMOLOGACION-VISUAL */
+
+/* Tarjetas y paneles principales */
+
+:is(.tarjeta, .panel, .fc-card, .panel-filtros) {
+    background: #ffffff !important;
+    border: 1px solid var(--fc-border) !important;
+    border-radius: 8px !important;
+    box-shadow: 0 2px 5px rgba(15, 23, 42, .025) !important;
+}
+
+/* Encabezados */
+
+h2 {
+    color: var(--fc-primary);
+    font-size: calc(18px * var(--fc-font-scale, 1));
+    font-weight: 700;
+    letter-spacing: -.2px;
+}
+
+h3 {
+    font-weight: 700;
+    letter-spacing: 0;
+}
+
+/* Indicadores */
+
+.indicadores {
+    gap: 14px !important;
+}
+
+.indicadores > :is(article, .indicador, .tarjeta-indicador) {
+    background: #ffffff !important;
+    border: 1px solid var(--fc-border) !important;
+    border-radius: 8px !important;
+    box-shadow: none !important;
+}
+
+/* Botones principales */
+
+:is(.boton-principal, .btn-primary, .fc-btn-primary) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 10px 18px;
+    background: var(--fc-accent) !important;
+    color: #ffffff !important;
+    border: 1px solid var(--fc-accent) !important;
+    border-radius: 5px !important;
+    font-weight: 700;
+    box-shadow: none !important;
+}
+
+:is(.boton-principal, .btn-primary, .fc-btn-primary):hover:not(:disabled) {
+    background: var(--fc-hover) !important;
+}
+
+/* Botones secundarios */
+
+:is(.boton-secundario, .btn-secondary, .fc-btn-secondary) {
+    min-height: 40px;
+    background: #ffffff;
+    border: 1px solid var(--fc-border);
+    border-radius: 5px !important;
+    color: var(--fc-primary);
+    box-shadow: none !important;
+}
+
+/* Formularios */
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="file"]),
+select,
+textarea {
+    border-radius: 3px !important;
+    font-family: inherit;
+    font-size: calc(13px * var(--fc-font-scale, 1));
+}
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="file"]),
+select {
+    min-height: 42px;
+}
+
+:is(input, select, textarea):focus-visible {
+    outline: 2px solid var(--fc-accent);
+    outline-offset: 1px;
+}
+
+label {
+    font-weight: 600;
+}
+
+/* Tablas */
+
+table {
+    border-collapse: collapse;
+    font-size: calc(13px * var(--fc-font-scale, 1));
+}
+
+thead th {
+    background: var(--fc-light) !important;
+    color: var(--fc-primary) !important;
+    font-weight: 700;
+    padding: 13px 14px;
+    border-bottom: 1px solid var(--fc-border);
+}
+
+tbody td {
+    padding: 13px 14px;
+    border-bottom: 1px solid #edf1f5;
+}
+
+tbody tr:hover {
+    background-color: var(--fc-background);
+}
+
+/* Accesibilidad */
+
+button:disabled {
+    cursor: not-allowed;
+    opacity: .55;
+}
+
+button:focus-visible,
+a:focus-visible {
+    outline: 2px solid var(--fc-accent);
+    outline-offset: 3px;
+}
+
+@media (max-width: 768px) {
+    .indicadores {
+        gap: 10px !important;
+    }
+
+    :is(.boton-principal, .btn-primary, .fc-btn-primary) {
+        max-width: 100%;
+    }
+}
+
+
+/* FC-DISENO-UNIFICADO-FINAL */
+
+:is(.indicadores, .indicadores-grid, .resumen) {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)) !important;
+    gap: 16px !important;
+    margin-bottom: 24px !important;
+    align-items: stretch !important;
+}
+
+:is(.indicadores, .indicadores-grid, .resumen)
+> :is(.tarjeta-indicador, .indicador-card, .indicador, article) {
+    background: #ffffff !important;
+    border: 1px solid var(--fc-border) !important;
+    border-radius: 8px !important;
+    padding: 18px !important;
+    min-height: 142px !important;
+    height: auto !important;
+    box-shadow: none !important;
+    text-align: left !important;
+    position: relative;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+    box-sizing: border-box;
+}
+
+.indicador-superior {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    gap: 10px !important;
+    min-height: 36px;
+    margin-bottom: 2px !important;
+}
+
+.indicador-superior > span,
+.indicador-titulo {
+    font-size: calc(13px * var(--fc-font-scale, 1)) !important;
+    font-weight: 600 !important;
+    color: #475569 !important;
+}
+
+:is(.icono-indicador, .indicador-icono) {
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    border-radius: 7px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+}
+
+:is(.icono-indicador, .indicador-icono) svg {
+    width: 20px !important;
+    height: 20px !important;
+}
+
+:is(.tarjeta-indicador, .indicador-card, .indicador)
+:is(strong, .cantidad, .valor-indicador, .indicador-numero) {
+    font-size: calc(28px * var(--fc-font-scale, 1)) !important;
+    font-weight: 700 !important;
+    line-height: 1.2 !important;
+    margin: 0 !important;
+}
+
+:is(.tarjeta-indicador, .indicador-card, .indicador)
+:is(small, .descripcion-indicador, .indicador-descripcion) {
+    font-size: calc(12px * var(--fc-font-scale, 1)) !important;
+    line-height: 1.5 !important;
+    color: #64748b !important;
+}
+
+.tarjeta-indicador > p {
+    font-size: calc(12px * var(--fc-font-scale, 1)) !important;
+    color: #64748b !important;
+    margin: 0 !important;
+    line-height: 1.5 !important;
+}
+
+:is(.indicadores, .indicadores-grid)
+> button:not(:disabled):hover {
+    border-color: var(--fc-accent) !important;
+    background: var(--fc-light) !important;
+}
+
+:is(.indicadores, .indicadores-grid)
+> :is(.seleccionado, .indicador-activo, [aria-pressed="true"]) {
+    border-color: var(--fc-accent) !important;
+    background: var(--fc-light) !important;
+}
+
+:is(.tarjeta, .panel, .fc-card, .panel-filtros) {
+    border-radius: 8px !important;
+    box-shadow: none !important;
+}
+
+:is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select, textarea) {
+    border-radius: 3px !important;
+    font-family: inherit !important;
+}
+
+:is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select) {
+    min-height: 42px;
+}
+
+table {
+    border-collapse: collapse !important;
+    font-size: calc(13px * var(--fc-font-scale, 1)) !important;
+}
+
+thead th {
+    background: var(--fc-light) !important;
+    color: var(--fc-primary) !important;
+    font-weight: 700 !important;
+    padding: 13px 14px !important;
+}
+
+tbody td {
+    padding: 13px 14px !important;
+    border-bottom: 1px solid var(--fc-border) !important;
+}
+
+@media (max-width: 650px) {
+    :is(.indicadores, .indicadores-grid, .resumen) {
+        grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)) !important;
+        gap: 10px !important;
+    }
+}
+
+
+/* FC-INTERFAZ-PREMIUM */
+
+:is(.titulo-seccion, .titulo-formulario,
+    .titulo-subseccion, .subtitulo-formulario, .titulo-grupo) {
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+    padding: 14px 17px !important;
+    margin-top: 14px !important;
+    margin-bottom: 16px !important;
+    background: linear-gradient(105deg, var(--fc-light), #fff) !important;
+    color: var(--fc-primary) !important;
+    border: 1px solid var(--fc-border) !important;
+    border-left: 4px solid var(--fc-accent) !important;
+    border-radius: 6px !important;
+    font-size: calc(14px * var(--fc-font-scale, 1)) !important;
+    font-weight: 800 !important;
+    grid-column: 1 / -1;
+    box-sizing: border-box;
+}
+
+:is(.titulo-seccion, .titulo-formulario,
+    .titulo-subseccion, .subtitulo-formulario, .titulo-grupo) svg {
+    width: 22px !important;
+    height: 22px !important;
+    min-width: 22px !important;
+    fill: none !important;
+    stroke: currentColor !important;
+    stroke-width: 1.7 !important;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+:is(.tarjeta-encabezado, .encabezado-tarjeta,
+    .encabezado-panel, .panel-encabezado,
+    .encabezado-formulario, .modal-encabezado) {
+    background: linear-gradient(110deg, var(--fc-light), white) !important;
+    border-bottom: 1px solid var(--fc-border) !important;
+    padding: 20px 23px !important;
+    border-radius: 9px 9px 0 0;
+}
+
+:is(.tarjeta-encabezado, .encabezado-tarjeta,
+    .encabezado-panel, .panel-encabezado,
+    .encabezado-formulario, .modal-encabezado) h2 {
+    color: var(--fc-primary) !important;
+    font-weight: 800 !important;
+    font-size: calc(18px * var(--fc-font-scale, 1)) !important;
+}
+
+:is(.icono-seccion, .icono-formulario, .icono-panel) {
+    width: 43px !important;
+    height: 43px !important;
+    min-width: 43px !important;
+    background: white !important;
+    border: 1px solid var(--fc-border);
+    border-radius: 8px !important;
+    color: var(--fc-accent) !important;
+}
+
+:is(.tarjeta, .panel, .fc-card) {
+    box-shadow: 0 4px 16px #243b5309 !important;
+    border-radius: 10px !important;
+}
+
+:is(.tarjeta-indicador, .indicador-card, .indicador) {
+    border-top: 3px solid var(--fc-accent) !important;
+    box-shadow: 0 3px 12px #243b5309 !important;
+}
+
+:is(.icono-indicador, .indicador-icono) {
+    border: 1px solid var(--fc-border);
+}
+
+tbody tr:hover {
+    background: var(--fc-background);
+}
+
+:is(.boton-principal, .fc-btn-primary, .boton-principal-convenios) {
+    box-shadow: 0 3px 7px #243b5318;
+    font-weight: 700 !important;
+    border-radius: 6px !important;
+}
+
+@media (max-width: 650px) {
+    :is(.titulo-seccion, .titulo-formulario,
+        .titulo-subseccion, .subtitulo-formulario, .titulo-grupo) {
+        padding: 12px !important;
+    }
+}
+
+
+/* FC-MEDICAMENTOS-DEFINITIVO */
+
+.modulo-medicamentos {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+}
+
+/* Encabezado */
+
+.modulo-medicamentos :deep(.fc-modulo-banner) {
+    margin-bottom: 0 !important;
+    padding: 25px 28px !important;
+    border-radius: 9px !important;
+    background: linear-gradient(
+        110deg, var(--fc-light), white
+    ) !important;
+    box-shadow: 0 3px 12px #243b5308;
+}
+
+.modulo-medicamentos :deep(.fc-modulo-banner h2) {
+    font-size: calc(26px * var(--fc-font-scale, 1));
+    font-weight: 800;
+}
+
+/* Indicadores */
+
+.modulo-medicamentos .indicadores {
+    display: grid;
+    grid-template-columns: repeat(
+        auto-fit, minmax(165px, 1fr)
+    ) !important;
+    gap: 16px !important;
+    margin: 0 !important;
+}
+
+.modulo-medicamentos .tarjeta-indicador {
+    position: relative;
+    overflow: hidden;
+    min-height: 155px !important;
+    padding: 20px !important;
+    border: 1px solid var(--fc-border) !important;
+    border-radius: 10px !important;
+    background: white !important;
+    box-shadow: 0 4px 14px #243b5309 !important;
+}
+
+.modulo-medicamentos .tarjeta-indicador::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 3px;
+    background: var(--fc-accent);
+}
+
+.modulo-medicamentos .indicador-alerta-activa::before {
+    background: #D97706;
+}
+
+.modulo-medicamentos .indicador-superior {
+    min-height: 43px;
+    gap: 10px;
+}
+
+.modulo-medicamentos .indicador-superior > span {
+    font-weight: 700;
+    color: #475569;
+}
+
+.modulo-medicamentos .icono-indicador {
+    width: 43px !important;
+    height: 43px !important;
+    min-width: 43px !important;
+    border-radius: 8px !important;
+}
+
+.modulo-medicamentos .icono-indicador svg {
+    width: 23px !important;
+    height: 23px !important;
+}
+
+.modulo-medicamentos .cantidad {
+    font-size: calc(32px * var(--fc-font-scale, 1)) !important;
+    line-height: 1.2;
+}
+
+.modulo-medicamentos .tarjeta-indicador p {
+    line-height: 1.5;
+    font-size: calc(12px * var(--fc-font-scale, 1));
+}
+
+/* Alertas de stock */
+
+.modulo-medicamentos .fc-alerta-medicamentos {
+    border: 1px solid #FCD9A0;
+    border-left: 4px solid #D97706;
+    background: #FFFBEB;
+    border-radius: 8px;
+    padding: 17px 20px;
+    margin: 0;
+}
+
+/* Catálogo */
+
+.modulo-medicamentos .tarjeta {
+    margin: 0 !important;
+    background: white;
+    border: 1px solid var(--fc-border) !important;
+    border-radius: 10px !important;
+    box-shadow: 0 4px 14px #243b5309 !important;
+    overflow: hidden;
+}
+
+.modulo-medicamentos .tarjeta-encabezado {
+    padding: 20px 24px !important;
+    background: linear-gradient(
+        110deg, var(--fc-light), white
+    ) !important;
+    border-bottom: 1px solid var(--fc-border);
+}
+
+.modulo-medicamentos .icono-seccion {
+    width: 43px !important;
+    height: 43px !important;
+    border: 1px solid var(--fc-border);
+    border-radius: 8px !important;
+    background: white;
+    color: var(--fc-primary);
+}
+
+.modulo-medicamentos .filtros {
+    padding: 18px 24px;
+    border-bottom: 1px solid var(--fc-border);
+    background: white;
+}
+
+.modulo-medicamentos .filtros :is(input, select) {
+    min-height: 44px;
+    border-radius: 5px !important;
+}
+
+.modulo-medicamentos thead th {
+    background: var(--fc-light) !important;
+    color: var(--fc-primary) !important;
+    font-weight: 800;
+    padding: 15px !important;
+    white-space: nowrap;
+}
+
+.modulo-medicamentos tbody td {
+    padding: 16px 15px !important;
+    vertical-align: middle;
+}
+
+.modulo-medicamentos tbody tr:nth-child(even) {
+    background: var(--fc-background);
+}
+
+.modulo-medicamentos tbody tr:hover {
+    background: var(--fc-light);
+}
+
+.modulo-medicamentos .tabla-inferior {
+    background: var(--fc-background);
+    padding: 15px 24px;
+    border-top: 1px solid var(--fc-border);
+}
+
+/* Formulario modal */
+
+.med-modal-interior {
+    display: block !important;
+    width: 100%;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: white;
+    box-sizing: border-box;
+}
+
+.med-modal-interior .formulario {
+    padding: 24px !important;
+    margin: 0 !important;
+}
+
+.med-seccion {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    background: var(--fc-light);
+    border: 1px solid var(--fc-border);
+    border-left: 3px solid var(--fc-accent);
+    border-radius: 6px;
+    padding: 13px 16px;
+    margin: 22px 0 18px;
+}
+
+.med-seccion:first-child {
+    margin-top: 0;
+}
+
+.med-seccion-icono {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    border-radius: 6px;
+    border: 1px solid var(--fc-border);
+    background: white;
+    color: var(--fc-primary);
+}
+
+.med-seccion-icono svg {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.med-seccion h3 {
+    margin: 0;
+    color: var(--fc-primary);
+    font-size: calc(14px * var(--fc-font-scale, 1));
+    font-weight: 800;
+}
+
+.med-seccion p {
+    margin: 4px 0 0;
+    color: #64748b;
+    font-size: calc(12px * var(--fc-font-scale, 1));
+    line-height: 1.5;
+}
+
+.med-modal-interior .campos-grid {
+    gap: 18px 20px;
+}
+
+.med-modal-interior .campo label {
+    color: #334155;
+    font-weight: 700;
+    margin-bottom: 8px;
+}
+
+.med-modal-interior .campo :is(input, select, textarea) {
+    min-height: 44px;
+    border-radius: 5px !important;
+    border: 1px solid #CBD5E1;
+    box-sizing: border-box;
+}
+
+.med-modal-interior .campo .input-error {
+    border-color: #DC2626 !important;
+}
+
+.med-modal-interior .campo :is(input, select, textarea):focus {
+    outline: none;
+    border-color: var(--fc-accent);
+    box-shadow: 0 0 0 3px var(--fc-light);
+}
+
+.med-modal-interior .formulario-inferior {
+    border-top: 1px solid var(--fc-border);
+    padding-top: 18px;
+    margin-top: 22px;
+}
+
+@media (max-width: 650px) {
+    .med-modal-interior .formulario {
+        padding: 15px !important;
+    }
+
+    .med-modal-interior .campos-grid {
+        grid-template-columns: 1fr !important;
+    }
+
+    .modulo-medicamentos .indicadores {
+        grid-template-columns: repeat(
+            auto-fit, minmax(140px, 1fr)
+        ) !important;
+    }
+}
+
+
+/* FC-INDICADORES-SIN-LINEAS */
+
+.indicadores .indicador::before,
+.indicadores .tarjeta-indicador::before {
+    display: none !important;
+    content: none !important;
+}
+
+.indicadores .indicador,
+.indicadores .tarjeta-indicador {
+    border-top: 1px solid var(--fc-border) !important;
+}
+
+
+
+/* FC-HOMOLOGACION-CONVENIOS */
+
+.indicadores,
+.indicadores-grid {
+    gap: 16px !important;
+    margin-bottom: 24px;
+}
+
+.indicadores > :is(article, button, .indicador),
+.indicadores-grid > :is(article, button, .indicador),
+.tarjeta-indicador,
+.indicador-card {
+    background: #FFFFFF !important;
+    border: 1px solid var(--fc-border) !important;
+    border-radius: 9px !important;
+    box-shadow: 0 3px 12px #243b5308 !important;
+    box-sizing: border-box;
+}
+
+:is(.tarjeta-indicador, .indicador-card, .indicador)::before {
+    content: none !important;
+    display: none !important;
+}
+
+.indicadores > button:hover,
+.indicadores-grid > button:hover {
+    background: var(--fc-light) !important;
+    border-color: var(--fc-accent) !important;
+}
+
+.indicadores > button[aria-pressed="true"],
+.indicadores > .indicador-activo,
+.indicadores > .seleccionado,
+.indicadores > .indicador-seleccionado {
+    background: var(--fc-light) !important;
+    border-color: var(--fc-accent) !important;
+}
+
+:is(.icono-indicador, .indicador-icono) {
+    border-radius: 8px !important;
+}
+
+:is(.tarjeta, .panel, .fc-card) {
+    border-radius: 9px !important;
+    box-shadow: 0 3px 12px #243b5308 !important;
+}
+
+:is(
+    .tarjeta-encabezado,
+    .encabezado-tarjeta,
+    .encabezado-panel,
+    .panel-encabezado,
+    .encabezado-formulario,
+    .tr-desplegable-header
+) {
+    background: linear-gradient(
+        110deg,
+        var(--fc-light),
+        #FFFFFF
+    ) !important;
+    border-bottom: 1px solid var(--fc-border) !important;
+    border-radius: 9px 9px 0 0;
+    padding: 20px 23px !important;
+}
+
+:is(
+    .tarjeta-encabezado,
+    .encabezado-tarjeta,
+    .encabezado-panel,
+    .panel-encabezado,
+    .encabezado-formulario,
+    .tr-desplegable-header
+) h2 {
+    color: var(--fc-primary) !important;
+    font-weight: 800 !important;
+    font-size: calc(18px * var(--fc-font-scale, 1)) !important;
+}
+
+:is(
+    .icono-seccion,
+    .icono-formulario,
+    .icono-panel
+) {
+    width: 43px !important;
+    height: 43px !important;
+    min-width: 43px !important;
+    background: #FFFFFF !important;
+    border: 1px solid var(--fc-border);
+    border-radius: 8px !important;
+    color: var(--fc-accent) !important;
+}
+
+:is(
+    .titulo-seccion,
+    .titulo-formulario,
+    .titulo-subseccion,
+    .subtitulo-formulario,
+    .titulo-grupo
+) {
+    color: var(--fc-primary) !important;
+    border-radius: 6px !important;
+}
+
+form input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="file"]),
+form select,
+form textarea {
+    border-radius: 5px !important;
+    box-sizing: border-box;
+    font-family: inherit;
+}
+
+form input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="file"]),
+form select {
+    min-height: 44px;
+}
+
+form :is(input, select, textarea):focus-visible {
+    outline: 2px solid var(--fc-accent);
+    outline-offset: 1px;
+}
+
+form label {
+    font-weight: 700;
+}
+
+:is(
+    .boton-principal,
+    .fc-btn-primary,
+    .boton-guardar
+) {
+    border-radius: 6px !important;
+    font-weight: 700 !important;
+}
+
+thead th {
+    background: var(--fc-light) !important;
+    color: var(--fc-primary) !important;
+    font-weight: 700 !important;
+}
+
+tbody tr:hover {
+    background: var(--fc-background);
+}
+
+@media (max-width: 650px) {
+    :is(
+        .tarjeta-encabezado,
+        .encabezado-tarjeta,
+        .encabezado-panel,
+        .panel-encabezado,
+        .encabezado-formulario,
+        .tr-desplegable-header
+    ) {
+        padding: 16px !important;
+    }
+
+    .indicadores,
+    .indicadores-grid {
+        gap: 12px !important;
+    }
+}
+
+/* FIN FC-HOMOLOGACION-CONVENIOS */
 
 </style>

@@ -1,10 +1,18 @@
 <script setup>
+import MarcaAcademica from '@/Components/MarcaAcademica.vue'
+import FooterInstitucional from '@/Components/FooterInstitucional.vue'
+
 import { computed, ref, onMounted, onUnmounted } from 'vue'
 import { Link, router, usePage } from '@inertiajs/vue3'
 
 const page = usePage()
 
 defineProps({
+    ocultarEncabezado: {
+        type: Boolean,
+        default: false,
+    },
+
     titulo: {
         type: String,
         default: 'Panel principal',
@@ -130,6 +138,13 @@ const modulos = [
         entornos: ['privada'],
     },
     {
+        nombre: 'Convenios y coberturas',
+        ruta: '/convenios',
+        icono: 'convenios',
+        entornos: ['privada'],
+        roles: rolesGestion,
+    },
+    {
         nombre: 'Pacientes',
         ruta: '/pacientes',
         icono: 'pacientes',
@@ -195,6 +210,8 @@ const modulosVisibles = computed(() =>
 // ICONOS
 
 const iconos = {
+
+    convenios: 'M3 5h18v14H3z M3 10h18 M7 15h4 M15 15h2',
     dashboard: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
     medicamentos: 'M8 4a5 5 0 0 1 7 0l5 5a5 5 0 0 1-7 7l-5-5a5 5 0 0 1 0-7z M10 13l7-7',
     inventario: 'M3 7l9-4 9 4v10l-9 4-9-4z M3 7l9 4 9-4 M12 11v10',
@@ -277,7 +294,7 @@ const categoriasMenu = [
         id: 'comercial',
         titulo: 'GESTIÓN COMERCIAL',
         entornos: ['privada'],
-        rutas: ['/ventas', '/recetas'],
+        rutas: ['/ventas', '/convenios', '/recetas'],
     },
     {
         id: 'asistencial',
@@ -688,48 +705,34 @@ onUnmounted(() => {
 
             <main class="contenido-principal">
 
-                <div class="encabezado-pagina">
+                <div v-if="!ocultarEncabezado" class="encabezado-pagina">
                     <div>
                         <h1>{{ titulo }}</h1>
                         <p v-if="subtitulo">{{ subtitulo }}</p>
                     </div>
 
-                    <slot name="acciones" />
+                    <div class="fc-acciones-encabezado"><slot name="acciones" /></div>
                 </div>
 
                 <slot :modulos="modulosVisibles" :es-administrador="esAdministrador" />
 
             </main>
 
-            <footer class="pie-pagina">
-                <span>FarmaControl · Proyecto Integrado INACAP</span>
-                <span>Sistema de simulación académica</span>
-            </footer>
+            <FooterInstitucional variante="compacto" />
 
         </div>
 
         <!-- MARCA DE AGUA -->
 
-        <div class="fc-watermark">
-            <strong>Uso académico · INACAP</strong>
-            <br />
-            Sistema de simulación · Sin validez legal
-        </div>
+        <MarcaAcademica />
 
     </div>
 </template>
 
 <style scoped>
 .farma-layout {
-    --ancho-sidebar: 252px;
     min-height: 100vh;
-    background: var(--fc-background);
     color: #1e293b;
-    font-family: var(--fc-font);
-}
-
-.farma-layout.menu-contraido {
-    --ancho-sidebar: 76px;
 }
 
 /* MENÚ LATERAL */
@@ -741,7 +744,6 @@ onUnmounted(() => {
     width: var(--ancho-sidebar);
     display: flex;
     flex-direction: column;
-    background: var(--fc-primary);
     color: white;
     transition: width 0.25s ease;
     overflow: hidden;
@@ -750,7 +752,6 @@ onUnmounted(() => {
 .marca {
     display: flex;
     align-items: center;
-    gap: 12px;
     padding: 28px 20px;
     text-decoration: none;
     color: white;
@@ -766,11 +767,6 @@ onUnmounted(() => {
     background: rgba(255, 255, 255, 0.14);
 }
 
-.marca-icono svg {
-    width: 24px;
-    height: 24px;
-}
-
 .texto-marca {
     display: flex;
     flex-direction: column;
@@ -779,12 +775,10 @@ onUnmounted(() => {
 
 .texto-marca strong {
     font-size: calc(19px * var(--fc-font-scale, 1));
-    font-weight: 700;
     letter-spacing: -0.6px;
 }
 
 .texto-marca span {
-    font-size: calc(10px * var(--fc-font-scale, 1));
     opacity: 0.65;
 }
 
@@ -855,15 +849,12 @@ onUnmounted(() => {
 .enlace-menu {
     display: flex;
     align-items: center;
-    gap: 12px;
     width: 100%;
     min-height: 43px;
     margin-bottom: 4px;
     padding: 11px 13px;
     border-radius: 9px;
     color: rgba(255, 255, 255, 0.75);
-    font-size: calc(13px * var(--fc-font-scale, 1));
-    font-weight: 500;
     text-decoration: none;
     text-align: left;
     white-space: nowrap;
@@ -892,7 +883,6 @@ onUnmounted(() => {
 .enlace-menu.activo {
     background: rgba(255, 255, 255, 0.15);
     color: white;
-    font-weight: 600;
     box-shadow: inset 3px 0 0 #dbeafe;
 }
 
@@ -939,8 +929,6 @@ onUnmounted(() => {
     position: sticky;
     top: 0;
     z-index: 30;
-    min-height: 76px;
-    padding: 12px 28px;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -967,11 +955,6 @@ onUnmounted(() => {
     cursor: pointer;
 }
 
-.boton-menu:hover {
-    background: var(--fc-light);
-    color: var(--fc-primary);
-}
-
 .ruta-navegacion {
     display: flex;
     align-items: center;
@@ -990,14 +973,7 @@ onUnmounted(() => {
 }
 
 .logo-institucional {
-    padding-right: 20px;
     border-right: 1px solid #e2e8f0;
-}
-
-.logo-institucional img {
-    width: 105px;
-    height: auto;
-    object-fit: contain;
 }
 
 .logo-alternativo {
@@ -1021,14 +997,10 @@ onUnmounted(() => {
 }
 
 .avatar {
-    width: 39px;
-    height: 39px;
     flex-shrink: 0;
     display: grid;
     place-items: center;
     border-radius: 11px;
-    background: var(--fc-light);
-    color: var(--fc-primary);
     font-size: calc(13px * var(--fc-font-scale, 1));
     font-weight: 700;
 }
@@ -1111,7 +1083,6 @@ onUnmounted(() => {
 
 .contenido-principal {
     width: 100%;
-    max-width: 1600px;
     flex: 1;
     margin: 0 auto;
     padding: 30px;
@@ -1122,33 +1093,17 @@ onUnmounted(() => {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 20px;
     flex-wrap: wrap;
     margin-bottom: 26px;
 }
 
 .encabezado-pagina h1 {
-    color: var(--fc-primary);
     font-size: calc(27px * var(--fc-font-scale, 1));
-    font-weight: 700;
     letter-spacing: -0.8px;
 }
 
 .encabezado-pagina p {
-    margin-top: 6px;
     color: #64748b;
-    font-size: calc(13px * var(--fc-font-scale, 1));
-    line-height: 1.6;
-}
-
-.pie-pagina {
-    display: flex;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 10px;
-    padding: 20px 30px 65px;
-    color: #94a3b8;
-    font-size: calc(10px * var(--fc-font-scale, 1));
 }
 
 /* MENÚ CONTRAÍDO */
@@ -1229,15 +1184,10 @@ onUnmounted(() => {
     }
 
     .barra-superior {
-        padding: 12px 16px;
         gap: 10px;
     }
 
-    .barra-derecha {
-        gap: 12px;
-    }
-
-    .datos-perfil,
+.datos-perfil,
     .flecha-perfil {
         display: none;
     }
@@ -1338,11 +1288,7 @@ onUnmounted(() => {
 }
 
 @media (min-width: 769px) {
-    .menu-contraido .fc-grupo-titulo {
-        display: none;
-    }
-
-    .menu-contraido .fc-grupo-enlaces {
+.menu-contraido .fc-grupo-enlaces {
         margin-top: 8px;
         padding-top: 8px;
         border-top: 1px solid rgba(128, 128, 128, .18);
@@ -1361,10 +1307,7 @@ onUnmounted(() => {
     }
 }
 
-/* FC-IDENTIDAD-UNIFICADA */
-
 .farma-layout {
-    background: #FFFFFF;
     --ancho-sidebar: 252px;
 }
 
@@ -1372,12 +1315,7 @@ onUnmounted(() => {
     --ancho-sidebar: 76px;
 }
 
-
-
-
-
 .sidebar {
-    background: var(--fc-primary);
     color: #FFFFFF;
     border-right: 0;
 }
@@ -1390,25 +1328,16 @@ onUnmounted(() => {
 .marca-icono {
     width: 43px;
     height: 43px;
-    background: transparent;
     border-radius: 10px;
 }
 
 .marca-icono img {
     width: 39px;
     height: 39px;
-    object-fit: contain;
 }
 
 .texto-marca strong {
-    font-size: calc(20px * var(--fc-font-scale, 1));
     color: #FFFFFF;
-}
-
-.texto-marca span {
-    font-size: calc(10px * var(--fc-font-scale, 1));
-    color: var(--fc-sidebar-detalle);
-    opacity: 1;
 }
 
 .entorno-sidebar {
@@ -1434,14 +1363,12 @@ onUnmounted(() => {
 
 .navegacion {
     padding: 0 12px 14px;
-    scrollbar-width: thin;
     scrollbar-color: rgba(255,255,255,.2) transparent;
 }
 
 .etiqueta-menu {
     margin: 19px 10px 8px;
     color: var(--fc-sidebar-detalle);
-    font-size: calc(10px * var(--fc-font-scale, 1));
     letter-spacing: .6px;
     line-height: 1.5;
 }
@@ -1457,7 +1384,6 @@ onUnmounted(() => {
     padding: 11px 12px;
     gap: 12px;
     border-radius: 8px;
-    font-size: calc(13px * var(--fc-font-scale, 1));
     color: rgba(255,255,255,.86);
 }
 
@@ -1467,8 +1393,6 @@ onUnmounted(() => {
 }
 
 .enlace-menu.activo {
-    background: var(--fc-sidebar-activo);
-    color: #FFFFFF;
     box-shadow: inset 3px 0 0 var(--fc-sidebar-detalle);
 }
 
@@ -1498,7 +1422,6 @@ onUnmounted(() => {
 .barra-superior {
     min-height: 82px;
     padding: 14px 30px;
-    background: #FFFFFF;
     border-bottom: 1px solid #E2E8F0;
 }
 
@@ -1506,59 +1429,34 @@ onUnmounted(() => {
     gap: 22px;
 }
 
-.logo-institucional {
-    padding-right: 20px;
-    border-right: 1px solid #E2E8F0;
-}
-
 .logo-institucional img {
     width: 110px;
-    height: auto;
-    object-fit: contain;
 }
 
 .fc-reloj-header {
-    display: flex;
-    flex-direction: column;
     align-items: flex-start;
     gap: 4px;
     padding-right: 22px;
-    border-right: 1px solid #E2E8F0;
 }
 
 .fc-reloj-header strong {
-    font-size: calc(17px * var(--fc-font-scale, 1));
     line-height: 1.4;
     font-weight: 700;
-    color: var(--fc-primary);
 }
 
 .fc-reloj-header span {
-    font-size: calc(13px * var(--fc-font-scale, 1));
     font-weight: 500;
-    color: #64748B;
     font-variant-numeric: tabular-nums;
 }
 
 .avatar {
     width: 43px;
     height: 43px;
-    background: var(--fc-light);
-    color: var(--fc-primary);
-}
-
-.datos-perfil strong {
-    font-size: calc(13px * var(--fc-font-scale, 1));
-}
-
-.datos-perfil span {
-    font-size: calc(11px * var(--fc-font-scale, 1));
 }
 
 /* CONTENIDO DE LOS MODULOS */
 
 .contenido-principal {
-    max-width: 1600px;
     padding: 32px 32px 85px;
     background: #FFFFFF;
 }
@@ -1566,27 +1464,18 @@ onUnmounted(() => {
 .encabezado-pagina {
     margin-bottom: 30px;
     padding-bottom: 24px;
-    border-bottom: 1px solid #E2E8F0;
     gap: 20px;
 }
 
 .encabezado-pagina h1 {
     font-size: calc(30px * var(--fc-font-scale, 1));
     line-height: 1.25;
-    font-weight: 700;
-    color: var(--fc-primary);
 }
 
 .encabezado-pagina p {
     font-size: calc(14px * var(--fc-font-scale, 1));
     line-height: 1.7;
     margin-top: 8px;
-}
-
-.pie-pagina {
-    border-top: 1px solid #F1F5F9;
-    padding: 20px 32px 75px;
-    background: #FFFFFF;
 }
 
 @media (min-width: 769px) {
@@ -1624,7 +1513,6 @@ onUnmounted(() => {
 
 @media (max-width: 768px) {
     .barra-superior {
-        padding: 12px 16px;
         gap: 12px;
         min-height: 76px;
         flex-wrap: wrap;
@@ -1636,12 +1524,7 @@ onUnmounted(() => {
         gap: 12px;
     }
 
-    .logo-institucional {
-        padding-right: 10px;
-    }
-
-    .logo-institucional img {
-        width: 80px;
+.logo-institucional img {
     }
 
     .fc-reloj-header {
@@ -1649,12 +1532,7 @@ onUnmounted(() => {
         border: 0;
     }
 
-    .fc-reloj-header strong {
-        font-size: calc(11px * var(--fc-font-scale, 1));
-    }
-
-    .fc-reloj-header span {
-        font-size: calc(10px * var(--fc-font-scale, 1));
+.fc-reloj-header span {
     }
 
     .contenido-principal {
@@ -1687,17 +1565,11 @@ onUnmounted(() => {
     }
 }
 
-/* FC-LAYOUT-FINAL */
-
 .farma-layout {
     font-family: var(--fc-font);
     font-weight: 400;
     background: #FFFFFF;
 }
-
-
-
-
 
 /* MENÚ LATERAL */
 
@@ -1745,7 +1617,6 @@ onUnmounted(() => {
 
 .enlace-menu.activo {
     font-weight: 500;
-    background: var(--fc-sidebar-activo);
     color: #FFFFFF;
 }
 
@@ -1759,7 +1630,6 @@ onUnmounted(() => {
     min-height: 76px;
     padding: 12px 28px;
     gap: 14px;
-    background: #FFFFFF;
 }
 
 .barra-derecha {
@@ -1782,7 +1652,6 @@ onUnmounted(() => {
 .fc-reloj-header strong {
     font-size: calc(17px * var(--fc-font-scale, 1));
     font-weight: 600;
-    color: var(--fc-primary);
 }
 
 .fc-reloj-header span {
@@ -1813,8 +1682,6 @@ onUnmounted(() => {
     width: 39px;
     height: 39px;
     font-weight: 600;
-    background: var(--fc-light);
-    color: var(--fc-primary);
 }
 
 .datos-perfil strong {
@@ -1851,7 +1718,6 @@ onUnmounted(() => {
     font-size: calc(28px * var(--fc-font-scale, 1));
     font-weight: 700;
     letter-spacing: -.4px;
-    color: var(--fc-primary);
 }
 
 .encabezado-pagina p {
@@ -1860,10 +1726,6 @@ onUnmounted(() => {
     line-height: 1.6;
     margin-top: 6px;
     color: #64748B;
-}
-
-.pie-pagina {
-    padding: 20px 28px 75px;
 }
 
 /* ADAPTACIÓN RESPONSIVA */
@@ -1885,7 +1747,6 @@ onUnmounted(() => {
     }
 
     .barra-derecha {
-        gap: 10px;
         flex-wrap: nowrap;
     }
 
@@ -1946,8 +1807,6 @@ onUnmounted(() => {
     }
 }
 
-/* FC-ORDEN-ENCABEZADO-FINAL */
-
 .barra-derecha {
     display: flex;
     align-items: center;
@@ -1971,10 +1830,6 @@ onUnmounted(() => {
     order: -1;
 }
 
-.barra-derecha > .separador-vertical {
-    display: none;
-}
-
 @media (max-width: 768px) {
     .barra-derecha {
         gap: 10px;
@@ -1987,12 +1842,9 @@ onUnmounted(() => {
     }
 }
 
-
 .carro-pendiente,
 .carro-pendiente:hover {
     opacity: 0.55;
-    cursor: not-allowed;
-    background: transparent;
 }
 
 .carro-pendiente small {
@@ -2001,12 +1853,6 @@ onUnmounted(() => {
     margin-top: 3px;
     font-weight: 400;
 }
-
-
-/* ==========================================
-   FC-PALETA-PASTEL
-   Identidad visual por entorno
-   ========================================== */
 
 .farma-layout {
     background: var(--fc-background);
@@ -2214,15 +2060,85 @@ onUnmounted(() => {
     color: var(--fc-primary);
 }
 
-.pie-pagina {
-    background: var(--fc-background);
-    border-top-color: var(--fc-border);
-}
-
 @media (min-width: 769px) {
     .menu-contraido .fc-grupo-enlaces {
         border-top-color: var(--fc-decoracion);
     }
 }
+</style>
 
+<style>
+/* FC-ACCIONES-DEFINITIVAS */
+
+.fc-acciones-encabezado:empty {
+    display: none;
+}
+
+.fc-acciones-encabezado,
+.fc-acciones-unificadas {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.fc-acciones-encabezado button {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 10px !important;
+    min-height: 50px !important;
+    width: auto !important;
+    min-width: 190px;
+    padding: 12px 22px !important;
+    border-radius: 8px !important;
+    border: 1px solid var(--fc-accent) !important;
+    background: var(--fc-accent) !important;
+    color: white !important;
+    font-family: inherit !important;
+    font-size: calc(14px * var(--fc-font-scale, 1)) !important;
+    font-weight: 600 !important;
+    text-transform: none !important;
+    letter-spacing: 0 !important;
+    box-shadow: none !important;
+    cursor: pointer;
+}
+
+.fc-acciones-encabezado button:hover {
+    background: var(--fc-hover) !important;
+}
+
+.fc-acciones-encabezado button:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+}
+
+.fc-acciones-encabezado button.blanco {
+    background: white !important;
+    color: var(--fc-primary) !important;
+    border-color: var(--fc-border) !important;
+}
+
+.fc-acciones-encabezado button svg {
+    width: 21px !important;
+    height: 21px !important;
+    flex-shrink: 0;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+}
+
+@media (max-width: 650px) {
+    .fc-acciones-encabezado,
+    .fc-acciones-unificadas {
+        justify-content: flex-start;
+        width: 100%;
+    }
+
+    .fc-acciones-encabezado button {
+        min-width: 0;
+        max-width: 100%;
+    }
+}
 </style>

@@ -1,5 +1,8 @@
 
 <script setup>
+import MarcaAcademica from '@/Components/MarcaAcademica.vue'
+import FooterInstitucional from '@/Components/FooterInstitucional.vue'
+
 import { Head, Link, useForm } from '@inertiajs/vue3'
 import { ref, computed } from 'vue'
 
@@ -58,8 +61,6 @@ const iniciarSesion = () => {
                  ===================================== -->
 
             <section class="panel-visual">
-
-
 
 <div class="brillo brillo-uno"></div>
                 <div class="brillo brillo-dos"></div>
@@ -614,35 +615,19 @@ const iniciarSesion = () => {
 
                     </Link>
 
-                    <!-- MARCA ACADÉMICA -->
-
-                    <div class="marca-academica">
-
-                        <p>Uso académico · INACAP</p>
-
-                        <p>
-                            Sistema de simulación · Sin validez legal
-                        </p>
-
-                    </div>
-
                 </div>
 
             </section>
 
         </div>
 
-        <!-- MARCA DE AGUA EXTERIOR -->
-
-        <div class="marca-agua">
-
-            <span>FarmaControl</span>
-
-            <span>Uso académico · INACAP</span>
-
-        </div>
-
     </main>
+
+    <MarcaAcademica />
+
+    <div class="fc-login-footer" :data-entorno="entornoActual">
+        <FooterInstitucional variante="completo" />
+    </div>
 
 </template>
 
@@ -652,13 +637,9 @@ const iniciarSesion = () => {
    PALETA FARMACIA PRIVADA
    ========================================== */
 
-
-
 /* ==========================================
    PALETA CESFAM
    ========================================== */
-
-
 
 /* ==========================================
    PANTALLA FIJA Y FONDO EXTERIOR
@@ -761,32 +742,6 @@ const iniciarSesion = () => {
 /* ==========================================
    CÍRCULOS DECORATIVOS
    ========================================== */
-
-.circulo {
-    position: absolute;
-
-    border: 1px solid rgba(255, 255, 255, .10);
-    border-radius: 50%;
-
-    pointer-events: none;
-    z-index: -1;
-}
-
-.circulo-uno {
-    width: 400px;
-    height: 400px;
-
-    top: -130px;
-    right: -160px;
-}
-
-.circulo-dos {
-    width: 470px;
-    height: 470px;
-
-    bottom: -260px;
-    left: -190px;
-}
 
 .brillo {
     position: absolute;
@@ -943,11 +898,6 @@ const iniciarSesion = () => {
     border-radius: 11px;
 
     background: rgba(255, 255, 255, .13);
-}
-
-.marca-icono svg {
-    width: 23px;
-    height: 23px;
 }
 
 .marca-farma span {
@@ -1486,55 +1436,9 @@ const iniciarSesion = () => {
    MARCA ACADÉMICA INTERIOR
    ========================================== */
 
-.marca-academica {
-    margin-top: 23px;
-    padding-top: 13px;
-
-    border-top: 1px solid #E2E8F0;
-
-    text-align: center;
-
-    color: #64748B;
-
-    font-size: calc(10px * var(--fc-font-scale, 1));
-    line-height: 1.8;
-}
-
-.marca-academica p {
-    margin: 0;
-}
-
-.marca-academica p:first-child {
-    font-weight: 600;
-}
-
 /* ==========================================
    MARCA DE AGUA EXTERIOR
    ========================================== */
-
-.marca-agua {
-    position: fixed;
-
-    right: 22px;
-    bottom: 10px;
-
-    display: flex;
-    align-items: flex-end;
-    flex-direction: column;
-
-    color: #64748B;
-
-    font-size: calc(10px * var(--fc-font-scale, 1));
-    line-height: 1.4;
-
-    pointer-events: none;
-    user-select: none;
-}
-
-.marca-agua span:first-child {
-    font-size: calc(11px * var(--fc-font-scale, 1));
-    font-weight: 700;
-}
 
 /* ==========================================
    ANIMACIONES
@@ -1666,10 +1570,6 @@ a:focus-visible {
         margin-top: 15px;
     }
 
-    .marca-academica {
-        margin-top: 17px;
-        padding-top: 10px;
-    }
 }
 
 /* ==========================================
@@ -1739,15 +1639,6 @@ a:focus-visible {
         margin-top: 16px;
     }
 
-    .marca-agua {
-        right: 12px;
-        bottom: 3px;
-        font-size: calc(9px * var(--fc-font-scale, 1));
-    }
-
-    .marca-agua span:first-child {
-        display: none;
-    }
 }
 
 /* ==========================================
@@ -1790,11 +1681,6 @@ a:focus-visible {
     .marca-icono {
         width: 29px;
         height: 29px;
-    }
-
-    .marca-icono svg {
-        width: 18px;
-        height: 18px;
     }
 
     .contenido-visual h1 {
@@ -1871,15 +1757,6 @@ a:focus-visible {
         font-size: calc(11px * var(--fc-font-scale, 1));
     }
 
-    .marca-academica {
-        font-size: calc(9px * var(--fc-font-scale, 1));
-    }
-
-    .marca-agua {
-        right: 12px;
-        bottom: 8px;
-        font-size: calc(9px * var(--fc-font-scale, 1));
-    }
 }
 
 /* ==========================================
@@ -1976,78 +1853,19 @@ a:focus-visible {
     }
 }
 
-
 /* ==========================================
    LOGIN CESFAM - LAVANDA CLARO
    ========================================== */
 
-
-
-
-
 /* PANEL VISUAL IZQUIERDO */
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 /* DECORACIONES Y ANIMACIONES */
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 /* PANEL DERECHO */
-
-
-
-
-
-
-
-
-
-
 
 /* FORMULARIO */
 
-
-
-
-
-
-
-
-
-
-
-
-
 /* BOTON DE INGRESO */
-
-
 
 /* ==========================================
    FC-LOGIN-PASTEL
@@ -2112,12 +1930,6 @@ a:focus-visible {
 }
 
 /* SIN LINEAS CIRCULARES */
-
-.circulo,
-.circulo-uno,
-.circulo-dos {
-    display: none;
-}
 
 /* LOGO FARMACONTROL */
 
@@ -2361,20 +2173,6 @@ a:focus-visible {
 
 /* MARCA ACADEMICA */
 
-.marca-academica {
-    margin-top: 24px;
-    padding-top: 15px;
-
-    border-color: var(--fc-border);
-
-    font-size: calc(11px * var(--fc-font-scale, 1));
-}
-
-.marca-agua {
-    right: 18px;
-    bottom: 8px;
-}
-
 /* ACCESIBILIDAD */
 
 .panel-visual button:focus-visible,
@@ -2428,10 +2226,6 @@ a:focus-visible {
         margin-top: 16px;
     }
 
-    .marca-academica {
-        margin-top: 18px;
-        padding-top: 12px;
-    }
 }
 
 /* PANTALLAS MEDIANAS */
@@ -2530,13 +2324,36 @@ a:focus-visible {
         margin-top: 22px;
     }
 
-    .marca-agua {
-        position: absolute;
-        top: auto;
-        bottom: auto;
-        display: none;
-    }
 }
 
+/* FC-LOGIN-CON-FOOTER */
+
+.login-page {
+    position: relative !important;
+    inset: auto !important;
+    min-height: 100dvh !important;
+    height: auto !important;
+    overflow: visible !important;
+}
+
+.fc-login-footer {
+    position: relative;
+    width: 100%;
+    background: #FFFFFF;
+}
+
+.fc-login-footer[data-entorno="privada"] {
+    --fc-primary: #285574;
+    --fc-accent: #356B8C;
+    --fc-light: #E2EFF7;
+    --fc-border: #D7E6EF;
+}
+
+.fc-login-footer[data-entorno="cesfam"] {
+    --fc-primary: #315F39;
+    --fc-accent: #427549;
+    --fc-light: #E4FDE1;
+    --fc-border: #DCEBDD;
+}
 
 </style>

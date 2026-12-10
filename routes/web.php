@@ -11,6 +11,7 @@ use App\Http\Controllers\LoteController;
 use App\Http\Controllers\MovimientoInventarioController;
 use App\Http\Controllers\TransferenciaInventarioController;
 use App\Http\Controllers\VentaController;
+use App\Http\Controllers\ConvenioController;
 use App\Http\Controllers\PacienteController;
 use App\Http\Controllers\RecetaController;
 use App\Http\Controllers\DispensacionController;
@@ -108,6 +109,51 @@ Route::middleware([
     'auth',
     'usuario.activo'
 ])->group(function () {
+
+    // FC-CONVENIOS-RUTAS
+    // Beneficios comerciales exclusivos de farmacia privada.
+
+    Route::middleware([
+        'entorno:privada',
+        'rol:Administrador,Quimico Farmaceutico'
+    ])->prefix('convenios')->name('convenios.')->group(function () {
+
+        Route::get('/', [
+            ConvenioController::class,
+            'index'
+        ])->name('index');
+
+        Route::post('/', [
+            ConvenioController::class,
+            'store'
+        ])->name('store');
+
+        Route::put('/{convenio}', [
+            ConvenioController::class,
+            'update'
+        ])->whereNumber('convenio')
+            ->name('update');
+
+        Route::patch('/{convenio}/estado', [
+            ConvenioController::class,
+            'cambiarEstado'
+        ])->whereNumber('convenio')
+            ->name('estado');
+
+        Route::post('/{convenio}/pacientes', [
+            ConvenioController::class,
+            'asignarPaciente'
+        ])->whereNumber('convenio')
+            ->name('pacientes.store');
+
+        Route::patch('/{convenio}/pacientes/{paciente}/estado', [
+            ConvenioController::class,
+            'estadoPaciente'
+        ])->whereNumber('convenio')
+            ->whereNumber('paciente')
+            ->name('pacientes.estado');
+
+    });
 
     // Carros de paro: simulación exclusiva de CESFAM.
     Route::middleware([

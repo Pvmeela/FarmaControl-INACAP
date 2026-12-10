@@ -1,0 +1,231 @@
+<script setup>
+import { computed } from 'vue'
+import { usePage } from '@inertiajs/vue3'
+
+const props = defineProps({
+    titulo: { type: String, required: true },
+    descripcion: { type: String, required: true },
+    icono: { type: String, required: true },
+})
+
+const page = usePage()
+const cesfam = computed(() => page.props.entorno === 'cesfam')
+</script>
+
+<template>
+    <section class="fc-modulo-banner">
+        <div class="fc-banner-contenido">
+            <div class="fc-entorno-etiqueta">
+                <span class="fc-entorno-punto"></span>
+                {{ cesfam ? 'FARMACIA ASISTENCIAL · CESFAM' : 'FARMACIA PRIVADA' }}
+            </div>
+
+            <div class="fc-banner-titulo">
+                <div class="fc-banner-icono">
+                    <svg viewBox="0 0 24 24">
+                        <path :d="icono"/>
+                    </svg>
+                </div>
+                <h2>{{ titulo }}</h2>
+            </div>
+
+            <p>{{ descripcion }}</p>
+
+            <div class="fc-banner-pie">
+                <svg viewBox="0 0 24 24">
+                    <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11zM8 12l3 3 5-6"/>
+                </svg>
+                Plataforma de simulación farmacéutica
+            </div>
+        </div>
+
+        <div class="fc-banner-ilustracion" aria-hidden="true">
+            <svg viewBox="0 0 340 220" fill="none">
+                <path d="M15 196h310" stroke="currentColor" opacity=".18" stroke-width="2"/>
+
+                <!-- Estantería farmacéutica -->
+                <rect x="145" y="27" width="165" height="165" rx="9"
+                      fill="currentColor" opacity=".13"/>
+                <rect x="154" y="36" width="147" height="147" rx="5"
+                      fill="white" opacity=".8"/>
+
+                <g v-for="fila in 2" :key="fila">
+                    <rect v-for="col in 5" :key="col"
+                          :x="158 + col * 24 - 24"
+                          :y="fila * 53 - 6"
+                          width="19" height="32" rx="3"
+                          fill="currentColor" opacity=".23"/>
+                    <rect v-for="col in 5" :key="'e'+col"
+                          :x="161 + col * 24 - 24"
+                          :y="fila * 53 + 6"
+                          width="13" height="8" rx="1"
+                          fill="white"/>
+                    <rect x="154" :y="fila * 53 + 28"
+                          width="147" height="5" rx="2"
+                          fill="currentColor" opacity=".32"/>
+                </g>
+
+                <!-- Botiquín -->
+                <rect x="22" y="110" width="120" height="81" rx="12"
+                      fill="white" stroke="currentColor" stroke-width="2"/>
+                <path d="M60 110V98h44v12"
+                      stroke="currentColor" stroke-width="6"
+                      stroke-linejoin="round"/>
+                <rect x="67" y="128" width="29" height="44" rx="3"
+                      fill="currentColor" opacity=".85"/>
+                <rect x="59" y="136" width="45" height="28" rx="3"
+                      fill="currentColor" opacity=".85"/>
+
+                <!-- Documento del módulo -->
+                <rect x="177" y="77" width="95" height="116" rx="9"
+                      fill="currentColor" opacity=".15"/>
+                <rect x="170" y="70" width="95" height="116" rx="9"
+                      fill="white" stroke="currentColor" stroke-width="2"/>
+                <rect x="192" y="62" width="50" height="18" rx="5"
+                      fill="currentColor"/>
+                <svg x="192" y="88" width="51" height="51"
+                     viewBox="0 0 24 24">
+                    <path :d="icono" stroke="currentColor"
+                          stroke-width="1.5" stroke-linecap="round"
+                          stroke-linejoin="round"/>
+                </svg>
+                <path d="M186 151h62M186 161h45M186 171h53"
+                      stroke="currentColor" stroke-width="3"
+                      stroke-linecap="round" opacity=".25"/>
+
+                <!-- Frasco -->
+                <rect x="277" y="142" width="39" height="49" rx="7"
+                      fill="white" stroke="currentColor" stroke-width="2"/>
+                <rect x="281" y="133" width="31" height="12" rx="3"
+                      fill="currentColor"/>
+                <rect x="283" y="155" width="27" height="23" rx="3"
+                      fill="currentColor" opacity=".18"/>
+                <path d="M296 159v15M289 166h14"
+                      stroke="currentColor" stroke-width="3"/>
+
+                <path d="M46 42v24M34 54h24M112 17v18M103 26h18"
+                      stroke="currentColor" stroke-width="3"
+                      stroke-linecap="round" opacity=".35"/>
+            </svg>
+        </div>
+    </section>
+</template>
+
+<style scoped>
+.fc-modulo-banner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    align-items: center;
+    position: relative;
+    overflow: hidden;
+    min-height: 220px;
+    padding: 25px 30px;
+    margin-bottom: 26px;
+    border: 1px solid var(--fc-border);
+    border-radius: 12px;
+    background: linear-gradient(115deg,
+        var(--fc-light) 0%, #fff 100%);
+    box-shadow: 0 5px 18px #243b5310;
+    color: var(--fc-primary);
+    box-sizing: border-box;
+}
+.fc-banner-contenido {
+    position: relative;
+    z-index: 1;
+}
+.fc-entorno-etiqueta {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 11px;
+    border: 1px solid var(--fc-border);
+    background: white;
+    border-radius: 5px;
+    font-size: calc(10px * var(--fc-font-scale, 1));
+    font-weight: 800;
+    letter-spacing: 1px;
+    margin-bottom: 17px;
+}
+.fc-entorno-punto {
+    width: 7px;
+    height: 7px;
+    background: var(--fc-accent);
+    border-radius: 2px;
+}
+.fc-banner-titulo {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+}
+.fc-banner-icono {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    border: 1px solid var(--fc-border);
+    border-radius: 9px;
+    background: white;
+}
+.fc-banner-icono svg,
+.fc-banner-pie svg {
+    width: 25px;
+    height: 25px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.fc-modulo-banner h2 {
+    margin: 0;
+    color: var(--fc-primary);
+    font-size: calc(25px * var(--fc-font-scale, 1));
+    font-weight: 800;
+    line-height: 1.25;
+}
+.fc-modulo-banner p {
+    max-width: 630px;
+    color: #526779;
+    font-size: calc(14px * var(--fc-font-scale, 1));
+    line-height: 1.7;
+    margin: 14px 0 18px;
+}
+.fc-banner-pie {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: calc(11px * var(--fc-font-scale, 1));
+    font-weight: 600;
+}
+.fc-banner-pie svg {
+    width: 17px;
+    height: 17px;
+}
+.fc-banner-ilustracion {
+    color: var(--fc-accent);
+    width: 100%;
+}
+.fc-banner-ilustracion > svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+@media (max-width: 900px) {
+    .fc-modulo-banner {
+        grid-template-columns: minmax(0, 1fr) 190px;
+        padding: 22px;
+    }
+}
+@media (max-width: 650px) {
+    .fc-modulo-banner {
+        grid-template-columns: 1fr;
+    }
+    .fc-banner-ilustracion {
+        display: none;
+    }
+    .fc-modulo-banner h2 {
+        font-size: 22px;
+    }
+}
+</style>

@@ -1,4 +1,8 @@
 <script setup>
+import EncabezadoModulo from '@/Components/EncabezadoModulo.vue'
+
+import FormularioIntegrado from '@/Components/FormularioIntegrado.vue'
+
 import { computed, ref, nextTick } from 'vue'
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3'
 import FarmaLayout from '../../Layouts/FarmaLayout.vue'
@@ -373,12 +377,24 @@ function guardarLote() {
 <template>
     <Head title="Inventario y lotes | FarmaControl" />
 
-    <FarmaLayout
+    <FarmaLayout :ocultar-encabezado="true" v-slot="{ modulos }"
         titulo="Inventario y lotes"
         subtitulo="Control de existencias, ubicaciones y fechas de vencimiento."
     >
-        <template #acciones>
-            <button
+
+
+        <div class="modulo-inventario">
+
+
+<EncabezadoModulo
+    titulo="Inventario y lotes"
+    descripcion="Supervisa las existencias de medicamentos por lote y ubicación. Consulta las cantidades disponibles, fechas de vencimiento y condiciones de almacenamiento, facilitando la rotación de productos mediante el método FEFO."
+    icono="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 5 9-5M12 12v9"
+    seccion="Logística e inventario"
+    :modulos="modulos"
+    :rutas="['/lotes', '/movimientos', '/transferencias', '/reposicion-stock']"
+>
+    <button
                 type="button"
                 class="boton-principal"
                 @click="alternarFormulario"
@@ -395,52 +411,246 @@ function guardarLote() {
                     ? 'Cerrar formulario'
                     : 'Registrar lote' }}
             </button>
-        </template>
+</EncabezadoModulo>
+<div class="fc-registro-integrado">
+<FormularioIntegrado
+        v-if="mostrarFormulario"
+        titulo="Registrar nuevo lote"
+        descripcion="Completa los antecedentes de recepción y almacenamiento."
+        icono="M12 3l9 5v8l-9 5-9-5V8zM3 8l9 5 9-5M12 13v8"
+        :procesando="form.processing"
+        @cerrar="cerrarFormulario"
+    >
+        <div
+            ref="formularioRef"
+            class="modulo-inventario lote-modal-interior"
+        >
+            <form
+                        class="formulario"
+                        @submit.prevent="guardarLote"
+                    >
+                        <h3 class="titulo-grupo"><svg class="fc-icono-tematico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8v4H8zM7 7h10l2 4v10H5V11zM12 12v6M9 15h6"/></svg>
+                            Información del medicamento
+                        </h3>
 
-        <div class="modulo-inventario">
+                        <div class="campos-grid">
+                            <div class="campo campo-completo">
+                                <label for="medicamento_id">
+                                    Medicamento
+                                    <span class="obligatorio">*</span>
+                                </label>
+
+                                <select
+                                    id="medicamento_id"
+                                    v-model="form.medicamento_id"
+                                    required
+                                >
+                                    <option value="">
+                                        Seleccionar medicamento
+                                    </option>
+
+                                    <option
+                                        v-for="medicamento in medicamentos"
+                                        :key="medicamento.id"
+                                        :value="medicamento.id"
+                                    >
+                                        {{ medicamento.nombre }}
+                                        {{ medicamento.concentracion
+                                            ? ' · ' + medicamento.concentracion
+                                            : '' }}
+                                        {{ textoPresentacion(medicamento)
+                                            ? ' · ' + textoPresentacion(medicamento)
+                                            : '' }}
+                                        - {{ medicamento.codigo }}
+                                    </option>
+                                </select>
+
+                                <div
+                                    v-if="medicamentoSeleccionado"
+                                    class="detalle-medicamento"
+                                >
+                                    <strong>
+                                        {{ medicamentoSeleccionado.nombre }}
+                                    </strong>
+
+                                    <span>
+                                        {{ [
+                                            medicamentoSeleccionado.concentracion,
+                                            medicamentoSeleccionado.forma_farmaceutica,
+                                            textoPresentacion(medicamentoSeleccionado)
+                                        ].filter(Boolean).join(' · ') }}
+                                    </span>
+                                </div>
+
+                                <p
+                                    v-if="form.errors.medicamento_id"
+                                    class="error"
+                                >
+                                    {{ form.errors.medicamento_id }}
+                                </p>
+                            </div>
+
+
+                            <div class="campo campo-completo">
+                                <label for="cantidad_inicial">
+                                    Cantidad recibida
+                                    <span class="obligatorio">*</span>
+                                </label>
+
+                                <input
+                                    id="cantidad_inicial"
+                                    v-model="form.cantidad_inicial"
+                                    type="number"
+                                    min="1"
+                                    step="1"
+                                    placeholder="Ej: 100"
+                                    required
+                                />
+
+                                <p
+                                    v-if="form.errors.cantidad_inicial"
+                                    class="error"
+                                >
+                                    {{ form.errors.cantidad_inicial }}
+                                </p>
+
+                                <small
+                                    v-if="textoContenido(medicamentoSeleccionado)"
+                                    class="ayuda-contenido"
+                                >
+                                    Contenido por unidad:
+                                    {{ textoContenido(medicamentoSeleccionado) }}.
+                                    Ingresa la cantidad de unidades recibidas.
+                                </small>
+                            </div>
+
+                            <div class="campo campo-completo">
+                                <label>Ubicación de recepción</label>
+
+                                <div class="ubicacion-recepcion">
+                                    <svg viewBox="0 0 24 24">
+                                        <path :d="iconos.bodega" />
+                                    </svg>
+
+                                    <div>
+                                        <strong>{{ nombreBodega }}</strong>
+                                        <small>
+                                            Asignación automática
+                                            según el entorno seleccionado.
+                                        </small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <h3 class="titulo-grupo segundo-grupo"><svg class="fc-icono-tematico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM8 8h8M8 12h8M8 16h5"/></svg>
+                            Recepción y vencimiento
+                        </h3>
+
+                        <div class="campos-grid">
+                            <div class="campo">
+                                <label for="fecha_recepcion">
+                                    Fecha de recepción
+                                    <span class="obligatorio">*</span>
+                                </label>
+
+                                <input
+                                    id="fecha_recepcion"
+                                    v-model="form.fecha_recepcion"
+                                    type="date"
+                                    required
+                                    :max="fechaHoy()"
+                                />
+
+                                <p
+                                    v-if="form.errors.fecha_recepcion"
+                                    class="error"
+                                >
+                                    {{ form.errors.fecha_recepcion }}
+                                </p>
+                            </div>
+
+                            <div class="campo">
+                                <label for="fecha_vencimiento">
+                                    Fecha de vencimiento
+                                    <span class="obligatorio">*</span>
+                                </label>
+
+                                <input
+                                    id="fecha_vencimiento"
+                                    v-model="form.fecha_vencimiento"
+                                    type="date"
+                                    required
+                                />
+
+                                <p
+                                    v-if="form.errors.fecha_vencimiento"
+                                    class="error"
+                                >
+                                    {{ form.errors.fecha_vencimiento }}
+                                </p>
+                            </div>
+                        </div>
+
+                        <p
+                            v-if="form.errors.ubicacion ||
+                                form.errors.lote ||
+                                form.errors.entorno"
+                            class="error"
+                        >
+                            {{ form.errors.ubicacion ||
+                                form.errors.lote ||
+                                form.errors.entorno }}
+                        </p>
+
+                        <div class="aviso-formulario">
+                            <svg viewBox="0 0 24 24">
+                                <path :d="iconos.informacion" />
+                            </svg>
+
+                            <p>
+                                Verifica las cantidades y fechas antes de registrar la recepción.
+                            </p>
+                        </div>
+
+                        <div class="formulario-inferior">
+                            <small>* Campos obligatorios</small>
+
+                            <div class="acciones-formulario">
+                                <button
+                                    type="button"
+                                    class="boton-secundario"
+                                    @click="cerrarFormulario"
+                                >
+                                    Cancelar
+                                </button>
+
+                                <button
+                                    type="submit"
+                                    class="boton-principal"
+                                    :disabled="form.processing"
+                                >
+                                    {{ form.processing
+                                        ? 'Guardando...'
+                                        : 'Guardar lote' }}
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+        </div>
+    </FormularioIntegrado>
+</div>
+
+
+
+
+
 
             <!-- ENCABEZADO -->
 
-            <section class="panel-fefo">
-                <div class="fefo-icono">
-                    <svg viewBox="0 0 24 24">
-                        <path :d="iconos.inventario" />
-                    </svg>
-                </div>
 
-                <div class="fefo-texto">
-                    <span class="etiqueta">
-                        {{ nombreEntorno }}
-                    </span>
 
-                    <h2>Gestión de inventario por ubicaciones</h2>
 
-                    <p>
-                        Administra las existencias de cada ubicación,
-                        controla los vencimientos y registra las salidas
-                        mediante el método FEFO.
-                    </p>
-                </div>
-
-            </section>
-
-            <nav class="accesos-inventario" aria-label="Gestión de inventario">
-                <Link v-if="puedeConsultar" href="/proveedores" class="acceso-inventario">Proveedores</Link>
-                <Link v-if="puedeConsultar"
-                    href="/ordenes-compra"
-                    class="acceso-inventario">
-                    Órdenes de compra
-                </Link>
-                <Link
-                    v-if="puedeConsultar"
-                    href="/reposicion-stock"
-                    class="acceso-inventario"
-            >
-                    Reposición y ajustes
-                </Link>
-                <Link href="/movimientos" class="acceso-inventario">Movimientos</Link>
-                <Link v-if="puedeConsultar" href="/transferencias" class="acceso-inventario">Transferencias</Link>
-            </nav>
 
             <!-- INDICADORES GENERALES -->
 
@@ -710,254 +920,9 @@ function guardarLote() {
 
             <!-- FORMULARIO -->
 
-            <Transition>
-                <section
-                    v-if="mostrarFormulario"
-                    ref="formularioRef"
-                    class="tarjeta formulario-tarjeta"
-                >
-                    <div class="tarjeta-encabezado">
-                        <div class="titulo-con-icono">
-                            <div class="icono-seccion">
-                                <svg viewBox="0 0 24 24">
-                                    <path :d="iconos.agregar" />
-                                </svg>
-                            </div>
-
-                            <div>
-                                <h2>Registrar nuevo lote</h2>
-                                <p>
-                                    Completa la información de recepción.
-                                </p>
-                            </div>
-                        </div>
-
-                        <button
-                            type="button"
-                            class="boton-icono"
-                            aria-label="Cerrar formulario"
-                            @click="cerrarFormulario"
-                        >
-                            <svg viewBox="0 0 24 24">
-                                <path :d="iconos.cerrar" />
-                            </svg>
-                        </button>
-                    </div>
-
-                    <form
-                        class="formulario"
-                        @submit.prevent="guardarLote"
-                    >
-                        <h3 class="titulo-grupo">
-                            Información del medicamento
-                        </h3>
-
-                        <div class="campos-grid">
-                            <div class="campo campo-completo">
-                                <label for="medicamento_id">
-                                    Medicamento
-                                    <span class="obligatorio">*</span>
-                                </label>
-
-                                <select
-                                    id="medicamento_id"
-                                    v-model="form.medicamento_id"
-                                    required
-                                >
-                                    <option value="">
-                                        Seleccionar medicamento
-                                    </option>
-
-                                    <option
-                                        v-for="medicamento in medicamentos"
-                                        :key="medicamento.id"
-                                        :value="medicamento.id"
-                                    >
-                                        {{ medicamento.nombre }}
-                                        {{ medicamento.concentracion
-                                            ? ' · ' + medicamento.concentracion
-                                            : '' }}
-                                        {{ textoPresentacion(medicamento)
-                                            ? ' · ' + textoPresentacion(medicamento)
-                                            : '' }}
-                                        - {{ medicamento.codigo }}
-                                    </option>
-                                </select>
-
-                                <div
-                                    v-if="medicamentoSeleccionado"
-                                    class="detalle-medicamento"
-                                >
-                                    <strong>
-                                        {{ medicamentoSeleccionado.nombre }}
-                                    </strong>
-
-                                    <span>
-                                        {{ [
-                                            medicamentoSeleccionado.concentracion,
-                                            medicamentoSeleccionado.forma_farmaceutica,
-                                            textoPresentacion(medicamentoSeleccionado)
-                                        ].filter(Boolean).join(' · ') }}
-                                    </span>
-                                </div>
-
-                                <p
-                                    v-if="form.errors.medicamento_id"
-                                    class="error"
-                                >
-                                    {{ form.errors.medicamento_id }}
-                                </p>
-                            </div>
 
 
-                            <div class="campo campo-completo">
-                                <label for="cantidad_inicial">
-                                    Cantidad recibida
-                                    <span class="obligatorio">*</span>
-                                </label>
 
-                                <input
-                                    id="cantidad_inicial"
-                                    v-model="form.cantidad_inicial"
-                                    type="number"
-                                    min="1"
-                                    step="1"
-                                    placeholder="Ej: 100"
-                                    required
-                                />
-
-                                <p
-                                    v-if="form.errors.cantidad_inicial"
-                                    class="error"
-                                >
-                                    {{ form.errors.cantidad_inicial }}
-                                </p>
-
-                                <small
-                                    v-if="textoContenido(medicamentoSeleccionado)"
-                                    class="ayuda-contenido"
-                                >
-                                    Contenido por unidad:
-                                    {{ textoContenido(medicamentoSeleccionado) }}.
-                                    Ingresa la cantidad de unidades recibidas.
-                                </small>
-                            </div>
-
-                            <div class="campo campo-completo">
-                                <label>Ubicación de recepción</label>
-
-                                <div class="ubicacion-recepcion">
-                                    <svg viewBox="0 0 24 24">
-                                        <path :d="iconos.bodega" />
-                                    </svg>
-
-                                    <div>
-                                        <strong>{{ nombreBodega }}</strong>
-                                        <small>
-                                            Asignación automática
-                                            según el entorno seleccionado.
-                                        </small>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <h3 class="titulo-grupo segundo-grupo">
-                            Recepción y vencimiento
-                        </h3>
-
-                        <div class="campos-grid">
-                            <div class="campo">
-                                <label for="fecha_recepcion">
-                                    Fecha de recepción
-                                    <span class="obligatorio">*</span>
-                                </label>
-
-                                <input
-                                    id="fecha_recepcion"
-                                    v-model="form.fecha_recepcion"
-                                    type="date"
-                                    required
-                                    :max="fechaHoy()"
-                                />
-
-                                <p
-                                    v-if="form.errors.fecha_recepcion"
-                                    class="error"
-                                >
-                                    {{ form.errors.fecha_recepcion }}
-                                </p>
-                            </div>
-
-                            <div class="campo">
-                                <label for="fecha_vencimiento">
-                                    Fecha de vencimiento
-                                    <span class="obligatorio">*</span>
-                                </label>
-
-                                <input
-                                    id="fecha_vencimiento"
-                                    v-model="form.fecha_vencimiento"
-                                    type="date"
-                                    required
-                                />
-
-                                <p
-                                    v-if="form.errors.fecha_vencimiento"
-                                    class="error"
-                                >
-                                    {{ form.errors.fecha_vencimiento }}
-                                </p>
-                            </div>
-                        </div>
-
-                        <p
-                            v-if="form.errors.ubicacion ||
-                                form.errors.lote ||
-                                form.errors.entorno"
-                            class="error"
-                        >
-                            {{ form.errors.ubicacion ||
-                                form.errors.lote ||
-                                form.errors.entorno }}
-                        </p>
-
-                        <div class="aviso-formulario">
-                            <svg viewBox="0 0 24 24">
-                                <path :d="iconos.informacion" />
-                            </svg>
-
-                            <p>
-                                Verifica las cantidades y fechas antes de registrar la recepción.
-                            </p>
-                        </div>
-
-                        <div class="formulario-inferior">
-                            <small>* Campos obligatorios</small>
-
-                            <div class="acciones-formulario">
-                                <button
-                                    type="button"
-                                    class="boton-secundario"
-                                    @click="cerrarFormulario"
-                                >
-                                    Cancelar
-                                </button>
-
-                                <button
-                                    type="submit"
-                                    class="boton-principal"
-                                    :disabled="form.processing"
-                                >
-                                    {{ form.processing
-                                        ? 'Guardando...'
-                                        : 'Guardar lote' }}
-                                </button>
-                            </div>
-                        </div>
-                    </form>
-                </section>
-            </Transition>
 
             <!-- TABLA DE INVENTARIO -->
 
@@ -3374,5 +3339,687 @@ a:focus-visible {
 .tabla {
     min-width: 1020px;
 }
+
+
+/* FC-DISENO-UNIFICADO-FINAL */
+
+:is(.indicadores, .indicadores-grid, .resumen) {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)) !important;
+    gap: 16px !important;
+    margin-bottom: 24px !important;
+    align-items: stretch !important;
+}
+
+:is(.indicadores, .indicadores-grid, .resumen)
+> :is(.tarjeta-indicador, .indicador-card, .indicador, article) {
+    background: #ffffff !important;
+    border: 1px solid var(--fc-border) !important;
+    border-radius: 8px !important;
+    padding: 18px !important;
+    min-height: 142px !important;
+    height: auto !important;
+    box-shadow: none !important;
+    text-align: left !important;
+    position: relative;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+    box-sizing: border-box;
+}
+
+.indicador-superior {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    gap: 10px !important;
+    min-height: 36px;
+    margin-bottom: 2px !important;
+}
+
+.indicador-superior > span,
+.indicador-titulo {
+    font-size: calc(13px * var(--fc-font-scale, 1)) !important;
+    font-weight: 600 !important;
+    color: #475569 !important;
+}
+
+:is(.icono-indicador, .indicador-icono) {
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    border-radius: 7px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+}
+
+:is(.icono-indicador, .indicador-icono) svg {
+    width: 20px !important;
+    height: 20px !important;
+}
+
+:is(.tarjeta-indicador, .indicador-card, .indicador)
+:is(strong, .cantidad, .valor-indicador, .indicador-numero) {
+    font-size: calc(28px * var(--fc-font-scale, 1)) !important;
+    font-weight: 700 !important;
+    line-height: 1.2 !important;
+    margin: 0 !important;
+}
+
+:is(.tarjeta-indicador, .indicador-card, .indicador)
+:is(small, .descripcion-indicador, .indicador-descripcion) {
+    font-size: calc(12px * var(--fc-font-scale, 1)) !important;
+    line-height: 1.5 !important;
+    color: #64748b !important;
+}
+
+.tarjeta-indicador > p {
+    font-size: calc(12px * var(--fc-font-scale, 1)) !important;
+    color: #64748b !important;
+    margin: 0 !important;
+    line-height: 1.5 !important;
+}
+
+:is(.indicadores, .indicadores-grid)
+> button:not(:disabled):hover {
+    border-color: var(--fc-accent) !important;
+    background: var(--fc-light) !important;
+}
+
+:is(.indicadores, .indicadores-grid)
+> :is(.seleccionado, .indicador-activo, [aria-pressed="true"]) {
+    border-color: var(--fc-accent) !important;
+    background: var(--fc-light) !important;
+}
+
+:is(.tarjeta, .panel, .fc-card, .panel-filtros) {
+    border-radius: 8px !important;
+    box-shadow: none !important;
+}
+
+:is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select, textarea) {
+    border-radius: 3px !important;
+    font-family: inherit !important;
+}
+
+:is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select) {
+    min-height: 42px;
+}
+
+table {
+    border-collapse: collapse !important;
+    font-size: calc(13px * var(--fc-font-scale, 1)) !important;
+}
+
+thead th {
+    background: var(--fc-light) !important;
+    color: var(--fc-primary) !important;
+    font-weight: 700 !important;
+    padding: 13px 14px !important;
+}
+
+tbody td {
+    padding: 13px 14px !important;
+    border-bottom: 1px solid var(--fc-border) !important;
+}
+
+@media (max-width: 650px) {
+    :is(.indicadores, .indicadores-grid, .resumen) {
+        grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)) !important;
+        gap: 10px !important;
+    }
+}
+
+
+/* FC-INTERFAZ-PREMIUM */
+
+:is(.titulo-seccion, .titulo-formulario,
+    .titulo-subseccion, .subtitulo-formulario, .titulo-grupo) {
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+    padding: 14px 17px !important;
+    margin-top: 14px !important;
+    margin-bottom: 16px !important;
+    background: linear-gradient(105deg, var(--fc-light), #fff) !important;
+    color: var(--fc-primary) !important;
+    border: 1px solid var(--fc-border) !important;
+    border-left: 4px solid var(--fc-accent) !important;
+    border-radius: 6px !important;
+    font-size: calc(14px * var(--fc-font-scale, 1)) !important;
+    font-weight: 800 !important;
+    grid-column: 1 / -1;
+    box-sizing: border-box;
+}
+
+:is(.titulo-seccion, .titulo-formulario,
+    .titulo-subseccion, .subtitulo-formulario, .titulo-grupo) svg {
+    width: 22px !important;
+    height: 22px !important;
+    min-width: 22px !important;
+    fill: none !important;
+    stroke: currentColor !important;
+    stroke-width: 1.7 !important;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+:is(.tarjeta-encabezado, .encabezado-tarjeta,
+    .encabezado-panel, .panel-encabezado,
+    .encabezado-formulario, .modal-encabezado) {
+    background: linear-gradient(110deg, var(--fc-light), white) !important;
+    border-bottom: 1px solid var(--fc-border) !important;
+    padding: 20px 23px !important;
+    border-radius: 9px 9px 0 0;
+}
+
+:is(.tarjeta-encabezado, .encabezado-tarjeta,
+    .encabezado-panel, .panel-encabezado,
+    .encabezado-formulario, .modal-encabezado) h2 {
+    color: var(--fc-primary) !important;
+    font-weight: 800 !important;
+    font-size: calc(18px * var(--fc-font-scale, 1)) !important;
+}
+
+:is(.icono-seccion, .icono-formulario, .icono-panel) {
+    width: 43px !important;
+    height: 43px !important;
+    min-width: 43px !important;
+    background: white !important;
+    border: 1px solid var(--fc-border);
+    border-radius: 8px !important;
+    color: var(--fc-accent) !important;
+}
+
+:is(.tarjeta, .panel, .fc-card) {
+    box-shadow: 0 4px 16px #243b5309 !important;
+    border-radius: 10px !important;
+}
+
+:is(.tarjeta-indicador, .indicador-card, .indicador) {
+    border-top: 3px solid var(--fc-accent) !important;
+    box-shadow: 0 3px 12px #243b5309 !important;
+}
+
+:is(.icono-indicador, .indicador-icono) {
+    border: 1px solid var(--fc-border);
+}
+
+tbody tr:hover {
+    background: var(--fc-background);
+}
+
+:is(.boton-principal, .fc-btn-primary, .boton-principal-convenios) {
+    box-shadow: 0 3px 7px #243b5318;
+    font-weight: 700 !important;
+    border-radius: 6px !important;
+}
+
+@media (max-width: 650px) {
+    :is(.titulo-seccion, .titulo-formulario,
+        .titulo-subseccion, .subtitulo-formulario, .titulo-grupo) {
+        padding: 12px !important;
+    }
+}
+
+
+/* FC-LOTES-DEFINITIVO */
+
+.modulo-inventario {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+}
+
+/* Encabezado principal */
+
+.modulo-inventario :deep(.fc-modulo-banner) {
+    margin-bottom: 0 !important;
+    padding: 25px 28px !important;
+    border: 1px solid var(--fc-border);
+    border-radius: 9px !important;
+    background: linear-gradient(
+        110deg, var(--fc-light), white
+    ) !important;
+    box-shadow: 0 3px 12px #243b5308;
+}
+
+.modulo-inventario :deep(.fc-modulo-banner h2) {
+    font-size: calc(26px * var(--fc-font-scale, 1));
+    font-weight: 800;
+}
+
+/* Indicadores sin líneas superiores */
+
+.modulo-inventario .indicadores {
+    display: grid;
+    grid-template-columns: repeat(
+        auto-fit, minmax(165px, 1fr)
+    ) !important;
+    gap: 16px !important;
+    margin: 0 !important;
+}
+
+.modulo-inventario .tarjeta-indicador {
+    min-height: 155px !important;
+    padding: 20px !important;
+    border: 1px solid var(--fc-border) !important;
+    border-radius: 10px !important;
+    background: white !important;
+    box-shadow: 0 4px 14px #243b5309 !important;
+}
+
+.modulo-inventario .tarjeta-indicador::before,
+.modulo-inventario .tarjeta-indicador::after {
+    display: none !important;
+    content: none !important;
+}
+
+.modulo-inventario .indicador-superior {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    min-height: 43px;
+    gap: 10px;
+}
+
+.modulo-inventario .indicador-superior > span {
+    color: #475569;
+    font-weight: 700;
+}
+
+.modulo-inventario .icono-indicador {
+    width: 43px !important;
+    height: 43px !important;
+    min-width: 43px;
+    border-radius: 8px !important;
+}
+
+.modulo-inventario .icono-indicador svg {
+    width: 23px;
+    height: 23px;
+}
+
+.modulo-inventario .cantidad {
+    font-size: calc(32px * var(--fc-font-scale, 1)) !important;
+    line-height: 1.2;
+}
+
+.modulo-inventario .tarjeta-indicador p {
+    font-size: calc(12px * var(--fc-font-scale, 1));
+    line-height: 1.5;
+}
+
+/* Tarjetas principales */
+
+.modulo-inventario .tarjeta {
+    margin: 0 !important;
+    background: white;
+    border: 1px solid var(--fc-border) !important;
+    border-radius: 10px !important;
+    box-shadow: 0 4px 14px #243b5309 !important;
+    overflow: hidden;
+}
+
+.modulo-inventario .tarjeta-encabezado {
+    padding: 20px 24px !important;
+    background: linear-gradient(
+        110deg, var(--fc-light), white
+    ) !important;
+    border-bottom: 1px solid var(--fc-border);
+}
+
+.modulo-inventario .tarjeta-encabezado h2 {
+    color: var(--fc-primary);
+    font-size: calc(18px * var(--fc-font-scale, 1));
+    font-weight: 800;
+}
+
+.modulo-inventario .icono-seccion {
+    width: 43px !important;
+    height: 43px !important;
+    background: white;
+    color: var(--fc-primary);
+    border: 1px solid var(--fc-border);
+    border-radius: 8px !important;
+}
+
+/* Distribución del inventario */
+
+.modulo-inventario .distribucion-contenido {
+    padding: 24px !important;
+    gap: 18px;
+}
+
+.modulo-inventario .icono-ubicacion {
+    width: 48px;
+    height: 48px;
+    border-radius: 8px;
+    border: 1px solid var(--fc-border);
+}
+
+.modulo-inventario .aviso-formulario {
+    padding: 14px 16px;
+    border-radius: 7px;
+    background: var(--fc-light);
+    border: 1px solid var(--fc-border);
+    color: var(--fc-primary);
+    line-height: 1.6;
+}
+
+/* Buscadores y filtros */
+
+.modulo-inventario .filtros {
+    padding: 20px 24px;
+    background: white;
+    border-bottom: 1px solid var(--fc-border);
+}
+
+.modulo-inventario .filtros :is(input, select) {
+    min-height: 44px;
+    border: 1px solid var(--fc-border);
+    border-radius: 5px !important;
+    background: white;
+}
+
+/* Historial */
+
+.modulo-inventario thead th {
+    background: var(--fc-light) !important;
+    color: var(--fc-primary) !important;
+    font-weight: 800;
+    padding: 15px !important;
+    white-space: nowrap;
+}
+
+.modulo-inventario tbody td {
+    padding: 16px 15px !important;
+    vertical-align: middle;
+}
+
+.modulo-inventario tbody tr:nth-child(even) {
+    background: var(--fc-background);
+}
+
+.modulo-inventario tbody tr:hover {
+    background: var(--fc-light);
+}
+
+.modulo-inventario .tabla-inferior {
+    padding: 15px 24px;
+    background: var(--fc-background);
+    border-top: 1px solid var(--fc-border);
+}
+
+/* Formulario emergente */
+
+.lote-modal-interior {
+    display: block !important;
+    width: 100%;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: white;
+    box-sizing: border-box;
+}
+
+.lote-modal-interior .formulario {
+    padding: 24px !important;
+    margin: 0 !important;
+}
+
+/* Banners internos sin numeración */
+
+.lote-modal-interior .titulo-grupo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    grid-column: 1 / -1;
+    padding: 15px 17px;
+    margin: 0 0 18px;
+    background: var(--fc-light);
+    color: var(--fc-primary);
+    border: 1px solid var(--fc-border);
+    border-left: 3px solid var(--fc-accent);
+    border-radius: 6px;
+    font-size: calc(14px * var(--fc-font-scale, 1));
+    font-weight: 800;
+}
+
+.lote-modal-interior .segundo-grupo {
+    margin-top: 22px;
+}
+
+.lote-modal-interior .titulo-grupo svg {
+    width: 23px;
+    height: 23px;
+    flex-shrink: 0;
+}
+
+.lote-modal-interior .campos-grid {
+    gap: 18px 20px;
+}
+
+.lote-modal-interior .campo label {
+    color: #334155;
+    font-weight: 700;
+    margin-bottom: 8px;
+}
+
+.lote-modal-interior .campo :is(input, select, textarea) {
+    min-height: 44px;
+    border: 1px solid #CBD5E1;
+    border-radius: 5px !important;
+    box-sizing: border-box;
+}
+
+.lote-modal-interior .campo :is(input, select, textarea):focus {
+    outline: none;
+    border-color: var(--fc-accent);
+    box-shadow: 0 0 0 3px var(--fc-light);
+}
+
+.lote-modal-interior .campo .input-error {
+    border-color: #DC2626 !important;
+}
+
+.lote-modal-interior .formulario-inferior {
+    border-top: 1px solid var(--fc-border);
+    padding-top: 18px;
+    margin-top: 22px;
+}
+
+.lote-modal-interior .acciones-formulario {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+@media (max-width: 650px) {
+    .lote-modal-interior .formulario {
+        padding: 15px !important;
+    }
+
+    .lote-modal-interior .campos-grid {
+        grid-template-columns: 1fr !important;
+    }
+
+    .modulo-inventario .indicadores {
+        grid-template-columns: repeat(
+            auto-fit, minmax(140px, 1fr)
+        ) !important;
+    }
+
+    .modulo-inventario .distribucion-contenido {
+        padding: 15px !important;
+    }
+}
+
+
+
+/* FC-HOMOLOGACION-CONVENIOS */
+
+.indicadores,
+.indicadores-grid {
+    gap: 16px !important;
+    margin-bottom: 24px;
+}
+
+.indicadores > :is(article, button, .indicador),
+.indicadores-grid > :is(article, button, .indicador),
+.tarjeta-indicador,
+.indicador-card {
+    background: #FFFFFF !important;
+    border: 1px solid var(--fc-border) !important;
+    border-radius: 9px !important;
+    box-shadow: 0 3px 12px #243b5308 !important;
+    box-sizing: border-box;
+}
+
+:is(.tarjeta-indicador, .indicador-card, .indicador)::before {
+    content: none !important;
+    display: none !important;
+}
+
+.indicadores > button:hover,
+.indicadores-grid > button:hover {
+    background: var(--fc-light) !important;
+    border-color: var(--fc-accent) !important;
+}
+
+.indicadores > button[aria-pressed="true"],
+.indicadores > .indicador-activo,
+.indicadores > .seleccionado,
+.indicadores > .indicador-seleccionado {
+    background: var(--fc-light) !important;
+    border-color: var(--fc-accent) !important;
+}
+
+:is(.icono-indicador, .indicador-icono) {
+    border-radius: 8px !important;
+}
+
+:is(.tarjeta, .panel, .fc-card) {
+    border-radius: 9px !important;
+    box-shadow: 0 3px 12px #243b5308 !important;
+}
+
+:is(
+    .tarjeta-encabezado,
+    .encabezado-tarjeta,
+    .encabezado-panel,
+    .panel-encabezado,
+    .encabezado-formulario,
+    .tr-desplegable-header
+) {
+    background: linear-gradient(
+        110deg,
+        var(--fc-light),
+        #FFFFFF
+    ) !important;
+    border-bottom: 1px solid var(--fc-border) !important;
+    border-radius: 9px 9px 0 0;
+    padding: 20px 23px !important;
+}
+
+:is(
+    .tarjeta-encabezado,
+    .encabezado-tarjeta,
+    .encabezado-panel,
+    .panel-encabezado,
+    .encabezado-formulario,
+    .tr-desplegable-header
+) h2 {
+    color: var(--fc-primary) !important;
+    font-weight: 800 !important;
+    font-size: calc(18px * var(--fc-font-scale, 1)) !important;
+}
+
+:is(
+    .icono-seccion,
+    .icono-formulario,
+    .icono-panel
+) {
+    width: 43px !important;
+    height: 43px !important;
+    min-width: 43px !important;
+    background: #FFFFFF !important;
+    border: 1px solid var(--fc-border);
+    border-radius: 8px !important;
+    color: var(--fc-accent) !important;
+}
+
+:is(
+    .titulo-seccion,
+    .titulo-formulario,
+    .titulo-subseccion,
+    .subtitulo-formulario,
+    .titulo-grupo
+) {
+    color: var(--fc-primary) !important;
+    border-radius: 6px !important;
+}
+
+form input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="file"]),
+form select,
+form textarea {
+    border-radius: 5px !important;
+    box-sizing: border-box;
+    font-family: inherit;
+}
+
+form input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="file"]),
+form select {
+    min-height: 44px;
+}
+
+form :is(input, select, textarea):focus-visible {
+    outline: 2px solid var(--fc-accent);
+    outline-offset: 1px;
+}
+
+form label {
+    font-weight: 700;
+}
+
+:is(
+    .boton-principal,
+    .fc-btn-primary,
+    .boton-guardar
+) {
+    border-radius: 6px !important;
+    font-weight: 700 !important;
+}
+
+thead th {
+    background: var(--fc-light) !important;
+    color: var(--fc-primary) !important;
+    font-weight: 700 !important;
+}
+
+tbody tr:hover {
+    background: var(--fc-background);
+}
+
+@media (max-width: 650px) {
+    :is(
+        .tarjeta-encabezado,
+        .encabezado-tarjeta,
+        .encabezado-panel,
+        .panel-encabezado,
+        .encabezado-formulario,
+        .tr-desplegable-header
+    ) {
+        padding: 16px !important;
+    }
+
+    .indicadores,
+    .indicadores-grid {
+        gap: 12px !important;
+    }
+}
+
+/* FIN FC-HOMOLOGACION-CONVENIOS */
 
 </style>

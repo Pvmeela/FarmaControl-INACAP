@@ -48,11 +48,9 @@
     --fc-light: #E2EFF7;
     --fc-background: #F7FAFC;
     --fc-border: #D7E6EF;
-
     --fc-text: #1E293B;
     --fc-muted: #64748B;
     --fc-white: #FFFFFF;
-
     --fc-radius: 16px;
     --fc-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
     --fc-sidebar: #E2EFF7;
@@ -61,6 +59,38 @@
     --fc-sidebar-texto: #244B68;
     --fc-sidebar-detalle: #52778D;
     --fc-decoracion: #91C0DA;
+    --fc-font: 'Lato', Arial, sans-serif;
+    --font-sans: var(--fc-font);
+    /* ESCALA GENERAL */
+
+    --fc-font-scale: 1.08;
+    /* TIPOGRAFIA */
+
+    --fc-font: 'Lato', Arial, sans-serif;
+    --fc-font-xs: calc(12px * var(--fc-font-scale));
+    --fc-font-sm: calc(13px * var(--fc-font-scale));
+    --fc-font-base: calc(14px * var(--fc-font-scale));
+    --fc-font-md: calc(15px * var(--fc-font-scale));
+    --fc-font-lg: calc(18px * var(--fc-font-scale));
+    --fc-font-xl: calc(22px * var(--fc-font-scale));
+    --fc-font-title: calc(26px * var(--fc-font-scale));
+    /* BORDES */
+
+    --fc-radius-input: 3px;
+    --fc-radius-button: 5px;
+    --fc-radius-card: 8px;
+    /* ALTURAS */
+
+    --fc-input-height: 42px;
+    --fc-button-height: 44px;
+    --fc-button-primary-height: 50px;
+    /* ESPACIADOS */
+
+    --fc-space-xs: 4px;
+    --fc-space-sm: 8px;
+    --fc-space-md: 12px;
+    --fc-space-lg: 16px;
+    --fc-space-xl: 24px;
 }
 
 /* FARMACIA PRIVADA */
@@ -105,12 +135,13 @@ html {
 
 body {
     margin: 0;
-    font-family: var(--fc-font);
     background-color: var(--fc-background);
     color: var(--fc-text);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     font-weight: 400;
+    font-family: var(--fc-font);
+    font-size: var(--fc-font-base);
     line-height: 1.5;
 }
 
@@ -157,9 +188,10 @@ textarea {
 .fc-card {
     background-color: white;
     border: 1px solid var(--fc-border);
-    border-radius: 12px;
+    padding: 26px;
+    border-color: var(--fc-border);
     box-shadow: 0 2px 8px rgba(15,23,42,.04);
-    padding: 24px;
+    border-radius: var(--fc-radius-card);
 }
 
 .fc-card-interactive {
@@ -183,11 +215,12 @@ textarea {
     align-items: center;
     justify-content: center;
     gap: 8px;
-    padding: 12px 20px;
-    border-radius: 8px;
-    font-size: calc(14px * var(--fc-font-scale, 1));
-    font-weight: 500;
     text-decoration: none;
+    padding: 11px 19px;
+    font-weight: 500;
+    min-height: var(--fc-button-height);
+    border-radius: var(--fc-radius-button);
+    font-size: var(--fc-font-base);
 }
 
 .fc-btn-primary {
@@ -220,21 +253,23 @@ textarea {
 
 .fc-label {
     display: block;
-    margin-bottom: 8px;
-    font-size: calc(13px * var(--fc-font-scale, 1));
-    font-weight: 500;
     color: var(--fc-text);
+    font-weight: 500;
+    margin-bottom: 9px;
+    font-size: var(--fc-font-sm);
 }
 
 .fc-input {
     width: 100%;
-    padding: 12px 15px;
     border: 1px solid #CBD5E1;
-    border-radius: 8px;
     background-color: white;
     color: var(--fc-text);
-    font-size: calc(14px * var(--fc-font-scale, 1));
+    padding: 12px 14px;
+    line-height: 1.5;
     font-weight: 400;
+    min-height: var(--fc-input-height);
+    border-radius: var(--fc-radius-input);
+    font-size: var(--fc-font-base);
 }
 
 .fc-input::placeholder {
@@ -263,8 +298,8 @@ textarea {
     overflow-x: auto;
     background-color: white;
     border: 1px solid var(--fc-border);
-    border-radius: var(--fc-radius);
-    box-shadow: var(--fc-shadow);
+    border-radius: 14px;
+    box-shadow: 0 3px 12px rgba(15,23,42,.04);
 }
 
 .fc-table {
@@ -280,22 +315,26 @@ textarea {
 }
 
 .fc-table th {
-    padding: 16px 20px;
-    font-size: calc(12px * var(--fc-font-scale, 1));
-    font-weight: 600;
-    letter-spacing: .04em;
     text-transform: uppercase;
+    padding: 17px 18px;
+    letter-spacing: .4px;
+    font-weight: 600;
+    font-size: var(--fc-font-xs);
 }
 
 .fc-table td {
-    padding: 16px 20px;
     border-bottom: 1px solid #F1F5F9;
-    vertical-align: top;
+    padding: 17px 18px;
+    line-height: 1.6;
+    vertical-align: middle;
+    border-bottom-color: var(--fc-border);
     font-weight: 400;
+    font-size: var(--fc-font-sm);
 }
 
 .fc-table tbody tr:hover {
     background-color: var(--fc-background);
+    background: var(--fc-background);
 }
 
 /* ALERTAS */
@@ -342,25 +381,6 @@ textarea {
 }
 
 /* MARCA DE AGUA */
-
-.fc-watermark {
-    position: fixed;
-    bottom: 12px;
-    right: 12px;
-    z-index: 50;
-    pointer-events: none;
-    background-color: rgba(255, 255, 255, .96);
-    border: 1px solid var(--fc-border);
-    border-left: 3px solid #E30613;
-    border-radius: 8px;
-    padding: 8px 12px;
-    color: #64748B;
-    font-size: calc(10px * var(--fc-font-scale, 1));
-    line-height: 1.6;
-    text-align: right;
-    box-shadow: 0 3px 12px rgba(15, 23, 42, .06);
-    font-family: var(--fc-font);
-}
 
 /* FONDO ANIMADO */
 
@@ -510,82 +530,15 @@ textarea {
         width: 95px;
     }
 
-    .fc-watermark {
-        bottom: 8px;
-        right: 8px;
-        font-size: calc(9px * var(--fc-font-scale, 1));
-    font-family: var(--fc-font);
 }
-}
-
-/* FC-IDENTIDAD-UNIFICADA */
 
 /* Tarjetas */
 
-.fc-card {
-    padding: 26px;
-    border-radius: 12px;
-    border-color: var(--fc-border);
-    box-shadow: 0 2px 8px rgba(15,23,42,.04);
-}
-
 /* Botones */
-
-.fc-btn-primary,
-.fc-btn-secondary {
-    min-height: 44px;
-    padding: 11px 19px;
-    border-radius: 8px;
-    font-size: calc(13px * var(--fc-font-scale, 1));
-    font-weight: 500;
-}
 
 /* Formularios */
 
-.fc-label {
-    font-size: calc(13px * var(--fc-font-scale, 1));
-    font-weight: 500;
-    margin-bottom: 9px;
-}
-
-.fc-input {
-    min-height: 44px;
-    padding: 12px 14px;
-    border-radius: 8px;
-    line-height: 1.5;
-    font-weight: 400;
-}
-
-.fc-input-error {
-    border-color: #DC2626;
-}
-
 /* Tablas */
-
-.fc-table-container {
-    border-radius: 14px;
-    box-shadow: 0 3px 12px rgba(15,23,42,.04);
-}
-
-.fc-table th {
-    padding: 17px 18px;
-    font-size: calc(12px * var(--fc-font-scale, 1));
-    letter-spacing: .4px;
-    font-weight: 600;
-}
-
-.fc-table td {
-    padding: 17px 18px;
-    font-size: calc(13px * var(--fc-font-scale, 1));
-    line-height: 1.6;
-    vertical-align: middle;
-    border-bottom-color: var(--fc-border);
-    font-weight: 400;
-}
-
-.fc-table tbody tr:hover {
-    background: var(--fc-background);
-}
 
 .fc-table tbody tr:last-child td {
     border-bottom: 0;
@@ -641,18 +594,7 @@ textarea {
     }
 }
 
-
-/* FC-TIPOGRAFIA-GLOBAL */
-
-:root {
-    --fc-font: 'Lato', Arial, sans-serif;
-    --font-sans: var(--fc-font);
-}
-
 html,
-body {
-    font-family: var(--fc-font);
-}
 
 button,
 input,
@@ -660,7 +602,6 @@ select,
 textarea {
     font-family: inherit;
 }
-
 
 /* FC-NAVEGACION-UNIFICADA */
 
@@ -703,58 +644,12 @@ a.fc-btn-navegacion .fc-icono-volver {
     stroke: currentColor;
 }
 
-
 /* ==========================================
    FC-SISTEMA-DISENO-GLOBAL
    CONFIGURACION CENTRAL DE FARMACONTROL
    ========================================== */
 
-:root {
-
-    /* ESCALA GENERAL */
-
-    --fc-font-scale: 1.08;
-
-    /* TIPOGRAFIA */
-
-    --fc-font: 'Lato', Arial, sans-serif;
-
-    --fc-font-xs: calc(12px * var(--fc-font-scale));
-    --fc-font-sm: calc(13px * var(--fc-font-scale));
-    --fc-font-base: calc(14px * var(--fc-font-scale));
-    --fc-font-md: calc(15px * var(--fc-font-scale));
-    --fc-font-lg: calc(18px * var(--fc-font-scale));
-    --fc-font-xl: calc(22px * var(--fc-font-scale));
-    --fc-font-title: calc(26px * var(--fc-font-scale));
-
-    /* BORDES */
-
-    --fc-radius-input: 3px;
-    --fc-radius-button: 5px;
-    --fc-radius-card: 8px;
-
-    /* ALTURAS */
-
-    --fc-input-height: 42px;
-    --fc-button-height: 44px;
-    --fc-button-primary-height: 50px;
-
-    /* ESPACIADOS */
-
-    --fc-space-xs: 4px;
-    --fc-space-sm: 8px;
-    --fc-space-md: 12px;
-    --fc-space-lg: 16px;
-    --fc-space-xl: 24px;
-}
-
 /* TIPOGRAFIA BASE */
-
-body {
-    font-family: var(--fc-font);
-    font-size: var(--fc-font-base);
-    line-height: 1.5;
-}
 
 button,
 input,
@@ -765,27 +660,6 @@ textarea {
 
 /* COMPONENTES GLOBALES */
 
-.fc-card {
-    border-radius: var(--fc-radius-card);
-}
-
-.fc-input {
-    min-height: var(--fc-input-height);
-    border-radius: var(--fc-radius-input);
-    font-size: var(--fc-font-base);
-}
-
-.fc-label {
-    font-size: var(--fc-font-sm);
-}
-
-.fc-btn-primary,
-.fc-btn-secondary {
-    min-height: var(--fc-button-height);
-    border-radius: var(--fc-radius-button);
-    font-size: var(--fc-font-base);
-}
-
 .fc-btn-accion-principal {
     min-height: var(--fc-button-primary-height);
     min-width: 210px;
@@ -795,10 +669,163 @@ textarea {
     border-radius: var(--fc-radius-button);
 }
 
-.fc-table th {
-    font-size: var(--fc-font-xs);
+.fc-registro-integrado {
+    width: 100%;
+    min-width: 0;
 }
 
-.fc-table td {
-    font-size: var(--fc-font-sm);
+.fc-registro-integrado:empty {
+    display: none;
+}
+
+.fc-registro-integrado > * {
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+}
+
+.fc-registro-integrado :is(
+    .formulario-tarjeta,
+    .formulario-panel,
+    .formulario-paciente,
+    .formulario-unificado,
+    .fc-formulario-integrado,
+    .mov-formulario-integrado,
+    .tr-formulario-desplegable
+) {
+    background: white !important;
+    border: 1px solid var(--fc-border) !important;
+    border-radius: 9px !important;
+    overflow: hidden;
+    box-shadow: 0 3px 12px #243b5308 !important;
+}
+
+.fc-registro-integrado :is(
+    .tarjeta-encabezado,
+    .encabezado-tarjeta,
+    .panel-encabezado,
+    .encabezado-formulario,
+    .tr-desplegable-header,
+    .fc-formulario-cabecera
+) {
+    background: linear-gradient(
+        110deg, var(--fc-light), white
+    ) !important;
+    padding: 20px 24px !important;
+    border-bottom: 1px solid var(--fc-border);
+}
+
+.fc-registro-integrado :is(
+    .campos-grid,
+    .form-grid,
+    .formulario-grid
+) {
+    gap: 18px 22px !important;
+}
+
+.fc-registro-integrado :is(
+    .acciones-formulario,
+    .formulario-acciones,
+    .formulario-inferior
+) {
+    border-top: 1px solid var(--fc-border);
+    padding-top: 18px;
+    margin-top: 20px;
+}
+
+.fc-registro-integrado form :is(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]):not([type="range"]),
+    select
+) {
+    min-height: 44px !important;
+    border-radius: 5px !important;
+}
+
+.fc-registro-integrado button[type="submit"] {
+    background: var(--fc-accent);
+    color: white;
+    min-height: 46px;
+    border-radius: 6px !important;
+    font-weight: 700;
+}
+
+@media (max-width: 650px) {
+    .fc-registro-integrado :is(
+        .campos-grid,
+        .form-grid,
+        .formulario-grid
+    ) {
+        grid-template-columns: 1fr !important;
+    }
+}
+
+.fc-registro-integrado :is(
+    .registro-programa,
+    .panel.formulario,
+    .rs-panel,
+    .formulario-integrado
+) {
+    width: 100%;
+    max-width: none;
+    background: #fff !important;
+    border: 1px solid var(--fc-border) !important;
+    border-radius: 9px !important;
+    box-sizing: border-box;
+    box-shadow: 0 3px 12px #243b5308;
+}
+
+.fc-registro-integrado :is(
+    .registro-encabezado,
+    .encabezado-panel,
+    .modal-encabezado,
+    .mov-formulario-header,
+    .tr-desplegable-header
+) {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: linear-gradient(
+        110deg, var(--fc-light), white
+    ) !important;
+    padding: 20px 24px !important;
+    border-bottom: 1px solid var(--fc-border);
+    border-radius: 8px 8px 0 0;
+}
+
+.fc-registro-integrado :is(
+    .registro-encabezado,
+    .encabezado-panel,
+    .modal-encabezado,
+    .mov-formulario-header,
+    .tr-desplegable-header,
+    .rs-panel
+) h2 {
+    color: var(--fc-primary) !important;
+    font-size: calc(18px * var(--fc-font-scale, 1)) !important;
+    font-weight: 800 !important;
+}
+
+.fc-registro-integrado :is(
+    .formulario-programa,
+    .rs-form
+) {
+    gap: 18px !important;
+}
+
+.fc-registro-integrado :is(
+    .formulario-pie,
+    .registro-acciones,
+    .acciones-formulario
+) {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 12px;
+    border-top: 1px solid var(--fc-border);
+    padding-top: 18px;
+}
+
+.fc-registro-integrado button[type="submit"]:disabled {
+    opacity: .6;
+    cursor: not-allowed;
 }

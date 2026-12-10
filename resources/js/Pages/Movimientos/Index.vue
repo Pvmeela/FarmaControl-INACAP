@@ -1,4 +1,10 @@
 <script setup>
+import EncabezadoModulo from '@/Components/EncabezadoModulo.vue'
+
+import GraficosMovimientos from '@/Components/GraficosMovimientos.vue'
+
+
+
 import { computed, ref, nextTick } from 'vue'
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3'
 import FarmaLayout from '../../Layouts/FarmaLayout.vue'
@@ -292,17 +298,151 @@ function registrarSalida() {
         },
     })
 }
+
+// FC-MOVIMIENTOS-ANALITICA
+
+const detalleMovimiento = ref(null)
+
+const registrosEntrada = computed(() =>
+    props.movimientos.filter(m => m.tipo === 'entrada').length
+)
+
+const registrosSalida = computed(() =>
+    props.movimientos.filter(m => m.tipo === 'salida').length
+)
+
+const porcentajeEntradas = computed(() => {
+    const total = registrosEntrada.value + registrosSalida.value
+
+    return total
+        ? Math.round(registrosEntrada.value / total * 100)
+        : 0
+})
+
+const porcentajeSalidas = computed(() =>
+    registrosEntrada.value + registrosSalida.value
+        ? 100 - porcentajeEntradas.value
+        : 0
+)
+
+const actividadSemanal = computed(() => {
+    const zona = 'America/Santiago'
+
+    const formato = new Intl.DateTimeFormat('en-CA', {
+        timeZone: zona,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+    })
+
+    function claveFecha(fecha) {
+        const partes = formato.formatToParts(fecha)
+
+        return ['year', 'month', 'day']
+            .map(tipo =>
+                partes.find(p => p.type === tipo)?.value
+            )
+            .join('-')
+    }
+
+    const hoy = claveFecha(new Date())
+
+    const dias = Array.from({ length: 7 }, (_, i) => {
+        const fecha = new Date(hoy + 'T12:00:00Z')
+
+        fecha.setUTCDate(fecha.getUTCDate() - (6 - i))
+
+        return {
+            fecha: fecha.toISOString().slice(0, 10),
+            etiqueta: fecha.toLocaleDateString('es-CL', {
+                timeZone: 'UTC',
+                day: '2-digit',
+                month: '2-digit',
+            }),
+            entradas: 0,
+            salidas: 0,
+        }
+    })
+
+    for (const movimiento of props.movimientos) {
+        if (!movimiento.created_at) continue
+
+        const fecha = new Date(movimiento.created_at)
+
+        if (Number.isNaN(fecha.getTime())) continue
+
+        const dia = dias.find(d =>
+            d.fecha === claveFecha(fecha)
+        )
+
+        if (!dia) continue
+
+        if (movimiento.tipo === 'entrada') {
+            dia.entradas += Number(movimiento.cantidad || 0)
+        }
+
+        if (movimiento.tipo === 'salida') {
+            dia.salidas += Number(movimiento.cantidad || 0)
+        }
+    }
+
+    return dias
+})
+
+const maximoActividad = computed(() =>
+    Math.max(
+        1,
+        ...actividadSemanal.value.flatMap(dia =>
+            [dia.entradas, dia.salidas]
+        )
+    )
+)
+
+function alturaBarra(valor) {
+    return valor / maximoActividad.value * 120
+}
+
+async function verDetalleMovimiento(movimiento) {
+    detalleMovimiento.value =
+        detalleMovimiento.value?.id === movimiento.id
+            ? null
+            : movimiento
+
+    if (detalleMovimiento.value) {
+        await nextTick()
+
+        document.getElementById('mov-detalle')
+            ?.scrollIntoView({
+                behavior: 'smooth',
+                block: 'nearest',
+            })
+    }
+}
+
 </script>
 
 <template>
     <Head title="Movimientos de inventario | FarmaControl" />
 
-    <FarmaLayout
-        titulo="Movimientos de inventario"
+    <FarmaLayout v-slot="{ modulos }" :ocultar-encabezado="true"
+        titulo="Movimientos"
         subtitulo="Control de entradas, salidas y trazabilidad de medicamentos por lote."
     >
-        <template #acciones>
-            <button
+
+
+        <div class="modulo-movimientos">
+
+
+
+<EncabezadoModulo
+    titulo="Movimientos"
+    descripcion="Gestiona y consulta las entradas y salidas de medicamentos. Permite registrar retiros mediante el método FEFO, verificar las variaciones de existencias por lote y ubicación, e identificar los responsables de cada operación."
+    icono="M3 7h18l-4-4M21 7l-4 4M21 17H3l4-4M3 17l4 4"
+    seccion="Logística e inventario"
+    :modulos="modulos"
+    :rutas="['/lotes', '/movimientos', '/transferencias', '/reposicion-stock']"
+>
+    <button
                 type="button"
                 class="boton-principal"
                 :disabled="enviando || form.processing"
@@ -322,154 +462,55 @@ function registrarSalida() {
                         : 'Registrar salida'
                 }}
             </button>
-        </template>
+</EncabezadoModulo>
+<div class="fc-registro-integrado">
+<Transition name="mov-desplegar">
 
-        <div class="modulo-movimientos">
+    <section
+        v-if="mostrarFormulario"
+        class="tarjeta mov-formulario-integrado"
+    >
 
-            <!-- MENSAJE DE ÉXITO -->
+        <header class="mov-formulario-header">
 
-            <Transition>
-                <div
-                    v-if="mensajeExito"
-                    class="mensaje-exito"
-                    role="status"
-                >
-                    <svg viewBox="0 0 24 24">
-                        <path :d="iconos.check" />
-                    </svg>
+            <div class="mov-banner-icono">
+                <svg viewBox="0 0 24 24">
+                    <path :d="iconos.salida"/>
+                </svg>
+            </div>
 
-                    <span>{{ mensajeExito }}</span>
-                </div>
-            </Transition>
+            <div class="mov-formulario-titulo">
+                <h2>Registrar salida de inventario</h2>
+                <p>
+                    Selecciona el medicamento y especifica
+                    las unidades a retirar.
+                </p>
+            </div>
 
-            <!-- INDICADORES -->
+            <button
+                type="button"
+                class="mov-cerrar"
+                aria-label="Cerrar formulario"
+                :disabled="enviando || form.processing"
+                @click="cerrarFormulario"
+            >
+                <svg viewBox="0 0 24 24">
+                    <path d="M6 15l6-6 6 6"/>
+                </svg>
+            </button>
 
-            <section class="indicadores">
-                <button
-                    v-for="indicador in indicadores"
-                    :key="indicador.titulo"
-                    type="button"
-                    class="tarjeta-indicador"
-                    :class="{
-                        seleccionado:
-                            filtroTipo === indicador.filtro &&
-                            indicador.filtro !== 'todos'
-                    }"
-                    :aria-pressed="filtroTipo === indicador.filtro"
-                    @click="filtrarDesdeIndicador(indicador.filtro)"
-                >
-                    <div class="indicador-superior">
-                        <span>{{ indicador.titulo }}</span>
+        </header>
 
-                        <div
-                            class="icono-indicador"
-                            :class="indicador.color"
-                        >
-                            <svg viewBox="0 0 24 24">
-                                <path :d="iconos[indicador.icono]" />
-                            </svg>
-                        </div>
-                    </div>
 
-                    <strong
-                        class="cantidad"
-                        :class="indicador.color"
-                    >
-                        {{ formatearNumero(indicador.cantidad) }}
-                    </strong>
-
-                    <p>{{ indicador.descripcion }}</p>
-
-                    <div class="indicador-inferior">
-                        <span>Consultar movimientos</span>
-
-                        <svg viewBox="0 0 24 24">
-                            <path :d="iconos.flecha" />
-                        </svg>
-                    </div>
-                </button>
-            </section>
-
-            <!-- PANEL FEFO -->
-
-            <section class="panel-fefo">
-                <div class="fefo-icono">
-                    <svg viewBox="0 0 24 24">
-                        <path :d="iconos.inventario" />
-                    </svg>
-                </div>
-
-                <div class="fefo-texto">
-                    <span class="etiqueta-fefo">
-                        TRAZABILIDAD DE INVENTARIO
-                    </span>
-
-                    <h2>Control de salidas mediante FEFO</h2>
-
-                    <p>
-                        El sistema selecciona automáticamente
-                        los lotes vigentes con fecha de vencimiento
-                        más próxima, evitando retirar unidades
-                        de lotes vencidos.
-                    </p>
-                </div>
-
-                <Link
-                    href="/lotes"
-                    class="boton-fefo"
-                >
-                    <svg viewBox="0 0 24 24">
-                        <path :d="iconos.inventario" />
-                    </svg>
-
-                    Consultar inventario
-                </Link>
-            </section>
-
-            <!-- FORMULARIO -->
-
-            <Transition>
-                <section
-                    v-if="mostrarFormulario"
-                    ref="formularioRef"
-                    class="tarjeta formulario-tarjeta"
-                >
-                    <div class="tarjeta-encabezado">
-                        <div class="titulo-con-icono">
-                            <div class="icono-seccion">
-                                <svg viewBox="0 0 24 24">
-                                    <path :d="iconos.salida" />
-                                </svg>
-                            </div>
-
-                            <div>
-                                <h2>Registrar salida de inventario</h2>
-
-                                <p>
-                                    Selecciona el medicamento y
-                                    especifica las unidades a retirar.
-                                </p>
-                            </div>
-                        </div>
-
-                        <button
-                            type="button"
-                            class="boton-icono"
-                            aria-label="Cerrar formulario"
-                            :disabled="enviando || form.processing"
-                            @click="cerrarFormulario"
-                        >
-                            <svg viewBox="0 0 24 24">
-                                <path :d="iconos.cerrar" />
-                            </svg>
-                        </button>
-                    </div>
-
-                    <form
+        <div
+            ref="formularioRef"
+            class="modulo-movimientos mov-modal-interior"
+        >
+            <form
                         class="formulario"
                         @submit.prevent="registrarSalida"
                     >
-                        <h3 class="titulo-grupo">
+                        <h3 class="titulo-grupo"><svg class="fc-icono-tematico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM8 8h8M8 12h8M8 16h5"/></svg>
                             Información de la salida
                         </h3>
 
@@ -681,8 +722,121 @@ function registrarSalida() {
                             </div>
                         </div>
                     </form>
-                </section>
+        </div>
+
+
+    </section>
+
+</Transition>
+</div>
+
+
+
+
+
+
+
+            <!-- MENSAJE DE ÉXITO -->
+
+            <Transition>
+                <div
+                    v-if="mensajeExito"
+                    class="mensaje-exito"
+                    role="status"
+                >
+                    <svg viewBox="0 0 24 24">
+                        <path :d="iconos.check" />
+                    </svg>
+
+                    <span>{{ mensajeExito }}</span>
+                </div>
             </Transition>
+
+            <!-- INDICADORES -->
+
+            <section class="indicadores">
+                <button
+                    v-for="indicador in indicadores"
+                    :key="indicador.titulo"
+                    type="button"
+                    class="tarjeta-indicador"
+                    :class="{
+                        seleccionado:
+                            filtroTipo === indicador.filtro &&
+                            indicador.filtro !== 'todos'
+                    }"
+                    :aria-pressed="filtroTipo === indicador.filtro"
+                    @click="filtrarDesdeIndicador(indicador.filtro)"
+                >
+                    <div class="indicador-superior">
+                        <span>{{ indicador.titulo }}</span>
+
+                        <div
+                            class="icono-indicador"
+                            :class="indicador.color"
+                        >
+                            <svg viewBox="0 0 24 24">
+                                <path :d="iconos[indicador.icono]" />
+                            </svg>
+                        </div>
+                    </div>
+
+                    <strong
+                        class="cantidad"
+                        :class="indicador.color"
+                    >
+                        {{ formatearNumero(indicador.cantidad) }}
+                    </strong>
+
+                    <p>{{ indicador.descripcion }}</p>
+
+                    <div class="indicador-inferior">
+                        <span>Consultar movimientos</span>
+
+                        <svg viewBox="0 0 24 24">
+                            <path :d="iconos.flecha" />
+                        </svg>
+                    </div>
+                </button>
+            </section>
+
+
+<GraficosMovimientos :movimientos="props.movimientos" />
+
+<!-- PANEL FEFO -->
+
+    <section class="panel-fefo mov-panel-fefo">
+        <div class="fefo-icono">
+            <svg viewBox="0 0 24 24">
+                <path :d="iconos.inventario"/>
+            </svg>
+        </div>
+
+        <div class="fefo-texto">
+            <h2>Control de salidas mediante FEFO</h2>
+            <p>
+                El sistema prioriza los lotes vigentes con fecha
+                de vencimiento más próxima para realizar las salidas
+                de inventario.
+            </p>
+        </div>
+
+        <Link href="/lotes" class="boton-fefo">
+            Consultar inventario
+            <svg viewBox="0 0 24 24">
+                <path d="M5 12h14M13 6l6 6-6 6"/>
+            </svg>
+        </Link>
+    </section>
+
+
+
+
+            <!-- FORMULARIO -->
+
+
+
+
 
             <!-- HISTORIAL -->
 
@@ -699,8 +853,9 @@ function registrarSalida() {
                             <h2>Historial de movimientos</h2>
 
                             <p>
-                                Registro de las operaciones
-                                realizadas en inventario.
+                                Consulta las operaciones realizadas, identifica los lotes,
+                                ubicaciones y responsables, y verifica
+                                las variaciones de existencias.
                             </p>
                         </div>
                     </div>
@@ -769,6 +924,7 @@ function registrarSalida() {
                                 <th>Stock posterior</th>
                                 <th>Responsable</th>
                                 <th>Motivo</th>
+<th>Acciones</th>
                             </tr>
                         </thead>
 
@@ -976,12 +1132,27 @@ function registrarSalida() {
                                 <td class="motivo">
                                     {{ movimiento.motivo }}
                                 </td>
+        <td>
+            <button
+                type="button"
+                class="mov-ver-detalle"
+                @click="verDetalleMovimiento(movimiento)"
+                :aria-expanded="detalleMovimiento?.id === movimiento.id"
+                aria-controls="mov-detalle"
+            >
+                <svg viewBox="0 0 24 24">
+                    <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/>
+                </svg>
+                Ver detalle
+            </button>
+        </td>
+
                             </tr>
 
                             <!-- SIN RESULTADOS -->
 
                             <tr v-if="movimientosFiltrados.length === 0">
-                                <td colspan="11">
+                                <td colspan="12">
                                     <div class="sin-resultados">
                                         <div class="icono-vacio">
                                             <svg viewBox="0 0 24 24">
@@ -1026,7 +1197,105 @@ function registrarSalida() {
                 </div>
             </section>
 
-            <!-- INFORMACIÓN COMPLEMENTARIA -->
+
+<Transition name="mov-desplegar">
+
+    <section
+        v-if="detalleMovimiento"
+        id="mov-detalle"
+        class="tarjeta mov-detalle"
+    >
+
+        <header class="mov-formulario-header">
+
+            <div class="mov-banner-icono">
+                <svg viewBox="0 0 24 24">
+                    <path d="M5 3h14v18H5zM8 8h8M8 12h8M8 16h5"/>
+                </svg>
+            </div>
+
+            <div class="mov-formulario-titulo">
+                <h2>Detalle del movimiento</h2>
+                <p>{{ detalleMovimiento.codigo_interno }}</p>
+            </div>
+
+            <button
+                type="button"
+                class="mov-cerrar"
+                aria-label="Cerrar detalle"
+                @click="detalleMovimiento = null"
+            >
+                <svg viewBox="0 0 24 24">
+                    <path d="M6 6l12 12M18 6L6 18"/>
+                </svg>
+            </button>
+
+        </header>
+
+        <div class="mov-detalle-grid">
+
+            <div>
+                <span>Medicamento</span>
+                <strong>
+                    {{ detalleMovimiento.lote?.medicamento?.nombre ?? 'Sin registro' }}
+                </strong>
+                <small>
+                    {{ textoPresentacion(detalleMovimiento.lote?.medicamento) }}
+                </small>
+            </div>
+
+            <div>
+                <span>Fecha y hora</span>
+                <strong>{{ formatearFecha(detalleMovimiento.created_at) }}</strong>
+            </div>
+
+            <div>
+                <span>Número de lote</span>
+                <strong>{{ detalleMovimiento.lote?.numero_lote ?? '—' }}</strong>
+            </div>
+
+            <div>
+                <span>Ubicación</span>
+                <strong>{{ detalleMovimiento.ubicacion?.nombre ?? 'Sin registro' }}</strong>
+            </div>
+
+            <div>
+                <span>Tipo de movimiento</span>
+                <strong>{{ textoTipo(detalleMovimiento.tipo) }}</strong>
+            </div>
+
+            <div>
+                <span>Cantidad</span>
+                <strong>{{ formatearNumero(detalleMovimiento.cantidad) }} unidades</strong>
+            </div>
+
+            <div>
+                <span>Stock anterior</span>
+                <strong>{{ formatearNumero(detalleMovimiento.stock_anterior) }}</strong>
+            </div>
+
+            <div>
+                <span>Stock posterior</span>
+                <strong>{{ formatearNumero(detalleMovimiento.stock_posterior) }}</strong>
+            </div>
+
+            <div>
+                <span>Responsable</span>
+                <strong>{{ detalleMovimiento.usuario?.name ?? 'Sin registro' }}</strong>
+            </div>
+
+            <div class="mov-detalle-motivo">
+                <span>Motivo del movimiento</span>
+                <strong>{{ detalleMovimiento.motivo || 'Sin motivo registrado' }}</strong>
+            </div>
+
+        </div>
+
+    </section>
+
+</Transition>
+
+<!-- INFORMACIÓN COMPLEMENTARIA -->
 
             <section class="informacion-movimientos">
                 <div class="icono-seccion">
@@ -2381,5 +2650,1466 @@ button:disabled {
         flex-basis: 100%;
     }
 }
+
+/* FC-HOMOLOGACION-VISUAL */
+
+/* Tarjetas y paneles principales */
+
+:is(.tarjeta, .panel, .fc-card, .panel-filtros) {
+    background: #ffffff !important;
+    border: 1px solid var(--fc-border) !important;
+    border-radius: 8px !important;
+    box-shadow: 0 2px 5px rgba(15, 23, 42, .025) !important;
+}
+
+/* Encabezados */
+
+h2 {
+    color: var(--fc-primary);
+    font-size: calc(18px * var(--fc-font-scale, 1));
+    font-weight: 700;
+    letter-spacing: -.2px;
+}
+
+h3 {
+    font-weight: 700;
+    letter-spacing: 0;
+}
+
+/* Indicadores */
+
+.indicadores {
+    gap: 14px !important;
+}
+
+.indicadores > :is(article, .indicador, .tarjeta-indicador) {
+    background: #ffffff !important;
+    border: 1px solid var(--fc-border) !important;
+    border-radius: 8px !important;
+    box-shadow: none !important;
+}
+
+/* Botones principales */
+
+:is(.boton-principal, .btn-primary, .fc-btn-primary) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 10px 18px;
+    background: var(--fc-accent) !important;
+    color: #ffffff !important;
+    border: 1px solid var(--fc-accent) !important;
+    border-radius: 5px !important;
+    font-weight: 700;
+    box-shadow: none !important;
+}
+
+:is(.boton-principal, .btn-primary, .fc-btn-primary):hover:not(:disabled) {
+    background: var(--fc-hover) !important;
+}
+
+/* Botones secundarios */
+
+:is(.boton-secundario, .btn-secondary, .fc-btn-secondary) {
+    min-height: 40px;
+    background: #ffffff;
+    border: 1px solid var(--fc-border);
+    border-radius: 5px !important;
+    color: var(--fc-primary);
+    box-shadow: none !important;
+}
+
+/* Formularios */
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="file"]),
+select,
+textarea {
+    border-radius: 3px !important;
+    font-family: inherit;
+    font-size: calc(13px * var(--fc-font-scale, 1));
+}
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="file"]),
+select {
+    min-height: 42px;
+}
+
+:is(input, select, textarea):focus-visible {
+    outline: 2px solid var(--fc-accent);
+    outline-offset: 1px;
+}
+
+label {
+    font-weight: 600;
+}
+
+/* Tablas */
+
+table {
+    border-collapse: collapse;
+    font-size: calc(13px * var(--fc-font-scale, 1));
+}
+
+thead th {
+    background: var(--fc-light) !important;
+    color: var(--fc-primary) !important;
+    font-weight: 700;
+    padding: 13px 14px;
+    border-bottom: 1px solid var(--fc-border);
+}
+
+tbody td {
+    padding: 13px 14px;
+    border-bottom: 1px solid #edf1f5;
+}
+
+tbody tr:hover {
+    background-color: var(--fc-background);
+}
+
+/* Accesibilidad */
+
+button:disabled {
+    cursor: not-allowed;
+    opacity: .55;
+}
+
+button:focus-visible,
+a:focus-visible {
+    outline: 2px solid var(--fc-accent);
+    outline-offset: 3px;
+}
+
+@media (max-width: 768px) {
+    .indicadores {
+        gap: 10px !important;
+    }
+
+    :is(.boton-principal, .btn-primary, .fc-btn-primary) {
+        max-width: 100%;
+    }
+}
+
+
+/* FC-DISENO-UNIFICADO-FINAL */
+
+:is(.indicadores, .indicadores-grid, .resumen) {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)) !important;
+    gap: 16px !important;
+    margin-bottom: 24px !important;
+    align-items: stretch !important;
+}
+
+:is(.indicadores, .indicadores-grid, .resumen)
+> :is(.tarjeta-indicador, .indicador-card, .indicador, article) {
+    background: #ffffff !important;
+    border: 1px solid var(--fc-border) !important;
+    border-radius: 8px !important;
+    padding: 18px !important;
+    min-height: 142px !important;
+    height: auto !important;
+    box-shadow: none !important;
+    text-align: left !important;
+    position: relative;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+    box-sizing: border-box;
+}
+
+.indicador-superior {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    gap: 10px !important;
+    min-height: 36px;
+    margin-bottom: 2px !important;
+}
+
+.indicador-superior > span,
+.indicador-titulo {
+    font-size: calc(13px * var(--fc-font-scale, 1)) !important;
+    font-weight: 600 !important;
+    color: #475569 !important;
+}
+
+:is(.icono-indicador, .indicador-icono) {
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    border-radius: 7px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+}
+
+:is(.icono-indicador, .indicador-icono) svg {
+    width: 20px !important;
+    height: 20px !important;
+}
+
+:is(.tarjeta-indicador, .indicador-card, .indicador)
+:is(strong, .cantidad, .valor-indicador, .indicador-numero) {
+    font-size: calc(28px * var(--fc-font-scale, 1)) !important;
+    font-weight: 700 !important;
+    line-height: 1.2 !important;
+    margin: 0 !important;
+}
+
+:is(.tarjeta-indicador, .indicador-card, .indicador)
+:is(small, .descripcion-indicador, .indicador-descripcion) {
+    font-size: calc(12px * var(--fc-font-scale, 1)) !important;
+    line-height: 1.5 !important;
+    color: #64748b !important;
+}
+
+.tarjeta-indicador > p {
+    font-size: calc(12px * var(--fc-font-scale, 1)) !important;
+    color: #64748b !important;
+    margin: 0 !important;
+    line-height: 1.5 !important;
+}
+
+:is(.indicadores, .indicadores-grid)
+> button:not(:disabled):hover {
+    border-color: var(--fc-accent) !important;
+    background: var(--fc-light) !important;
+}
+
+:is(.indicadores, .indicadores-grid)
+> :is(.seleccionado, .indicador-activo, [aria-pressed="true"]) {
+    border-color: var(--fc-accent) !important;
+    background: var(--fc-light) !important;
+}
+
+:is(.tarjeta, .panel, .fc-card, .panel-filtros) {
+    border-radius: 8px !important;
+    box-shadow: none !important;
+}
+
+:is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select, textarea) {
+    border-radius: 3px !important;
+    font-family: inherit !important;
+}
+
+:is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select) {
+    min-height: 42px;
+}
+
+table {
+    border-collapse: collapse !important;
+    font-size: calc(13px * var(--fc-font-scale, 1)) !important;
+}
+
+thead th {
+    background: var(--fc-light) !important;
+    color: var(--fc-primary) !important;
+    font-weight: 700 !important;
+    padding: 13px 14px !important;
+}
+
+tbody td {
+    padding: 13px 14px !important;
+    border-bottom: 1px solid var(--fc-border) !important;
+}
+
+@media (max-width: 650px) {
+    :is(.indicadores, .indicadores-grid, .resumen) {
+        grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)) !important;
+        gap: 10px !important;
+    }
+}
+
+
+/* FC-INTERFAZ-PREMIUM */
+
+:is(.titulo-seccion, .titulo-formulario,
+    .titulo-subseccion, .subtitulo-formulario, .titulo-grupo) {
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+    padding: 14px 17px !important;
+    margin-top: 14px !important;
+    margin-bottom: 16px !important;
+    background: linear-gradient(105deg, var(--fc-light), #fff) !important;
+    color: var(--fc-primary) !important;
+    border: 1px solid var(--fc-border) !important;
+    border-left: 4px solid var(--fc-accent) !important;
+    border-radius: 6px !important;
+    font-size: calc(14px * var(--fc-font-scale, 1)) !important;
+    font-weight: 800 !important;
+    grid-column: 1 / -1;
+    box-sizing: border-box;
+}
+
+:is(.titulo-seccion, .titulo-formulario,
+    .titulo-subseccion, .subtitulo-formulario, .titulo-grupo) svg {
+    width: 22px !important;
+    height: 22px !important;
+    min-width: 22px !important;
+    fill: none !important;
+    stroke: currentColor !important;
+    stroke-width: 1.7 !important;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+:is(.tarjeta-encabezado, .encabezado-tarjeta,
+    .encabezado-panel, .panel-encabezado,
+    .encabezado-formulario, .modal-encabezado) {
+    background: linear-gradient(110deg, var(--fc-light), white) !important;
+    border-bottom: 1px solid var(--fc-border) !important;
+    padding: 20px 23px !important;
+    border-radius: 9px 9px 0 0;
+}
+
+:is(.tarjeta-encabezado, .encabezado-tarjeta,
+    .encabezado-panel, .panel-encabezado,
+    .encabezado-formulario, .modal-encabezado) h2 {
+    color: var(--fc-primary) !important;
+    font-weight: 800 !important;
+    font-size: calc(18px * var(--fc-font-scale, 1)) !important;
+}
+
+:is(.icono-seccion, .icono-formulario, .icono-panel) {
+    width: 43px !important;
+    height: 43px !important;
+    min-width: 43px !important;
+    background: white !important;
+    border: 1px solid var(--fc-border);
+    border-radius: 8px !important;
+    color: var(--fc-accent) !important;
+}
+
+:is(.tarjeta, .panel, .fc-card) {
+    box-shadow: 0 4px 16px #243b5309 !important;
+    border-radius: 10px !important;
+}
+
+:is(.tarjeta-indicador, .indicador-card, .indicador) {
+    border-top: 3px solid var(--fc-accent) !important;
+    box-shadow: 0 3px 12px #243b5309 !important;
+}
+
+:is(.icono-indicador, .indicador-icono) {
+    border: 1px solid var(--fc-border);
+}
+
+tbody tr:hover {
+    background: var(--fc-background);
+}
+
+:is(.boton-principal, .fc-btn-primary, .boton-principal-convenios) {
+    box-shadow: 0 3px 7px #243b5318;
+    font-weight: 700 !important;
+    border-radius: 6px !important;
+}
+
+@media (max-width: 650px) {
+    :is(.titulo-seccion, .titulo-formulario,
+        .titulo-subseccion, .subtitulo-formulario, .titulo-grupo) {
+        padding: 12px !important;
+    }
+}
+
+
+/* FC-MOVIMIENTOS-DEFINITIVO */
+
+.modulo-movimientos {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+}
+
+/* Encabezado principal */
+
+.modulo-movimientos :deep(.fc-modulo-banner) {
+    margin-bottom: 0 !important;
+    padding: 25px 28px !important;
+    border: 1px solid var(--fc-border);
+    border-radius: 9px !important;
+    background: linear-gradient(
+        110deg, var(--fc-light), white
+    ) !important;
+    box-shadow: 0 3px 12px #243b5308;
+}
+
+.modulo-movimientos :deep(.fc-modulo-banner h2) {
+    font-size: calc(26px * var(--fc-font-scale, 1));
+    font-weight: 800;
+}
+
+/* Indicadores interactivos */
+
+.modulo-movimientos .indicadores {
+    display: grid;
+    grid-template-columns: repeat(
+        auto-fit, minmax(165px, 1fr)
+    ) !important;
+    gap: 16px !important;
+    margin: 0 !important;
+}
+
+.modulo-movimientos .tarjeta-indicador {
+    min-height: 155px !important;
+    padding: 20px !important;
+    background: white !important;
+    border: 1px solid var(--fc-border) !important;
+    border-radius: 10px !important;
+    box-shadow: 0 4px 14px #243b5309 !important;
+    text-align: left;
+    cursor: pointer;
+    transition: background .2s, border-color .2s;
+}
+
+/* Sin líneas superiores */
+
+.modulo-movimientos .tarjeta-indicador::before,
+.modulo-movimientos .tarjeta-indicador::after {
+    display: none !important;
+    content: none !important;
+}
+
+.modulo-movimientos .tarjeta-indicador:hover {
+    border-color: var(--fc-accent) !important;
+    background: var(--fc-background) !important;
+}
+
+.modulo-movimientos .tarjeta-indicador.seleccionado {
+    border-color: var(--fc-accent) !important;
+    background: var(--fc-light) !important;
+    box-shadow: 0 0 0 1px var(--fc-accent) !important;
+}
+
+.modulo-movimientos .tarjeta-indicador:focus-visible {
+    outline: 2px solid var(--fc-accent);
+    outline-offset: 3px;
+}
+
+.modulo-movimientos .indicador-superior {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 43px;
+    gap: 10px;
+}
+
+.modulo-movimientos .indicador-superior > span {
+    color: #475569;
+    font-weight: 700;
+}
+
+.modulo-movimientos .icono-indicador {
+    width: 43px !important;
+    height: 43px !important;
+    min-width: 43px;
+    border-radius: 8px !important;
+}
+
+.modulo-movimientos .icono-indicador svg {
+    width: 23px;
+    height: 23px;
+}
+
+.modulo-movimientos .cantidad {
+    font-size: calc(32px * var(--fc-font-scale, 1)) !important;
+    line-height: 1.2;
+}
+
+.modulo-movimientos .tarjeta-indicador p {
+    font-size: calc(12px * var(--fc-font-scale, 1));
+    line-height: 1.5;
+}
+
+.modulo-movimientos .indicador-inferior {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-top: 12px;
+    margin-top: 12px;
+    border-top: 1px solid var(--fc-border);
+    color: var(--fc-accent);
+    font-size: calc(11px * var(--fc-font-scale, 1));
+}
+
+.modulo-movimientos .indicador-inferior svg {
+    width: 17px;
+    height: 17px;
+}
+
+/* Panel FEFO */
+
+.modulo-movimientos .panel-fefo {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 18px;
+    padding: 20px 24px !important;
+    background: white !important;
+    border: 1px solid var(--fc-border) !important;
+    border-radius: 10px !important;
+    color: var(--fc-primary) !important;
+    box-shadow: 0 4px 14px #243b5309;
+}
+
+.modulo-movimientos .fefo-icono {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 48px;
+    height: 48px;
+    background: var(--fc-light) !important;
+    color: var(--fc-primary) !important;
+    border: 1px solid var(--fc-border);
+    border-radius: 8px;
+}
+
+.modulo-movimientos .fefo-texto {
+    flex: 1;
+    min-width: 180px;
+}
+
+.modulo-movimientos .fefo-texto h2 {
+    color: var(--fc-primary) !important;
+    font-size: calc(17px * var(--fc-font-scale, 1));
+    font-weight: 800;
+    margin: 0 0 6px;
+}
+
+.modulo-movimientos .fefo-texto p {
+    color: #64748b !important;
+    font-size: calc(13px * var(--fc-font-scale, 1));
+    line-height: 1.6;
+    margin: 0;
+}
+
+.modulo-movimientos .boton-fefo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 10px 16px;
+    background: var(--fc-light) !important;
+    border: 1px solid var(--fc-border);
+    border-radius: 6px;
+    color: var(--fc-primary) !important;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.modulo-movimientos .boton-fefo svg {
+    width: 18px;
+    height: 18px;
+}
+
+/* Historial de movimientos */
+
+.modulo-movimientos .tarjeta {
+    margin: 0 !important;
+    background: white;
+    border: 1px solid var(--fc-border) !important;
+    border-radius: 10px !important;
+    box-shadow: 0 4px 14px #243b5309 !important;
+    overflow: hidden;
+}
+
+.modulo-movimientos .tarjeta-encabezado {
+    padding: 20px 24px !important;
+    background: linear-gradient(
+        110deg, var(--fc-light), white
+    ) !important;
+    border-bottom: 1px solid var(--fc-border);
+}
+
+.modulo-movimientos .tarjeta-encabezado h2 {
+    color: var(--fc-primary);
+    font-size: calc(18px * var(--fc-font-scale, 1));
+    font-weight: 800;
+}
+
+.modulo-movimientos .icono-seccion {
+    width: 43px !important;
+    height: 43px !important;
+    background: white;
+    color: var(--fc-primary);
+    border: 1px solid var(--fc-border);
+    border-radius: 8px !important;
+}
+
+.modulo-movimientos .filtros {
+    padding: 20px 24px;
+    background: white;
+    border-bottom: 1px solid var(--fc-border);
+}
+
+.modulo-movimientos .filtros :is(input, select) {
+    min-height: 44px;
+    background: white;
+    border: 1px solid var(--fc-border);
+    border-radius: 5px !important;
+}
+
+.modulo-movimientos thead th {
+    padding: 15px !important;
+    background: var(--fc-light) !important;
+    color: var(--fc-primary) !important;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.modulo-movimientos tbody td {
+    padding: 16px 15px !important;
+    vertical-align: middle;
+}
+
+.modulo-movimientos tbody tr:nth-child(even) {
+    background: var(--fc-background);
+}
+
+.modulo-movimientos tbody tr:hover {
+    background: var(--fc-light);
+}
+
+.modulo-movimientos .tabla-inferior {
+    padding: 15px 24px;
+    background: var(--fc-background);
+    border-top: 1px solid var(--fc-border);
+}
+
+/* Formulario emergente */
+
+.mov-modal-interior {
+    display: block !important;
+    width: 100%;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: white;
+    box-sizing: border-box;
+}
+
+.mov-modal-interior .formulario {
+    padding: 24px !important;
+    margin: 0 !important;
+}
+
+.mov-seccion {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    padding: 14px 16px;
+    margin-bottom: 20px;
+    background: var(--fc-light);
+    border: 1px solid var(--fc-border);
+    border-radius: 6px;
+}
+
+.mov-seccion-icono {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    background: white;
+    color: var(--fc-primary);
+    border: 1px solid var(--fc-border);
+    border-radius: 6px;
+}
+
+.mov-seccion-icono svg {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.mov-seccion h3 {
+    margin: 0;
+    color: var(--fc-primary);
+    font-size: calc(14px * var(--fc-font-scale, 1));
+    font-weight: 800;
+}
+
+.mov-seccion p {
+    margin: 5px 0 0;
+    color: #64748b;
+    font-size: calc(12px * var(--fc-font-scale, 1));
+}
+
+.mov-modal-interior .campos-grid {
+    gap: 18px 20px;
+}
+
+.mov-modal-interior .campo label {
+    color: #334155;
+    font-weight: 700;
+    margin-bottom: 8px;
+}
+
+.mov-modal-interior .campo :is(input, select, textarea) {
+    min-height: 44px;
+    border: 1px solid #CBD5E1;
+    border-radius: 5px !important;
+    box-sizing: border-box;
+}
+
+.mov-modal-interior .campo :is(input, select, textarea):focus {
+    outline: none;
+    border-color: var(--fc-accent);
+    box-shadow: 0 0 0 3px var(--fc-light);
+}
+
+.mov-modal-interior .campo .input-error {
+    border-color: #DC2626 !important;
+}
+
+.mov-modal-interior .formulario-inferior {
+    border-top: 1px solid var(--fc-border);
+    padding-top: 18px;
+    margin-top: 22px;
+}
+
+.mov-modal-interior .acciones-formulario {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+@media (max-width: 650px) {
+    .mov-modal-interior .formulario {
+        padding: 15px !important;
+    }
+
+    .mov-modal-interior .campos-grid {
+        grid-template-columns: 1fr !important;
+    }
+
+    .modulo-movimientos .indicadores {
+        grid-template-columns: repeat(
+            auto-fit, minmax(140px, 1fr)
+        ) !important;
+    }
+}
+
+
+/* FC-MOVIMIENTOS-ANALITICA */
+
+.mov-banner {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 24px 28px;
+    background: linear-gradient(
+        110deg,
+        var(--fc-light),
+        var(--fc-background)
+    );
+    border: 1px solid var(--fc-border);
+    border-radius: 10px;
+}
+
+.mov-banner-superior,
+.mov-banner-centro,
+.mov-banner-inferior,
+.mov-banner-titulo,
+.mov-banner-seguridad {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.mov-banner-superior,
+.mov-banner-centro,
+.mov-banner-inferior {
+    justify-content: space-between;
+}
+
+.mov-entorno {
+    background: white;
+    color: var(--fc-primary);
+    border: 1px solid var(--fc-border);
+    border-radius: 5px;
+    padding: 9px 12px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .3px;
+}
+
+.mov-entorno::before {
+    content: '';
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    background: var(--fc-accent);
+    margin-right: 7px;
+}
+
+.mov-categoria {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .7px;
+    color: var(--fc-primary);
+}
+
+.mov-banner-texto {
+    flex: 1;
+    min-width: 0;
+}
+
+.mov-banner-titulo h1 {
+    margin: 0;
+    font-size: calc(27px * var(--fc-font-scale, 1));
+    font-weight: 800;
+    color: var(--fc-primary);
+}
+
+.mov-banner-texto p {
+    margin: 13px 0 0;
+    color: #526779;
+    line-height: 1.6;
+}
+
+.mov-banner-icono,
+.mov-grafico-icono {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    background: white;
+    border: 1px solid var(--fc-border);
+    border-radius: 8px;
+    color: var(--fc-primary);
+}
+
+.mov-banner-icono svg,
+.mov-grafico-icono svg,
+.mov-banner-seguridad svg,
+.mov-cerrar svg,
+.mov-ver-detalle svg {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.mov-ilustracion {
+    width: 145px;
+    height: 106px;
+    flex-shrink: 0;
+    color: var(--fc-accent);
+}
+
+.mov-banner-inferior {
+    padding-top: 18px;
+    border-top: 1px solid var(--fc-border);
+}
+
+.mov-banner-seguridad {
+    color: var(--fc-primary);
+    font-size: 12px;
+    font-weight: 700;
+    gap: 8px;
+}
+
+.mov-banner-inferior .boton-principal {
+    min-height: 46px;
+    min-width: 175px;
+}
+
+/* Indicadores sin líneas superiores */
+
+.modulo-movimientos .indicadores {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+
+.modulo-movimientos .indicadores > .tarjeta-indicador {
+    border-top: 1px solid var(--fc-border) !important;
+    min-height: 155px !important;
+}
+
+.modulo-movimientos .indicadores > .tarjeta-indicador[aria-pressed="true"] {
+    border-color: var(--fc-accent) !important;
+}
+
+/* Formulario desplegable */
+
+.mov-formulario-integrado {
+    scroll-margin-top: 100px;
+}
+
+.mov-formulario-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 20px 24px;
+    background: linear-gradient(
+        110deg,
+        var(--fc-light),
+        var(--fc-background)
+    );
+    border-bottom: 1px solid var(--fc-border);
+}
+
+.mov-formulario-titulo {
+    flex: 1;
+    min-width: 0;
+}
+
+.mov-formulario-titulo h2 {
+    margin: 0;
+    font-size: calc(19px * var(--fc-font-scale, 1));
+    font-weight: 800;
+    color: var(--fc-primary);
+}
+
+.mov-formulario-titulo p {
+    margin: 6px 0 0;
+    color: #64748b;
+    font-size: 13px;
+}
+
+.mov-cerrar {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    background: white;
+    border: 1px solid var(--fc-border);
+    border-radius: 6px;
+    color: var(--fc-primary);
+    cursor: pointer;
+}
+
+.mov-formulario-integrado .formulario-inferior {
+    position: static !important;
+}
+
+.mov-formulario-integrado .titulo-grupo {
+    margin-top: 0 !important;
+    border-left: 1px solid var(--fc-border) !important;
+}
+
+/* Gráficos */
+
+.mov-graficos {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: 18px;
+}
+
+.mov-grafico {
+    background: white;
+    border: 1px solid var(--fc-border);
+    border-radius: 10px;
+    box-shadow: 0 3px 12px #243b5309;
+    overflow: hidden;
+    min-width: 0;
+}
+
+.mov-grafico-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 19px 22px;
+    border-bottom: 1px solid var(--fc-border);
+}
+
+.mov-grafico-header h2 {
+    margin: 0;
+    font-size: calc(16px * var(--fc-font-scale, 1));
+    color: var(--fc-primary);
+    font-weight: 800;
+}
+
+.mov-grafico-header p {
+    margin: 6px 0 0;
+    font-size: 12px;
+    color: #64748b;
+}
+
+.mov-grafico-icono {
+    width: 38px;
+    height: 38px;
+    background: var(--fc-light);
+}
+
+.mov-grafico-cuerpo {
+    padding: 18px 22px;
+}
+
+.mov-barras {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.mov-eje {
+    fill: #64748b;
+    font-size: 10px;
+}
+
+.mov-leyenda {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 22px;
+    font-size: 12px;
+    color: #64748b;
+}
+
+.mov-leyenda span,
+.mov-distribucion-item > span {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.mov-punto-entrada,
+.mov-punto-salida {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    flex-shrink: 0;
+}
+
+.mov-punto-entrada {
+    background: var(--fc-accent);
+}
+
+.mov-punto-salida {
+    background: var(--fc-decoracion, #91C0DA);
+}
+
+.mov-distribucion {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 22px;
+    padding: 22px;
+    min-height: 220px;
+}
+
+.mov-dona {
+    width: 52%;
+    max-width: 200px;
+}
+
+.mov-dona-total {
+    fill: var(--fc-primary);
+    font-size: 27px;
+    font-weight: 800;
+    text-anchor: middle;
+}
+
+.mov-dona-texto {
+    fill: #64748b;
+    font-size: 11px;
+    text-anchor: middle;
+}
+
+.mov-distribucion-datos {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.mov-distribucion-item {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.mov-distribucion-item span {
+    color: #475569;
+    font-size: 13px;
+}
+
+.mov-distribucion-item strong {
+    color: var(--fc-primary);
+    font-size: 25px;
+    font-weight: 800;
+}
+
+.mov-distribucion-item small {
+    color: #64748b;
+    font-size: 11px;
+}
+
+/* Consulta de detalles */
+
+.mov-ver-detalle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 8px 12px;
+    background: var(--fc-light);
+    color: var(--fc-primary);
+    border: 1px solid var(--fc-border);
+    border-radius: 5px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.mov-ver-detalle svg {
+    width: 17px;
+    height: 17px;
+}
+
+.mov-ver-detalle:hover {
+    border-color: var(--fc-accent);
+}
+
+.mov-detalle {
+    scroll-margin-top: 100px;
+}
+
+.mov-detalle-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 15px;
+    padding: 24px;
+}
+
+.mov-detalle-grid > div {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 16px;
+    border: 1px solid var(--fc-border);
+    background: var(--fc-background);
+    border-radius: 7px;
+    overflow-wrap: anywhere;
+}
+
+.mov-detalle-grid span,
+.mov-detalle-grid small {
+    color: #64748b;
+    font-size: 12px;
+}
+
+.mov-detalle-grid strong {
+    color: var(--fc-primary);
+    font-size: 14px;
+}
+
+.mov-detalle-motivo {
+    grid-column: 1 / -1;
+}
+
+/* Transiciones */
+
+.mov-desplegar-enter-active,
+.mov-desplegar-leave-active {
+    transition: opacity .2s ease, transform .2s ease;
+}
+
+.mov-desplegar-enter-from,
+.mov-desplegar-leave-to {
+    opacity: 0;
+    transform: translateY(-6px);
+}
+
+@media (max-width: 950px) {
+    .mov-graficos {
+        grid-template-columns: 1fr;
+    }
+
+    .mov-detalle-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 650px) {
+    .mov-banner {
+        padding: 18px;
+    }
+
+    .mov-categoria,
+    .mov-ilustracion {
+        display: none;
+    }
+
+    .mov-banner-inferior {
+        flex-wrap: wrap;
+    }
+
+    .modulo-movimientos .indicadores {
+        grid-template-columns: 1fr !important;
+    }
+
+    .mov-detalle-grid {
+        grid-template-columns: 1fr;
+        padding: 16px;
+    }
+
+    .mov-formulario-header {
+        padding: 16px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mov-desplegar-enter-active,
+    .mov-desplegar-leave-active {
+        transition: none;
+    }
+}
+
+
+/* FC-NAVEGACION-MOVIMIENTOS */
+
+.mov-banner {
+    overflow: visible !important;
+    position: relative;
+    z-index: 10;
+}
+
+.mov-banner .fc-navegacion-modulo {
+    margin-top: -5px;
+    margin-bottom: -5px;
+}
+
+
+/* FC-BANNER-MOVIMIENTOS-LIMPIO */
+
+.mov-banner .mov-banner-texto {
+    width: 100%;
+    max-width: none;
+}
+
+.mov-banner .mov-banner-texto p {
+    max-width: none !important;
+    width: 100%;
+    margin: 14px 0 0;
+    font-size: calc(14px * var(--fc-font-scale, 1));
+    line-height: 1.7;
+    color: #526779;
+}
+
+.mov-banner .mov-banner-centro {
+    display: block;
+}
+
+.mov-banner .mov-ilustracion {
+    display: none !important;
+}
+
+
+/* FC-BOTON-ANCHO-COMPLETO */
+
+.mov-banner .mov-banner-inferior {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 16px;
+    width: 100%;
+}
+
+.mov-banner .mov-banner-seguridad {
+    justify-content: flex-start;
+}
+
+.mov-banner .mov-banner-inferior button {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100% !important;
+    max-width: none !important;
+    min-height: 52px !important;
+    box-sizing: border-box;
+    font-size: calc(15px * var(--fc-font-scale, 1));
+    font-weight: 700;
+    border-radius: 6px;
+    margin: 0 !important;
+}
+
+.mov-banner .mov-banner-inferior button svg {
+    width: 21px;
+    height: 21px;
+}
+
+
+
+/* FC-HOMOLOGACION-CONVENIOS */
+
+.indicadores,
+.indicadores-grid {
+    gap: 16px !important;
+    margin-bottom: 24px;
+}
+
+.indicadores > :is(article, button, .indicador),
+.indicadores-grid > :is(article, button, .indicador),
+.tarjeta-indicador,
+.indicador-card {
+    background: #FFFFFF !important;
+    border: 1px solid var(--fc-border) !important;
+    border-radius: 9px !important;
+    box-shadow: 0 3px 12px #243b5308 !important;
+    box-sizing: border-box;
+}
+
+:is(.tarjeta-indicador, .indicador-card, .indicador)::before {
+    content: none !important;
+    display: none !important;
+}
+
+.indicadores > button:hover,
+.indicadores-grid > button:hover {
+    background: var(--fc-light) !important;
+    border-color: var(--fc-accent) !important;
+}
+
+.indicadores > button[aria-pressed="true"],
+.indicadores > .indicador-activo,
+.indicadores > .seleccionado,
+.indicadores > .indicador-seleccionado {
+    background: var(--fc-light) !important;
+    border-color: var(--fc-accent) !important;
+}
+
+:is(.icono-indicador, .indicador-icono) {
+    border-radius: 8px !important;
+}
+
+:is(.tarjeta, .panel, .fc-card) {
+    border-radius: 9px !important;
+    box-shadow: 0 3px 12px #243b5308 !important;
+}
+
+:is(
+    .tarjeta-encabezado,
+    .encabezado-tarjeta,
+    .encabezado-panel,
+    .panel-encabezado,
+    .encabezado-formulario,
+    .tr-desplegable-header
+) {
+    background: linear-gradient(
+        110deg,
+        var(--fc-light),
+        #FFFFFF
+    ) !important;
+    border-bottom: 1px solid var(--fc-border) !important;
+    border-radius: 9px 9px 0 0;
+    padding: 20px 23px !important;
+}
+
+:is(
+    .tarjeta-encabezado,
+    .encabezado-tarjeta,
+    .encabezado-panel,
+    .panel-encabezado,
+    .encabezado-formulario,
+    .tr-desplegable-header
+) h2 {
+    color: var(--fc-primary) !important;
+    font-weight: 800 !important;
+    font-size: calc(18px * var(--fc-font-scale, 1)) !important;
+}
+
+:is(
+    .icono-seccion,
+    .icono-formulario,
+    .icono-panel
+) {
+    width: 43px !important;
+    height: 43px !important;
+    min-width: 43px !important;
+    background: #FFFFFF !important;
+    border: 1px solid var(--fc-border);
+    border-radius: 8px !important;
+    color: var(--fc-accent) !important;
+}
+
+:is(
+    .titulo-seccion,
+    .titulo-formulario,
+    .titulo-subseccion,
+    .subtitulo-formulario,
+    .titulo-grupo
+) {
+    color: var(--fc-primary) !important;
+    border-radius: 6px !important;
+}
+
+form input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="file"]),
+form select,
+form textarea {
+    border-radius: 5px !important;
+    box-sizing: border-box;
+    font-family: inherit;
+}
+
+form input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="file"]),
+form select {
+    min-height: 44px;
+}
+
+form :is(input, select, textarea):focus-visible {
+    outline: 2px solid var(--fc-accent);
+    outline-offset: 1px;
+}
+
+form label {
+    font-weight: 700;
+}
+
+:is(
+    .boton-principal,
+    .fc-btn-primary,
+    .boton-guardar
+) {
+    border-radius: 6px !important;
+    font-weight: 700 !important;
+}
+
+thead th {
+    background: var(--fc-light) !important;
+    color: var(--fc-primary) !important;
+    font-weight: 700 !important;
+}
+
+tbody tr:hover {
+    background: var(--fc-background);
+}
+
+@media (max-width: 650px) {
+    :is(
+        .tarjeta-encabezado,
+        .encabezado-tarjeta,
+        .encabezado-panel,
+        .panel-encabezado,
+        .encabezado-formulario,
+        .tr-desplegable-header
+    ) {
+        padding: 16px !important;
+    }
+
+    .indicadores,
+    .indicadores-grid {
+        gap: 12px !important;
+    }
+}
+
+/* FIN FC-HOMOLOGACION-CONVENIOS */
 
 </style>

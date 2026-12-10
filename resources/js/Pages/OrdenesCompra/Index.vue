@@ -1,4 +1,6 @@
 <script setup>
+import EncabezadoModulo from '@/Components/EncabezadoModulo.vue'
+
 import { computed, ref } from 'vue'
 import { Head, Link, useForm, usePage, router } from '@inertiajs/vue3'
 import FarmaLayout from '../../Layouts/FarmaLayout.vue'
@@ -197,23 +199,25 @@ function filtrarIndicador(clave) {
 <template>
     <Head title="Órdenes de compra | FarmaControl" />
 
-    <FarmaLayout
+    <FarmaLayout :ocultar-encabezado="true" v-slot="{ modulos }"
         titulo="Órdenes de compra"
         subtitulo="Administración y control del abastecimiento farmacéutico."
     >
+
+
         <div class="compras">
 
-            <!-- ACCIONES SUPERIORES -->
 
-            <div class="barra-superior">
-                <Link href="/lotes" class="fc-btn-navegacion">
-                    <svg viewBox="0 0 24 24" class="icono">
-                        <path d="M19 12H5M12 19l-7-7 7-7"/>
-                    </svg>
-                    Inventario y lotes
-                </Link>
-
-                <button
+<EncabezadoModulo
+    titulo="Órdenes de compra"
+    descripcion="Gestiona las solicitudes de abastecimiento de medicamentos y su recepción. Permite consultar los proveedores, productos, cantidades y estados de las órdenes, manteniendo el seguimiento de las recepciones parciales y completas."
+    icono="M9 3h6v4H9zM9 5H5v16h14V5h-4M8 12h8M8 16h8"
+    seccion="Compras y abastecimiento"
+    :modulos="modulos"
+    :rutas="['/proveedores', '/ordenes-compra']"
+>
+    <div class="fc-acciones-unificadas">
+<button
                     v-if="gestionar"
                     type="button"
                     class="btn"
@@ -224,63 +228,13 @@ function filtrarIndicador(clave) {
                         <path v-if="mostrar" d="M6 6l12 12M18 6L6 18"/>
                         <path v-else d="M12 5v14M5 12h14"/>
                     </svg>
-                    {{ mostrar ? 'Cerrar formulario' : 'Nueva orden' }}
+                    {{ mostrar ? 'Cerrar formulario' : 'Registrar orden de compra' }}
                 </button>
-            </div>
-
-            <div v-if="page.props.flash?.success" class="exito">
-                {{ page.props.flash.success }}
-            </div>
-
-            <div
-                v-if="Object.keys(page.props.errors || {}).length"
-                class="error"
-                role="alert"
-            >
-                <div
-                    v-for="(e,k) in page.props.errors"
-                    :key="k"
-                >
-                    {{ e }}
-                </div>
-            </div>
-
-            <!-- INDICADORES -->
-
-            <div class="indicadores">
-                <button
-                    v-for="item in indicadoresCompra"
-                    :key="item.clave"
-                    type="button"
-                    class="indicador"
-                    :class="[
-                        item.clave,
-                        {
-                            seleccionado:
-                                filtro === item.clave ||
-                                (!filtro && item.clave === 'total')
-                        }
-                    ]"
-                    :disabled="recibir.processing"
-                    @click="filtrarIndicador(item.clave)"
-                >
-                    <div class="indicador-superior">
-                        <div class="indicador-icono">
-                            <svg viewBox="0 0 24 24" class="icono">
-                                <path :d="item.icono"/>
-                            </svg>
-                        </div>
-
-                        <strong>{{ item.cantidad }}</strong>
-                    </div>
-
-                    <span>{{ item.nombre }}</span>
-                </button>
-            </div>
-
-            <!-- FORMULARIO NUEVA ORDEN -->
-
-            <form
+</div>
+</EncabezadoModulo>
+<!-- FC-PENDIENTES-FINAL -->
+<div class="fc-registro-integrado">
+<form
                 v-if="mostrar && gestionar"
                 class="panel formulario"
                 @submit.prevent="crear"
@@ -309,8 +263,7 @@ function filtrarIndicador(clave) {
                 <div class="titulo-seccion">
                     <svg viewBox="0 0 24 24" class="icono">
                         <path d="M3 21h18M5 21V3h14v18M9 7h1M14 7h1M9 11h1M14 11h1M10 21v-6h4v6"/>
-                    </svg>
-                    01. Información del proveedor
+                    </svg> Información del proveedor
                 </div>
 
                 <div class="campos proveedor-campos">
@@ -368,8 +321,7 @@ function filtrarIndicador(clave) {
                 <div class="titulo-seccion">
                     <svg viewBox="0 0 24 24" class="icono">
                         <path d="M5 19a5 5 0 010-7l7-7a5 5 0 017 7l-7 7a5 5 0 01-7 0zM8 9l7 7"/>
-                    </svg>
-                    02. Detalle de medicamentos
+                    </svg> Detalle de medicamentos
                 </div>
 
                 <div
@@ -484,8 +436,7 @@ function filtrarIndicador(clave) {
                 <div class="titulo-seccion">
                     <svg viewBox="0 0 24 24" class="icono">
                         <path d="M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h8"/>
-                    </svg>
-                    03. Observaciones y resumen
+                    </svg> Observaciones y resumen
                 </div>
 
                 <div class="resumen-compra">
@@ -555,6 +506,68 @@ function filtrarIndicador(clave) {
                     </button>
                 </div>
             </form>
+</div>
+
+
+
+
+            <!-- ACCIONES SUPERIORES -->
+
+
+
+            <div v-if="page.props.flash?.success" class="exito">
+                {{ page.props.flash.success }}
+            </div>
+
+            <div
+                v-if="Object.keys(page.props.errors || {}).length"
+                class="error"
+                role="alert"
+            >
+                <div
+                    v-for="(e,k) in page.props.errors"
+                    :key="k"
+                >
+                    {{ e }}
+                </div>
+            </div>
+
+            <!-- INDICADORES -->
+
+            <div class="indicadores">
+                <button
+                    v-for="item in indicadoresCompra"
+                    :key="item.clave"
+                    type="button"
+                    class="indicador"
+                    :class="[
+                        item.clave,
+                        {
+                            seleccionado:
+                                filtro === item.clave ||
+                                (!filtro && item.clave === 'total')
+                        }
+                    ]"
+                    :disabled="recibir.processing"
+                    @click="filtrarIndicador(item.clave)"
+                >
+                    <div class="indicador-superior">
+                        <div class="indicador-icono">
+                            <svg viewBox="0 0 24 24" class="icono">
+                                <path :d="item.icono"/>
+                            </svg>
+                        </div>
+
+                        <strong>{{ item.cantidad }}</strong>
+                    </div>
+
+                    <span>{{ item.nombre }}</span>
+                </button>
+            </div>
+
+            <!-- FORMULARIO NUEVA ORDEN -->
+
+
 
             <!-- REGISTRO DE ORDENES -->
 
@@ -1759,4 +1772,393 @@ tbody tr:hover {
         gap: 10px;
     }
 }
+
+/* FC-DISENO-UNIFICADO-FINAL */
+
+:is(.indicadores, .indicadores-grid, .resumen) {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)) !important;
+    gap: 16px !important;
+    margin-bottom: 24px !important;
+    align-items: stretch !important;
+}
+
+:is(.indicadores, .indicadores-grid, .resumen)
+> :is(.tarjeta-indicador, .indicador-card, .indicador, article) {
+    background: #ffffff !important;
+    border: 1px solid var(--fc-border) !important;
+    border-radius: 8px !important;
+    padding: 18px !important;
+    min-height: 142px !important;
+    height: auto !important;
+    box-shadow: none !important;
+    text-align: left !important;
+    position: relative;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+    box-sizing: border-box;
+}
+
+.indicador-superior {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    gap: 10px !important;
+    min-height: 36px;
+    margin-bottom: 2px !important;
+}
+
+.indicador-superior > span,
+.indicador-titulo {
+    font-size: calc(13px * var(--fc-font-scale, 1)) !important;
+    font-weight: 600 !important;
+    color: #475569 !important;
+}
+
+:is(.icono-indicador, .indicador-icono) {
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    border-radius: 7px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+}
+
+:is(.icono-indicador, .indicador-icono) svg {
+    width: 20px !important;
+    height: 20px !important;
+}
+
+:is(.tarjeta-indicador, .indicador-card, .indicador)
+:is(strong, .cantidad, .valor-indicador, .indicador-numero) {
+    font-size: calc(28px * var(--fc-font-scale, 1)) !important;
+    font-weight: 700 !important;
+    line-height: 1.2 !important;
+    margin: 0 !important;
+}
+
+:is(.tarjeta-indicador, .indicador-card, .indicador)
+:is(small, .descripcion-indicador, .indicador-descripcion) {
+    font-size: calc(12px * var(--fc-font-scale, 1)) !important;
+    line-height: 1.5 !important;
+    color: #64748b !important;
+}
+
+.tarjeta-indicador > p {
+    font-size: calc(12px * var(--fc-font-scale, 1)) !important;
+    color: #64748b !important;
+    margin: 0 !important;
+    line-height: 1.5 !important;
+}
+
+:is(.indicadores, .indicadores-grid)
+> button:not(:disabled):hover {
+    border-color: var(--fc-accent) !important;
+    background: var(--fc-light) !important;
+}
+
+:is(.indicadores, .indicadores-grid)
+> :is(.seleccionado, .indicador-activo, [aria-pressed="true"]) {
+    border-color: var(--fc-accent) !important;
+    background: var(--fc-light) !important;
+}
+
+:is(.tarjeta, .panel, .fc-card, .panel-filtros) {
+    border-radius: 8px !important;
+    box-shadow: none !important;
+}
+
+:is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select, textarea) {
+    border-radius: 3px !important;
+    font-family: inherit !important;
+}
+
+:is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select) {
+    min-height: 42px;
+}
+
+table {
+    border-collapse: collapse !important;
+    font-size: calc(13px * var(--fc-font-scale, 1)) !important;
+}
+
+thead th {
+    background: var(--fc-light) !important;
+    color: var(--fc-primary) !important;
+    font-weight: 700 !important;
+    padding: 13px 14px !important;
+}
+
+tbody td {
+    padding: 13px 14px !important;
+    border-bottom: 1px solid var(--fc-border) !important;
+}
+
+@media (max-width: 650px) {
+    :is(.indicadores, .indicadores-grid, .resumen) {
+        grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)) !important;
+        gap: 10px !important;
+    }
+}
+
+
+/* FC-INTERFAZ-PREMIUM */
+
+:is(.titulo-seccion, .titulo-formulario,
+    .titulo-subseccion, .subtitulo-formulario, .titulo-grupo) {
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+    padding: 14px 17px !important;
+    margin-top: 14px !important;
+    margin-bottom: 16px !important;
+    background: linear-gradient(105deg, var(--fc-light), #fff) !important;
+    color: var(--fc-primary) !important;
+    border: 1px solid var(--fc-border) !important;
+    border-left: 4px solid var(--fc-accent) !important;
+    border-radius: 6px !important;
+    font-size: calc(14px * var(--fc-font-scale, 1)) !important;
+    font-weight: 800 !important;
+    grid-column: 1 / -1;
+    box-sizing: border-box;
+}
+
+:is(.titulo-seccion, .titulo-formulario,
+    .titulo-subseccion, .subtitulo-formulario, .titulo-grupo) svg {
+    width: 22px !important;
+    height: 22px !important;
+    min-width: 22px !important;
+    fill: none !important;
+    stroke: currentColor !important;
+    stroke-width: 1.7 !important;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+:is(.tarjeta-encabezado, .encabezado-tarjeta,
+    .encabezado-panel, .panel-encabezado,
+    .encabezado-formulario, .modal-encabezado) {
+    background: linear-gradient(110deg, var(--fc-light), white) !important;
+    border-bottom: 1px solid var(--fc-border) !important;
+    padding: 20px 23px !important;
+    border-radius: 9px 9px 0 0;
+}
+
+:is(.tarjeta-encabezado, .encabezado-tarjeta,
+    .encabezado-panel, .panel-encabezado,
+    .encabezado-formulario, .modal-encabezado) h2 {
+    color: var(--fc-primary) !important;
+    font-weight: 800 !important;
+    font-size: calc(18px * var(--fc-font-scale, 1)) !important;
+}
+
+:is(.icono-seccion, .icono-formulario, .icono-panel) {
+    width: 43px !important;
+    height: 43px !important;
+    min-width: 43px !important;
+    background: white !important;
+    border: 1px solid var(--fc-border);
+    border-radius: 8px !important;
+    color: var(--fc-accent) !important;
+}
+
+:is(.tarjeta, .panel, .fc-card) {
+    box-shadow: 0 4px 16px #243b5309 !important;
+    border-radius: 10px !important;
+}
+
+:is(.tarjeta-indicador, .indicador-card, .indicador) {
+    border-top: 3px solid var(--fc-accent) !important;
+    box-shadow: 0 3px 12px #243b5309 !important;
+}
+
+:is(.icono-indicador, .indicador-icono) {
+    border: 1px solid var(--fc-border);
+}
+
+tbody tr:hover {
+    background: var(--fc-background);
+}
+
+:is(.boton-principal, .fc-btn-primary, .boton-principal-convenios) {
+    box-shadow: 0 3px 7px #243b5318;
+    font-weight: 700 !important;
+    border-radius: 6px !important;
+}
+
+@media (max-width: 650px) {
+    :is(.titulo-seccion, .titulo-formulario,
+        .titulo-subseccion, .subtitulo-formulario, .titulo-grupo) {
+        padding: 12px !important;
+    }
+}
+
+
+
+/* FC-HOMOLOGACION-CONVENIOS */
+
+.indicadores,
+.indicadores-grid {
+    gap: 16px !important;
+    margin-bottom: 24px;
+}
+
+.indicadores > :is(article, button, .indicador),
+.indicadores-grid > :is(article, button, .indicador),
+.tarjeta-indicador,
+.indicador-card {
+    background: #FFFFFF !important;
+    border: 1px solid var(--fc-border) !important;
+    border-radius: 9px !important;
+    box-shadow: 0 3px 12px #243b5308 !important;
+    box-sizing: border-box;
+}
+
+:is(.tarjeta-indicador, .indicador-card, .indicador)::before {
+    content: none !important;
+    display: none !important;
+}
+
+.indicadores > button:hover,
+.indicadores-grid > button:hover {
+    background: var(--fc-light) !important;
+    border-color: var(--fc-accent) !important;
+}
+
+.indicadores > button[aria-pressed="true"],
+.indicadores > .indicador-activo,
+.indicadores > .seleccionado,
+.indicadores > .indicador-seleccionado {
+    background: var(--fc-light) !important;
+    border-color: var(--fc-accent) !important;
+}
+
+:is(.icono-indicador, .indicador-icono) {
+    border-radius: 8px !important;
+}
+
+:is(.tarjeta, .panel, .fc-card) {
+    border-radius: 9px !important;
+    box-shadow: 0 3px 12px #243b5308 !important;
+}
+
+:is(
+    .tarjeta-encabezado,
+    .encabezado-tarjeta,
+    .encabezado-panel,
+    .panel-encabezado,
+    .encabezado-formulario,
+    .tr-desplegable-header
+) {
+    background: linear-gradient(
+        110deg,
+        var(--fc-light),
+        #FFFFFF
+    ) !important;
+    border-bottom: 1px solid var(--fc-border) !important;
+    border-radius: 9px 9px 0 0;
+    padding: 20px 23px !important;
+}
+
+:is(
+    .tarjeta-encabezado,
+    .encabezado-tarjeta,
+    .encabezado-panel,
+    .panel-encabezado,
+    .encabezado-formulario,
+    .tr-desplegable-header
+) h2 {
+    color: var(--fc-primary) !important;
+    font-weight: 800 !important;
+    font-size: calc(18px * var(--fc-font-scale, 1)) !important;
+}
+
+:is(
+    .icono-seccion,
+    .icono-formulario,
+    .icono-panel
+) {
+    width: 43px !important;
+    height: 43px !important;
+    min-width: 43px !important;
+    background: #FFFFFF !important;
+    border: 1px solid var(--fc-border);
+    border-radius: 8px !important;
+    color: var(--fc-accent) !important;
+}
+
+:is(
+    .titulo-seccion,
+    .titulo-formulario,
+    .titulo-subseccion,
+    .subtitulo-formulario,
+    .titulo-grupo
+) {
+    color: var(--fc-primary) !important;
+    border-radius: 6px !important;
+}
+
+form input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="file"]),
+form select,
+form textarea {
+    border-radius: 5px !important;
+    box-sizing: border-box;
+    font-family: inherit;
+}
+
+form input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="file"]),
+form select {
+    min-height: 44px;
+}
+
+form :is(input, select, textarea):focus-visible {
+    outline: 2px solid var(--fc-accent);
+    outline-offset: 1px;
+}
+
+form label {
+    font-weight: 700;
+}
+
+:is(
+    .boton-principal,
+    .fc-btn-primary,
+    .boton-guardar
+) {
+    border-radius: 6px !important;
+    font-weight: 700 !important;
+}
+
+thead th {
+    background: var(--fc-light) !important;
+    color: var(--fc-primary) !important;
+    font-weight: 700 !important;
+}
+
+tbody tr:hover {
+    background: var(--fc-background);
+}
+
+@media (max-width: 650px) {
+    :is(
+        .tarjeta-encabezado,
+        .encabezado-tarjeta,
+        .encabezado-panel,
+        .panel-encabezado,
+        .encabezado-formulario,
+        .tr-desplegable-header
+    ) {
+        padding: 16px !important;
+    }
+
+    .indicadores,
+    .indicadores-grid {
+        gap: 12px !important;
+    }
+}
+
+/* FIN FC-HOMOLOGACION-CONVENIOS */
+
 </style>

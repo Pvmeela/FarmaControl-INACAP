@@ -1,4 +1,6 @@
 <script setup>
+import EncabezadoModulo from '@/Components/EncabezadoModulo.vue'
+
 import { computed, ref } from 'vue'
 import { useForm, usePage, router } from '@inertiajs/vue3'
 import FarmaLayout from '../../Layouts/FarmaLayout.vue'
@@ -184,56 +186,97 @@ function cambiarEstado(proveedor) {
 </script>
 
 <template>
-    <FarmaLayout
+    <FarmaLayout :ocultar-encabezado="true" v-slot="{ modulos }"
         titulo="Proveedores"
         subtitulo="Administración de proveedores y abastecimiento farmacéutico."
     >
-        <template #acciones>
-            <button
+
+<div class="proveedores-modulo">
+<EncabezadoModulo
+    titulo="Proveedores"
+    descripcion="Administra los proveedores vinculados al abastecimiento farmacéutico. Permite registrar sus antecedentes comerciales, datos de contacto y estado de disponibilidad para facilitar la gestión de las compras."
+    icono="M3 5h12v12H3zM15 9h4l3 4v4h-7M7 17v3M18 17v3"
+    seccion="Compras y abastecimiento"
+    :modulos="modulos"
+    :rutas="['/proveedores', '/ordenes-compra']"
+>
+    <button
                 v-if="puedeGestionar"
-                class="btn-principal"
+                class="btn-principal boton-registro"
                 @click="mostrarFormulario
                     ? cerrarFormulario()
                     : nuevoProveedor()"
                 :disabled="form.processing"
                 :aria-expanded="mostrarFormulario"
             >
-                {{ mostrarFormulario ? '− Cerrar formulario' : '+ Nuevo proveedor' }}
+                {{ mostrarFormulario ? '− Cerrar formulario' : '+ Registrar proveedor' }}
             </button>
-        </template>
+</EncabezadoModulo>
+
+<div class="resumen">
+            <article class="indicador indicador-total">
+                <div class="indicador-superior">
+                    <span>Total de proveedores</span>
+                    <div class="indicador-icono">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M3 5h12v12H3zM15 9h4l3 4v4h-7"/>
+                            <circle cx="7" cy="18" r="2"/>
+                            <circle cx="18" cy="18" r="2"/>
+                        </svg>
+                    </div>
+                </div>
+                <strong>{{ proveedores.length }}</strong>
+                <small>Proveedores registrados</small>
+            </article>
+
+            <article class="indicador indicador-activo">
+                <div class="indicador-superior">
+                    <span>Proveedores activos</span>
+                    <div class="indicador-icono">
+                        <svg viewBox="0 0 24 24">
+                            <circle cx="12" cy="12" r="9"/>
+                            <path d="m8 12 3 3 5-6"/>
+                        </svg>
+                    </div>
+                </div>
+                <strong>{{ activos }}</strong>
+                <small>Con estado activo en el sistema</small>
+            </article>
+
+            <article class="indicador indicador-inactivo">
+                <div class="indicador-superior">
+                    <span>Proveedores inactivos</span>
+                    <div class="indicador-icono">
+                        <svg viewBox="0 0 24 24">
+                            <circle cx="12" cy="12" r="9"/>
+                            <path d="M8 12h8"/>
+                        </svg>
+                    </div>
+                </div>
+                <strong>{{ proveedores.length - activos }}</strong>
+                <small>Con estado inactivo en el sistema</small>
+            </article>
+        </div>
 
         <div class="proveedores-info">
+            <div class="info-icono">
+                <svg viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="9"/>
+                    <path d="M12 11v6M12 7h.01"/>
+                </svg>
+            </div>
             <div>
                 <strong>Gestión de abastecimiento</strong>
                 <p>
-                    Administra los proveedores farmacéuticos
-                    asociados a las órdenes de compra.
+                    Mantén actualizados los antecedentes comerciales,
+                    datos de contacto y autorizaciones sanitarias
+                    de los proveedores registrados.
                 </p>
             </div>
         </div>
 
-        <div class="resumen">
-            <div class="indicador">
-                <span>Total de proveedores</span>
-                <strong>{{ proveedores.length }}</strong>
-            </div>
-
-            <div class="indicador">
-                <span>Proveedores activos</span>
-                <strong>{{ activos }}</strong>
-            </div>
-
-            <div class="indicador">
-                <span>Proveedores inactivos</span>
-                <strong>{{ proveedores.length - activos }}</strong>
-            </div>
-        </div>
-
-        <div v-if="page.props.flash?.success" class="mensaje">
-            {{ page.props.flash.success }}
-        </div>
-
-        <div
+<div class="fc-registro-integrado">
+<div
             v-if="mostrarFormulario && puedeGestionar"
             class="formulario-contenedor"
             @keydown.esc="!form.processing && cerrarFormulario()"
@@ -255,7 +298,41 @@ function cambiarEstado(proveedor) {
 
                 <form @submit.prevent="guardar">
                     <div class="formulario">
-                        <label v-for="campo in campos" :key="campo.nombre">
+                        <template v-for="(campo, indice) in campos" :key="campo.nombre">
+
+                            <h3 v-if="indice === 0" class="titulo-seccion">
+                                <svg viewBox="0 0 24 24">
+                                    <rect x="3" y="5" width="18" height="14" rx="2"/>
+                                    <path d="M7 9h4M7 13h10M15 9h2"/>
+                                </svg>
+                                Antecedentes comerciales
+                            </h3>
+
+                            <h3 v-if="indice === 3" class="titulo-seccion">
+                                <svg viewBox="0 0 24 24">
+                                    <path d="M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0Z"/>
+                                    <circle cx="12" cy="10" r="2.5"/>
+                                </svg>
+                                Dirección y ubicación
+                            </h3>
+
+                            <h3 v-if="indice === 7" class="titulo-seccion">
+                                <svg viewBox="0 0 24 24">
+                                    <circle cx="12" cy="7" r="4"/>
+                                    <path d="M4 21v-2a8 8 0 0 1 16 0v2"/>
+                                </svg>
+                                Información de contacto
+                            </h3>
+
+                            <h3 v-if="indice === 10" class="titulo-seccion">
+                                <svg viewBox="0 0 24 24">
+                                    <path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6z"/>
+                                    <path d="m8 12 3 3 5-6"/>
+                                </svg>
+                                Información sanitaria y clasificación
+                            </h3>
+
+                            <label>
                             {{ campo.etiqueta }}
                             {{ campo.requerido ? '*' : '' }}
 
@@ -275,6 +352,7 @@ function cambiarEstado(proveedor) {
                                 {{ form.errors[campo.nombre] }}
                             </small>
                         </label>
+                        </template>
 
                         <label>
                             Tipo de proveedor *
@@ -289,6 +367,13 @@ function cambiarEstado(proveedor) {
                             </select>
                             <small class="error">{{ form.errors.tipo }}</small>
                         </label>
+
+                        <h3 class="titulo-seccion">
+                            <svg viewBox="0 0 24 24">
+                                <path d="M5 3h14v18H5zM8 8h8M8 12h8M8 16h5"/>
+                            </svg>
+                            Información adicional
+                        </h3>
 
                         <label class="campo-completo">
                             Observaciones
@@ -324,8 +409,28 @@ function cambiarEstado(proveedor) {
                 </form>
             </section>
         </div>
+</div>
+
+        <div v-if="page.props.flash?.success" class="mensaje">
+            {{ page.props.flash.success }}
+        </div>
 
         <section class="panel">
+            <div class="listado-encabezado">
+                <div class="listado-icono">
+                    <svg viewBox="0 0 24 24">
+                        <rect x="3" y="4" width="18" height="16" rx="2"/>
+                        <path d="M7 8h10M7 12h10M7 16h10"/>
+                    </svg>
+                </div>
+                <div>
+                    <h2>Listado de proveedores</h2>
+                    <p>Consulta y administra los proveedores registrados.</p>
+                </div>
+                <span class="total-registros">
+                    {{ proveedoresFiltrados.length }} registros
+                </span>
+            </div>
             <div class="filtros">
                 <input
                     v-model="busqueda"
@@ -418,292 +523,160 @@ function cambiarEstado(proveedor) {
             </div>
         </section>
 
+    </div>
     </FarmaLayout>
 </template>
 
 <style scoped>
+.proveedores-modulo {
+    width: 100%;
+    min-width: 0;
+    font-family: var(--fc-font, Lato, sans-serif);
+    color: var(--fc-text);
+}
+
+.proveedores-modulo svg {
+    width: 21px;
+    height: 21px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* Indicadores */
+
 .resumen {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 16px;
-    margin-bottom: 24px;
+    gap: 14px;
+    margin: 20px 0 16px;
 }
 
-.indicador, .panel {
-    background: white;
-    border: 1px solid #e2e8f0;
-    border-radius: 12px;
-    padding: 20px;
-}
-
-.indicador span {
-    display: block;
-    color: #64748b;
-    font-size: calc(13px * var(--fc-font-scale, 1));
-}
-
-.indicador strong {
-    display: block;
-    margin-top: 8px;
-    font-size: calc(28px * var(--fc-font-scale, 1));
-    color: var(--fc-primary);
-}
-
-.btn-principal, .btn-secundario {
-    padding: 10px 16px;
-    border-radius: 8px;
-    font-size: calc(13px * var(--fc-font-scale, 1));
-    font-weight: 600;
-    cursor: pointer;
-}
-
-.btn-principal {
-    background: var(--fc-primary);
-    color: white;
-}
-
-.btn-secundario {
-    border: 1px solid #e2e8f0;
-    color: var(--fc-primary);
-    background: white;
-}
-
-.btn-secundario:hover {
-    background: var(--fc-light);
-}
-
-button:disabled {
-    opacity: .5;
-    cursor: not-allowed;
-}
-
-.filtros {
+.indicador {
+    --estado-color: var(--fc-primary);
+    --estado-fondo: var(--fc-light);
     display: flex;
-    gap: 12px;
-    flex-wrap: wrap;
-    margin-bottom: 20px;
-}
-
-.filtros input {
-    flex: 1;
-    min-width: 180px;
-}
-
-input, select, textarea {
-    width: 100%;
-    border: 1px solid #cbd5e1;
-    border-radius: 8px;
-    padding: 10px 12px;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    min-height: 130px;
+    padding: 16px 18px;
     background: white;
-    font-size: calc(13px * var(--fc-font-scale, 1));
+    border: 1px solid var(--fc-border);
+    border-radius: 9px;
+    box-shadow: 0 3px 12px #243b5308;
 }
 
-.filtros select {
-    width: auto;
+.indicador-activo {
+    --estado-color: #166534;
+    --estado-fondo: #E7F5E9;
 }
 
-.tabla-contenedor {
-    overflow-x: auto;
+.indicador-inactivo {
+    --estado-color: #64748B;
+    --estado-fondo: #F1F5F9;
 }
 
-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: calc(13px * var(--fc-font-scale, 1));
+.indicador-superior {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
 }
 
-th, td {
-    padding: 14px 12px;
-    text-align: left;
-    border-bottom: 1px solid #e2e8f0;
-}
-
-th {
-    background: var(--fc-light);
-    color: var(--fc-primary);
-    white-space: nowrap;
-}
-
-td small {
-    display: block;
-    color: #64748b;
-    margin-top: 4px;
-}
-
-.estado {
-    display: inline-block;
-    border-radius: 20px;
-    padding: 5px 10px;
-    font-size: calc(11px * var(--fc-font-scale, 1));
+.indicador-superior span {
+    color: var(--fc-muted);
+    font-size: var(--fc-font-sm);
     font-weight: 600;
 }
 
-.activo {
-    background: #dcfce7;
-    color: #166534;
-}
-
-.inactivo {
-    background: #f1f5f9;
-    color: #64748b;
-}
-
-.acciones {
-    display: flex;
-    gap: 6px;
-}
-
-.vacio {
-    padding: 35px;
-    text-align: center;
-    color: #64748b;
-}
-
-.mensaje {
-    background: #dcfce7;
-    color: #166534;
-    padding: 14px;
-    border-radius: 8px;
-    margin-bottom: 16px;
-}
-
-.modal-fondo {
-    position: fixed;
-    inset: 0;
-    z-index: 100;
-    background: rgba(15, 23, 42, .55);
+.indicador-icono {
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 20px;
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    background: var(--estado-fondo);
+    color: var(--estado-color);
+    border-radius: 8px;
 }
 
-.modal {
-    width: 760px;
-    max-width: 100%;
-    max-height: 90vh;
-    overflow-y: auto;
-    background: white;
-    border-radius: 16px;
-    padding: 24px;
-}
-
-.modal-encabezado {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 24px;
-}
-
-.modal-encabezado h2 {
-    color: var(--fc-primary);
-    font-size: calc(21px * var(--fc-font-scale, 1));
+.indicador strong {
+    color: var(--estado-color);
+    font-size: calc(30px * var(--fc-font-scale, 1));
     font-weight: 700;
+    line-height: 1.2;
 }
 
-.formulario {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
+.indicador small {
+    color: var(--fc-muted);
+    font-size: var(--fc-font-xs);
+    line-height: 1.5;
 }
 
-.formulario label {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    font-size: calc(13px * var(--fc-font-scale, 1));
-    font-weight: 600;
-}
-
-.campo-completo {
-    grid-column: 1 / -1;
-}
-
-.error {
-    color: #dc2626;
-    font-size: calc(11px * var(--fc-font-scale, 1));
-}
-
-.modal-pie {
-    display: flex;
-    justify-content: flex-end;
-    gap: 10px;
-    margin-top: 24px;
-}
-
-@media (max-width: 700px) {
-    .resumen, .formulario {
-        grid-template-columns: 1fr;
-    }
-}
-
-/* FC-PROVEEDORES-COMPACTO */
+/* Banner informativo */
 
 .proveedores-info {
+    display: flex;
+    align-items: center;
+    gap: 14px;
     padding: 15px 18px;
-    margin-bottom: 16px;
-    background: var(--fc-light);
+    margin-bottom: 20px;
+    background: linear-gradient(110deg, var(--fc-light), white);
     border: 1px solid var(--fc-border);
-    border-radius: 10px;
-    font-family: 'Lato', sans-serif;
+    border-left: 3px solid var(--fc-accent);
+    border-radius: 8px;
+}
+
+.info-icono,
+.listado-icono {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    background: white;
+    border: 1px solid var(--fc-border);
+    border-radius: 8px;
+    color: var(--fc-primary);
 }
 
 .proveedores-info strong {
     color: var(--fc-primary);
-    font-size: calc(15px * var(--fc-font-scale, 1));
+    font-size: var(--fc-font-base);
     font-weight: 700;
 }
 
 .proveedores-info p {
-    color: #64748b;
-    font-size: calc(12px * var(--fc-font-scale, 1));
-    margin: 5px 0 0;
+    margin: 4px 0 0;
+    color: var(--fc-muted);
+    font-size: var(--fc-font-sm);
     line-height: 1.6;
 }
 
-/* INDICADORES */
-
-.resumen {
-    gap: 12px;
-    margin-bottom: 16px;
-}
-
-.indicador {
-    min-height: 105px;
-    padding: 15px 17px;
-    background: white;
-    border: 1px solid var(--fc-border);
-    border-radius: 11px;
-    box-shadow: 0 2px 8px rgba(15,23,42,.025);
-}
-
-.indicador span {
-    font-size: calc(12px * var(--fc-font-scale, 1));
-    font-weight: 600;
-    color: #64748b;
-}
-
-.indicador strong {
-    color: var(--fc-primary);
-    font-size: calc(30px * var(--fc-font-scale, 1));
-    line-height: 1.3;
-    margin-top: 8px;
-}
-
-/* BOTONES */
+/* Botones */
 
 .btn-principal,
 .btn-secundario {
-    padding: 10px 14px;
-    border-radius: 7px;
-    font-family: 'Lato', sans-serif;
-    font-size: calc(12px * var(--fc-font-scale, 1));
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: 10px 16px;
+    border: 1px solid var(--fc-border);
+    border-radius: 6px;
+    font-size: var(--fc-font-sm);
     font-weight: 700;
+    cursor: pointer;
 }
 
 .btn-principal {
     background: var(--fc-accent);
-    border: 1px solid transparent;
+    border-color: var(--fc-accent);
     color: white;
 }
 
@@ -712,7 +685,7 @@ td small {
 }
 
 .btn-secundario {
-    border-color: var(--fc-border);
+    background: white;
     color: var(--fc-primary);
 }
 
@@ -720,68 +693,257 @@ td small {
     background: var(--fc-light);
 }
 
-/* PANEL Y BUSCADOR */
-
-.panel {
-    padding: 18px;
-    border: 1px solid var(--fc-border);
-    border-radius: 11px;
-    background: white;
-    min-width: 0;
-    box-shadow: 0 2px 8px rgba(15,23,42,.025);
+.proveedores-modulo .boton-registro {
+    width: auto !important;
+    min-width: 190px;
+    max-width: 100%;
+    min-height: 44px;
+    align-self: flex-end;
+    margin-left: auto;
 }
 
-.filtros {
+button:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+}
+
+button:focus-visible {
+    outline: 2px solid var(--fc-accent);
+    outline-offset: 3px;
+}
+
+/* Formulario integrado */
+
+.formulario-contenedor {
+    width: 100%;
+    min-width: 0;
+    margin-bottom: 20px;
+}
+
+.formulario-integrado {
+    width: 100%;
+    min-width: 0;
+    background: white;
+    border: 1px solid var(--fc-border);
+    border-radius: 9px;
+    overflow: hidden;
+    box-sizing: border-box;
+}
+
+.modal-encabezado,
+.listado-encabezado {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 18px 22px;
+    background: linear-gradient(110deg, var(--fc-light), white);
+    border-bottom: 1px solid var(--fc-border);
+}
+
+.modal-encabezado {
+    justify-content: space-between;
+}
+
+.modal-encabezado h2,
+.listado-encabezado h2 {
+    margin: 0;
+    color: var(--fc-primary);
+    font-size: var(--fc-font-lg);
+    font-weight: 800;
+}
+
+.modal-encabezado button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    border: 1px solid var(--fc-border);
+    border-radius: 6px;
+    background: white;
+    color: var(--fc-primary);
+}
+
+.formulario-integrado form {
+    padding: 20px;
+}
+
+.formulario {
+    display: grid;
+    grid-template-columns:
+        repeat(auto-fit, minmax(min(100%, 235px), 1fr));
+    gap: 16px;
+}
+
+.titulo-seccion {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
     gap: 10px;
-    margin-bottom: 15px;
+    margin: 8px 0 0;
+    padding: 12px 15px;
+    background: linear-gradient(105deg, var(--fc-light), white);
+    border: 1px solid var(--fc-border);
+    border-left: 3px solid var(--fc-accent);
+    border-radius: 6px;
+    color: var(--fc-primary);
+    font-size: var(--fc-font-base);
+    font-weight: 700;
+}
+
+.titulo-seccion:first-child {
+    margin-top: 0;
+}
+
+.titulo-seccion svg {
+    flex-shrink: 0;
+}
+
+.formulario label {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 0;
+    color: var(--fc-text);
+    font-size: var(--fc-font-sm);
+    font-weight: 600;
+}
+
+.campo-completo {
+    grid-column: 1 / -1;
 }
 
 input,
 select,
 textarea {
-    min-height: 40px;
-    border: 1px solid var(--fc-border);
-    border-radius: 7px;
-    padding: 9px 12px;
-    color: #334155;
-    font-family: 'Lato', sans-serif;
-    font-size: calc(13px * var(--fc-font-scale, 1));
+    width: 100%;
+    min-width: 0;
+    padding: 10px 12px;
+    border: 1px solid #CBD5E1;
+    border-radius: 5px;
+    background: white;
+    color: var(--fc-text);
+    font-family: inherit;
+    font-size: var(--fc-font-sm);
+    font-weight: 400;
     box-sizing: border-box;
+}
+
+input,
+select {
+    min-height: 42px;
+}
+
+textarea {
+    min-height: 85px;
+    resize: vertical;
 }
 
 input:focus,
 select:focus,
 textarea:focus {
-    outline: 2px solid var(--fc-light);
+    outline: none;
     border-color: var(--fc-accent);
+    box-shadow: 0 0 0 3px var(--fc-light);
 }
 
-/* TABLA */
+.error {
+    color: #B91C1C;
+    font-size: var(--fc-font-xs);
+}
+
+.modal-pie {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 20px;
+    padding-top: 18px;
+    border-top: 1px solid var(--fc-border);
+}
+
+/* Listado */
+
+.panel {
+    min-width: 0;
+    width: 100%;
+    background: white;
+    border: 1px solid var(--fc-border);
+    border-radius: 9px;
+    box-shadow: 0 3px 12px #243b5308;
+    overflow: hidden;
+    box-sizing: border-box;
+}
+
+.listado-encabezado {
+    flex-wrap: wrap;
+}
+
+.listado-encabezado p {
+    margin: 4px 0 0;
+    color: var(--fc-muted);
+    font-size: var(--fc-font-xs);
+}
+
+.total-registros {
+    margin-left: auto;
+    padding: 6px 10px;
+    border: 1px solid var(--fc-border);
+    border-radius: 6px;
+    background: white;
+    color: var(--fc-primary);
+    font-size: var(--fc-font-xs);
+    font-weight: 700;
+}
+
+.filtros {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 18px;
+}
+
+.filtros input {
+    flex: 1;
+    min-width: min(100%, 220px);
+}
+
+.filtros select {
+    width: auto;
+    min-width: 170px;
+}
 
 .tabla-contenedor {
+    min-width: 0;
+    max-width: 100%;
+    margin: 0 18px 18px;
     overflow-x: auto;
     border: 1px solid var(--fc-border);
-    border-radius: 8px;
+    border-radius: 7px;
 }
 
 table {
-    min-width: 850px;
-    font-family: 'Lato', sans-serif;
-    font-size: calc(12px * var(--fc-font-scale, 1));
+    width: 100%;
+    min-width: 1050px;
+    border-collapse: collapse;
+    font-size: var(--fc-font-sm);
 }
 
 th,
 td {
-    padding: 11px 12px;
-    border-color: var(--fc-border);
+    padding: 13px 14px;
+    text-align: left;
     vertical-align: middle;
+    border-bottom: 1px solid var(--fc-border);
 }
 
 th {
-    background: var(--fc-background);
+    background: var(--fc-light);
     color: var(--fc-primary);
-    font-size: calc(11px * var(--fc-font-scale, 1));
+    font-size: var(--fc-font-xs);
     font-weight: 700;
+    white-space: nowrap;
 }
 
 tbody tr:hover {
@@ -793,22 +955,23 @@ tbody tr:last-child td {
 }
 
 td strong {
-    color: #334155;
-    font-size: calc(13px * var(--fc-font-scale, 1));
+    font-weight: 700;
 }
 
 td small {
-    font-size: calc(11px * var(--fc-font-scale, 1));
-    line-height: 1.5;
+    display: block;
+    margin-top: 4px;
+    color: var(--fc-muted);
+    font-size: var(--fc-font-xs);
 }
 
 .codigo-proveedor {
     display: inline-block;
     padding: 5px 8px;
-    border-radius: 5px;
     background: var(--fc-light);
     color: var(--fc-primary);
-    font-size: calc(11px * var(--fc-font-scale, 1));
+    border-radius: 5px;
+    font-size: var(--fc-font-xs);
     font-weight: 700;
     white-space: nowrap;
 }
@@ -818,137 +981,98 @@ td small {
     font-variant-numeric: tabular-nums;
 }
 
-.estado {
-    font-size: calc(11px * var(--fc-font-scale, 1));
-    padding: 5px 9px;
-    font-weight: 700;
-}
-
-.acciones {
-    gap: 6px;
-    flex-wrap: wrap;
-}
-
-.acciones button {
-    padding: 7px 10px;
-    font-size: calc(11px * var(--fc-font-scale, 1));
-}
-
-/* FORMULARIO INTEGRADO */
-
-.formulario-contenedor {
-    margin-bottom: 16px;
-}
-
-.formulario-integrado {
-    width: 100%;
-    max-width: none;
-    max-height: none;
-    overflow: visible;
-    padding: 18px;
-    border: 1px solid var(--fc-border);
-    border-radius: 11px;
-    box-sizing: border-box;
-    box-shadow: 0 2px 8px rgba(15,23,42,.025);
-}
-
-.modal-encabezado {
-    padding-bottom: 13px;
-    margin-bottom: 16px;
-    border-bottom: 1px solid var(--fc-border);
-}
-
-.modal-encabezado h2 {
-    font-size: calc(17px * var(--fc-font-scale, 1));
-    font-weight: 700;
-    color: var(--fc-primary);
-}
-
-.modal-encabezado button {
-    color: var(--fc-primary);
-    background: var(--fc-light);
-    border-radius: 6px;
-    width: 30px;
-    height: 30px;
-}
-
-.formulario {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 14px;
-}
-
-.formulario label {
-    min-width: 0;
-    font-size: calc(12px * var(--fc-font-scale, 1));
-    color: #334155;
-    font-weight: 600;
-    gap: 6px;
-}
-
-.formulario textarea {
-    min-height: 75px;
-    resize: vertical;
-}
-
-.modal-pie {
-    border-top: 1px solid var(--fc-border);
-    padding-top: 15px;
-    margin-top: 18px;
-}
-
-.error {
-    font-size: calc(11px * var(--fc-font-scale, 1));
-    color: #b91c1c;
-}
-
-/* RESPONSIVE */
-
-@media (max-width: 1100px) {
-    .formulario {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}
-
-@media (max-width: 700px) {
-    .resumen {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .formulario {
-        grid-template-columns: 1fr;
-    }
-
-    .panel,
-    .formulario-integrado {
-        padding: 13px;
-    }
-
-    .filtros input,
-    .filtros select {
-        width: 100%;
-    }
-}
-
-@media (max-width: 400px) {
-    .resumen {
-        grid-template-columns: 1fr;
-    }
-}
-
-
-/* FC-UBICACION-PROVEEDORES */
-
 .ubicacion-proveedor {
     min-width: 160px;
     max-width: 240px;
     line-height: 1.6;
-    color: #475569;
     overflow-wrap: anywhere;
 }
 
-table {
-    min-width: 1100px;
+.estado {
+    display: inline-block;
+    padding: 5px 9px;
+    border-radius: 20px;
+    font-size: var(--fc-font-xs);
+    font-weight: 700;
 }
 
-</style>
+.activo {
+    background: #E7F5E9;
+    color: #166534;
+}
 
+.inactivo {
+    background: #F1F5F9;
+    color: #64748B;
+}
+
+.acciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.acciones button {
+    min-height: 32px;
+    padding: 6px 10px;
+    font-size: var(--fc-font-xs);
+}
+
+.vacio {
+    padding: 35px;
+    text-align: center;
+    color: var(--fc-muted);
+}
+
+.mensaje {
+    padding: 14px 18px;
+    margin-bottom: 16px;
+    border: 1px solid #BBF7D0;
+    border-radius: 8px;
+    background: #F0FDF4;
+    color: #166534;
+}
+
+/* Responsive */
+
+@media (max-width: 900px) {
+    .resumen {
+        grid-template-columns:
+            repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    .formulario {
+        grid-template-columns: 1fr;
+    }
+
+    .formulario-integrado form {
+        padding: 14px;
+    }
+
+    .resumen {
+        gap: 10px;
+    }
+
+    .indicador {
+        padding: 13px;
+    }
+
+    .filtros select {
+        width: 100%;
+    }
+
+    .total-registros {
+        margin-left: 0;
+    }
+
+    .tabla-contenedor {
+        margin: 0 12px 12px;
+    }
+
+    .modal-pie button {
+        flex: 1;
+    }
+}
+</style>
