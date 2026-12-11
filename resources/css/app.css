@@ -3,20 +3,21 @@
 @import "@fontsource/lato/700.css";
 @import "@fontsource/lato/900.css";
 
-@import 'tailwindcss';
+@import "tailwindcss";
 
-@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
-@source '../../storage/framework/views/*.php';
-@source '../views/**/*.blade.php';
-@source '../js/**/*.vue';
-@source '../js/**/*.js';
+@source "../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php";
+@source "../../storage/framework/views/*.php";
+@source "../views/**/*.blade.php";
+@source "../js/**/*.vue";
+@source "../js/**/*.js";
 
-/* ==========================================
-   FARMACONTROL - IDENTIDAD VISUAL
-   ========================================== */
+/* ==================================================
+   FARMACONTROL
+   Sistema de diseno sanitario
+   ================================================== */
 
 @theme {
-    --font-sans: 'Lato', Arial, sans-serif;
+    --font-sans: "Lato", Arial, sans-serif;
 
     --color-inacap-red: #E30613;
     --color-inacap-black: #222222;
@@ -39,110 +40,116 @@
     --color-farma-border: var(--fc-border);
 }
 
-/* PALETA PREDETERMINADA */
+/* 01. Variables y paletas */
 
 :root {
-    --fc-primary: #285574;
-    --fc-accent: #356B8C;
-    --fc-hover: #285574;
-    --fc-light: #E2EFF7;
-    --fc-background: #F7FAFC;
-    --fc-border: #D7E6EF;
-    --fc-text: #1E293B;
-    --fc-muted: #64748B;
-    --fc-white: #FFFFFF;
-    --fc-radius: 16px;
-    --fc-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
-    --fc-sidebar: #E2EFF7;
-    --fc-sidebar-activo: #B8D7E8;
-    --fc-sidebar-hover: #D0E5F1;
-    --fc-sidebar-texto: #244B68;
-    --fc-sidebar-detalle: #52778D;
-    --fc-decoracion: #91C0DA;
-    --fc-font: 'Lato', Arial, sans-serif;
-    --font-sans: var(--fc-font);
-    /* ESCALA GENERAL */
+    color-scheme: light;
 
-    --fc-font-scale: 1.08;
-    /* TIPOGRAFIA */
+    --fc-font: "Lato", Arial, sans-serif;
+    --fc-font-scale: 1;
 
-    --fc-font: 'Lato', Arial, sans-serif;
     --fc-font-xs: calc(12px * var(--fc-font-scale));
     --fc-font-sm: calc(13px * var(--fc-font-scale));
     --fc-font-base: calc(14px * var(--fc-font-scale));
     --fc-font-md: calc(15px * var(--fc-font-scale));
     --fc-font-lg: calc(18px * var(--fc-font-scale));
     --fc-font-xl: calc(22px * var(--fc-font-scale));
-    --fc-font-title: calc(26px * var(--fc-font-scale));
-    /* BORDES */
+    --fc-font-title: calc(30px * var(--fc-font-scale));
 
-    --fc-radius-input: 3px;
-    --fc-radius-button: 5px;
-    --fc-radius-card: 8px;
-    /* ALTURAS */
+    --fc-white: #FFFFFF;
+    --fc-text: #263746;
+    --fc-heading: #172B38;
+    --fc-muted: #475569;
+    --fc-subtle: #64748B;
+    --fc-line: #E2E8F0;
 
-    --fc-input-height: 42px;
+    --fc-primary: #234C63;
+    --fc-accent: #2C617A;
+    --fc-hover: #204B60;
+    --fc-light: #CDE6EF;
+    --fc-background: #F7FAFC;
+    --fc-border: #BFD9E4;
+
+    --fc-sidebar: #BEDDE8;
+    --fc-sidebar-activo: #9FCBD9;
+    --fc-sidebar-hover: #AFD3E1;
+    --fc-sidebar-texto: #234C63;
+    --fc-sidebar-detalle: #365D70;
+    --fc-decoracion: #78B6CA;
+
+    --fc-success: #166534;
+    --fc-success-light: #E4F3E8;
+    --fc-success-border: #C6E3CE;
+
+    --fc-warning: #92400E;
+    --fc-warning-light: #FFF1DC;
+    --fc-warning-border: #F0D8B0;
+
+    --fc-danger: #B91C1C;
+    --fc-danger-light: #FCE8E8;
+    --fc-danger-border: #F2C7C7;
+
+    --fc-radius: 14px;
+    --fc-radius-input: 8px;
+    --fc-radius-button: 8px;
+    --fc-radius-card: 14px;
+
+    --fc-input-height: 44px;
     --fc-button-height: 44px;
-    --fc-button-primary-height: 50px;
-    /* ESPACIADOS */
+    --fc-button-primary-height: 48px;
 
     --fc-space-xs: 4px;
     --fc-space-sm: 8px;
     --fc-space-md: 12px;
     --fc-space-lg: 16px;
     --fc-space-xl: 24px;
+
+    --fc-shadow: 0 3px 14px rgba(15, 23, 42, .04);
+    --fc-shadow-hover: 0 6px 20px rgba(15, 23, 42, .08);
+
+    --fc-transition: 160ms ease;
 }
-
-/* FARMACIA PRIVADA */
-
-[data-entorno="privada"] {
-    --fc-primary: #285574;
-    --fc-accent: #356B8C;
-    --fc-hover: #285574;
-    --fc-light: #E2EFF7;
-    --fc-background: #F7FAFC;
-    --fc-border: #D7E6EF;
-    --fc-sidebar: #E2EFF7;
-    --fc-sidebar-activo: #B8D7E8;
-    --fc-sidebar-hover: #D0E5F1;
-    --fc-sidebar-texto: #244B68;
-    --fc-sidebar-detalle: #52778D;
-    --fc-decoracion: #91C0DA;
-}
-
-/* FARMACIA CESFAM */
 
 [data-entorno="cesfam"] {
     --fc-primary: #315F39;
     --fc-accent: #427549;
-    --fc-hover: #315F39;
+    --fc-hover: #294F30;
     --fc-light: #E4FDE1;
     --fc-background: #F7FBF6;
     --fc-border: #DCEBDD;
+
     --fc-sidebar: #D5F5D2;
     --fc-sidebar-activo: #A7DCA5;
     --fc-sidebar-hover: #C6EDC3;
     --fc-sidebar-texto: #315F39;
-    --fc-sidebar-detalle: #527B55;
+    --fc-sidebar-detalle: #416747;
     --fc-decoracion: #A7DCA5;
 }
 
-/* ESTILOS GENERALES */
+/* 02. Base y accesibilidad */
 
 html {
+    min-height: 100%;
     scroll-behavior: smooth;
 }
 
 body {
+    min-height: 100vh;
     margin: 0;
-    background-color: var(--fc-background);
+    background: var(--fc-background);
     color: var(--fc-text);
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-    font-weight: 400;
     font-family: var(--fc-font);
     font-size: var(--fc-font-base);
-    line-height: 1.5;
+    font-weight: 400;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
 }
 
 button,
@@ -166,212 +173,749 @@ input,
 select,
 textarea {
     transition:
-        background-color .2s ease,
-        border-color .2s ease,
-        box-shadow .2s ease,
-        color .2s ease;
+        background-color var(--fc-transition),
+        border-color var(--fc-transition),
+        color var(--fc-transition),
+        box-shadow var(--fc-transition);
 }
 
 ::selection {
-    background-color: var(--fc-accent);
-    color: white;
+    background: var(--fc-accent);
+    color: var(--fc-white);
 }
 
-/* CONTENEDORES Y TARJETAS */
+:focus-visible {
+    outline: 2px solid var(--fc-accent);
+    outline-offset: 3px;
+}
+
+/* 03. Tipografia reutilizable */
+
+.fc-title {
+    margin: 0;
+    color: var(--fc-heading);
+    font-size: var(--fc-font-title);
+    font-weight: 900;
+    line-height: 1.2;
+    letter-spacing: -.7px;
+}
+
+.fc-section-title {
+    margin: 0;
+    color: var(--fc-heading);
+    font-size: var(--fc-font-lg);
+    font-weight: 700;
+    line-height: 1.35;
+}
+
+.fc-description {
+    margin: 0;
+    color: var(--fc-muted);
+    font-size: var(--fc-font-base);
+    line-height: 1.65;
+}
+
+.fc-eyebrow {
+    color: var(--fc-primary);
+    font-size: var(--fc-font-xs);
+    font-weight: 700;
+    letter-spacing: .8px;
+    text-transform: uppercase;
+}
+
+/* 04. Contenedores */
 
 .fc-page {
     min-height: 100vh;
-    background-color: var(--fc-background);
+    min-width: 0;
+    background: var(--fc-background);
     color: var(--fc-text);
 }
 
+.fc-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--fc-space-lg);
+    min-width: 0;
+}
+
 .fc-card {
-    background-color: white;
+    min-width: 0;
+    padding: 22px;
+    background: var(--fc-white);
     border: 1px solid var(--fc-border);
-    padding: 26px;
-    border-color: var(--fc-border);
-    box-shadow: 0 2px 8px rgba(15,23,42,.04);
     border-radius: var(--fc-radius-card);
+    box-shadow: var(--fc-shadow);
 }
 
 .fc-card-interactive {
     transition:
-        transform .25s ease,
-        box-shadow .25s ease,
-        border-color .25s ease;
+        border-color var(--fc-transition),
+        box-shadow var(--fc-transition);
 }
 
 .fc-card-interactive:hover {
-    transform: translateY(-4px);
     border-color: var(--fc-accent);
-    box-shadow: 0 12px 30px rgba(15, 23, 42, .09);
+    box-shadow: var(--fc-shadow-hover);
 }
 
-/* BOTONES */
+.fc-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 18px;
+}
 
+/* 05. Distribucion Bento */
+
+.fc-bento {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 16px;
+    min-width: 0;
+}
+
+.fc-bento-3 {
+    grid-column: span 3;
+}
+
+.fc-bento-4 {
+    grid-column: span 4;
+}
+
+.fc-bento-6 {
+    grid-column: span 6;
+}
+
+.fc-bento-8 {
+    grid-column: span 8;
+}
+
+.fc-bento-12 {
+    grid-column: 1 / -1;
+}
+
+/* 06. Banners */
+
+/* 06. Encabezados institucionales */
+
+.fc-hero {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 200px;
+    align-items: center;
+    gap: 24px;
+    min-width: 0;
+    padding: 24px;
+    background: linear-gradient(
+        120deg,
+        var(--fc-light),
+        var(--fc-white)
+    );
+    border: 1px solid var(--fc-border);
+    border-radius: var(--fc-radius-card);
+    text-align: left;
+}
+
+.fc-hero-top {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    width: 100%;
+}
+
+.fc-entorno-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    width: fit-content;
+    padding: 7px 11px;
+    background: var(--fc-white);
+    border: 1px solid var(--fc-border);
+    border-radius: 6px;
+    color: var(--fc-primary);
+    font-size: var(--fc-font-xs);
+    font-weight: 700;
+    line-height: 1.4;
+    text-transform: uppercase;
+}
+
+.fc-entorno-label::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    flex-shrink: 0;
+    background: var(--fc-primary);
+    border-radius: 50%;
+}
+
+.fc-breadcrumb {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    color: var(--fc-muted);
+    font-size: var(--fc-font-sm);
+    font-weight: 400;
+    line-height: 1.5;
+}
+
+.fc-hero-content {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    text-align: left;
+}
+
+.fc-hero-content .fc-title {
+    font-size: var(--fc-font-title);
+    font-weight: 900;
+}
+
+.fc-hero-content .fc-description {
+    max-width: 760px;
+    margin: 0;
+    font-size: var(--fc-font-base);
+    line-height: 1.7;
+    text-align: left;
+}
+
+.fc-hero-content .fc-btn-accion-principal {
+    margin-top: 8px;
+}
+
+.fc-hero-art {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    max-width: 200px;
+    color: var(--fc-accent);
+    pointer-events: none;
+    user-select: none;
+}
+
+.fc-hero-art svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 160px;
+}
+
+@media (max-width: 850px) {
+    .fc-hero {
+        grid-template-columns: minmax(0, 1fr) 130px;
+    }
+}
+
+@media (max-width: 650px) {
+    .fc-hero {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 16px;
+    }
+
+    .fc-hero-art {
+        display: none;
+    }
+}
+
+/* 07. Botones */
+
+.fc-btn,
 .fc-btn-primary,
-.fc-btn-secondary {
+.fc-btn-secondary,
+.fc-btn-accion-principal,
+a.fc-btn-navegacion {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
-    text-decoration: none;
-    padding: 11px 19px;
-    font-weight: 500;
+    gap: 9px;
     min-height: var(--fc-button-height);
-    border-radius: var(--fc-radius-button);
-    font-size: var(--fc-font-base);
-}
-
-.fc-btn-primary {
-    background-color: var(--fc-accent);
-    color: white;
+    padding: 11px 20px;
     border: 1px solid transparent;
+    border-radius: var(--fc-radius-button);
+    font-family: var(--fc-font);
+    font-size: var(--fc-font-base);
+    font-weight: 700;
+    line-height: 1.4;
+    text-align: center;
+    text-decoration: none;
 }
 
-.fc-btn-primary:hover:not(:disabled) {
-    background-color: var(--fc-hover);
-    box-shadow: 0 5px 15px rgba(15, 23, 42, .12);
+.fc-btn-primary,
+.fc-btn-accion-principal {
+    background: var(--fc-accent);
+    color: var(--fc-white);
+}
+
+.fc-btn-primary:hover:not(:disabled),
+.fc-btn-accion-principal:hover:not(:disabled) {
+    background: var(--fc-hover);
 }
 
 .fc-btn-secondary {
-    background-color: var(--fc-light);
+    background: var(--fc-light);
     color: var(--fc-primary);
-    border: 1px solid var(--fc-border);
+    border-color: var(--fc-border);
 }
 
-.fc-btn-secondary:hover:not(:disabled) {
-    background-color: var(--fc-border);
+a.fc-btn-navegacion {
+    background: var(--fc-white);
+    color: var(--fc-primary);
+    border-color: var(--fc-border);
+    min-height: 44px;
+    padding: 10px 16px;
+    white-space: nowrap;
+    margin-left: auto;
 }
 
+.fc-btn-secondary:hover:not(:disabled),
+a.fc-btn-navegacion:hover {
+    background: var(--fc-sidebar-hover);
+    border-color: var(--fc-accent);
+}
+
+.fc-btn-accion-principal {
+    width: 280px;
+    max-width: 100%;
+    min-height: var(--fc-button-primary-height);
+}
+
+.fc-btn:disabled,
 .fc-btn-primary:disabled,
-.fc-btn-secondary:disabled {
-    opacity: .5;
+.fc-btn-secondary:disabled,
+.fc-btn-accion-principal:disabled {
+    opacity: .55;
 }
 
-/* FORMULARIOS */
+.fc-btn svg,
+.fc-btn-primary svg,
+.fc-btn-secondary svg,
+.fc-btn-accion-principal svg,
+a.fc-btn-navegacion .fc-icono-volver {
+    width: 19px;
+    height: 19px;
+    flex-shrink: 0;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* 08. Indicadores */
+/* 08. Indicadores institucionales */
+
+.fc-stat {
+    --fc-stat-background: var(--fc-white);
+    --fc-stat-border: var(--fc-border);
+    --fc-stat-color: var(--fc-primary);
+    --fc-stat-icon-background: var(--fc-light);
+
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: 10px;
+
+    width: 100%;
+    min-width: 0;
+    min-height: 128px;
+    padding: 16px;
+
+    background: var(--fc-stat-background);
+    border: 1px solid var(--fc-stat-border);
+    border-radius: var(--fc-radius-card);
+
+    text-align: left;
+    box-shadow: none;
+
+    transition:
+        background var(--fc-transition),
+        border-color var(--fc-transition),
+        box-shadow var(--fc-transition);
+}
+
+.fc-stat-label {
+    display: block;
+    width: 100%;
+    min-height: 36px;
+    padding-right: 42px;
+
+    color: var(--fc-text);
+    font-size: var(--fc-font-sm);
+    font-weight: 700;
+    line-height: 1.45;
+}
+
+.fc-stat-value {
+    display: block;
+    margin: 0;
+
+    color: var(--fc-stat-color);
+    font-size: calc(30px * var(--fc-font-scale));
+    font-weight: 900;
+    line-height: 1.15;
+    letter-spacing: -.6px;
+    font-variant-numeric: tabular-nums;
+}
+
+.fc-stat-description {
+    margin: 0;
+
+    color: var(--fc-muted);
+    font-size: var(--fc-font-xs);
+    font-weight: 400;
+    line-height: 1.45;
+}
+
+.fc-stat-icon {
+    position: absolute;
+    top: 15px;
+    right: 15px;
+
+    display: grid;
+    place-items: center;
+
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    flex-shrink: 0;
+
+    background: var(--fc-stat-icon-background);
+    color: var(--fc-stat-color);
+    border-radius: 8px;
+}
+
+.fc-stat-icon svg {
+    display: block;
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* Indicador principal */
+
+.fc-stat.is-primary {
+    --fc-stat-background: linear-gradient(
+        120deg,
+        var(--fc-light),
+        var(--fc-white)
+    );
+
+    --fc-stat-border: var(--fc-decoracion);
+    --fc-stat-color: var(--fc-primary);
+    --fc-stat-icon-background: var(--fc-light);
+}
+
+/* Indicadores positivos */
+
+.fc-stat.is-success,
+.fc-stat:has(.fc-stat-icon.is-success) {
+    --fc-stat-background: var(--fc-success-light);
+    --fc-stat-border: var(--fc-success-border);
+    --fc-stat-color: var(--fc-success);
+    --fc-stat-icon-background: var(--fc-white);
+}
+
+/* Advertencias */
+
+.fc-stat.is-warning,
+.fc-stat:has(.fc-stat-icon.is-warning) {
+    --fc-stat-background: var(--fc-warning-light);
+    --fc-stat-border: var(--fc-warning-border);
+    --fc-stat-color: var(--fc-warning);
+    --fc-stat-icon-background: var(--fc-white);
+}
+
+/* Alertas criticas */
+
+.fc-stat.is-danger,
+.fc-stat:has(.fc-stat-icon.is-danger) {
+    --fc-stat-background: var(--fc-danger-light);
+    --fc-stat-border: var(--fc-danger-border);
+    --fc-stat-color: var(--fc-danger);
+    --fc-stat-icon-background: var(--fc-white);
+}
+
+/* Indicadores informativos */
+
+.fc-stat.is-neutral {
+    --fc-stat-background: var(--fc-white);
+    --fc-stat-border: var(--fc-border);
+    --fc-stat-color: var(--fc-primary);
+    --fc-stat-icon-background: var(--fc-light);
+}
+
+/* Indicadores interactivos */
+
+.fc-stat.is-clickable,
+button.fc-stat,
+a.fc-stat {
+    cursor: pointer;
+    text-decoration: none;
+}
+
+.fc-stat.is-clickable:hover,
+button.fc-stat:hover:not(:disabled),
+a.fc-stat:hover {
+    border-color: var(--fc-stat-color);
+    box-shadow: var(--fc-shadow);
+}
+
+/* Filtro seleccionado */
+
+.fc-stat.is-selected,
+.fc-stat[aria-pressed="true"] {
+    border-color: var(--fc-stat-color);
+    box-shadow: inset 0 0 0 1px var(--fc-stat-color);
+}
+
+.fc-stat:disabled {
+    cursor: not-allowed;
+    opacity: .65;
+}
+
+/* Distribucion de indicadores */
+
+.fc-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(
+        auto-fit,
+        minmax(min(100%, 220px), 1fr)
+    );
+    gap: 14px;
+    min-width: 0;
+}
+
+@media (max-width: 650px) {
+    .fc-stats-grid {
+        gap: 12px;
+    }
+
+    .fc-stat {
+        padding: 14px;
+    }
+}
+/* 09. Formularios */
 
 .fc-label {
     display: block;
+    margin-bottom: 7px;
     color: var(--fc-text);
-    font-weight: 500;
-    margin-bottom: 9px;
     font-size: var(--fc-font-sm);
+    font-weight: 700;
 }
 
 .fc-input {
     width: 100%;
-    border: 1px solid #CBD5E1;
-    background-color: white;
-    color: var(--fc-text);
-    padding: 12px 14px;
-    line-height: 1.5;
-    font-weight: 400;
+    min-width: 0;
     min-height: var(--fc-input-height);
+    padding: 10px 13px;
+    background: var(--fc-white);
+    color: var(--fc-text);
+    border: 1px solid #CBD5E1;
     border-radius: var(--fc-radius-input);
     font-size: var(--fc-font-base);
+    line-height: 1.5;
 }
 
 .fc-input::placeholder {
-    color: #64748B;
+    color: var(--fc-subtle);
+    opacity: 1;
 }
 
 .fc-input:focus {
     outline: none;
     border-color: var(--fc-accent);
-    box-shadow: 0 0 0 3px var(--fc-border);
+    box-shadow: 0 0 0 3px var(--fc-light);
 }
 
-.fc-input-error {
-    border-color: #DC2626;
+.fc-input:disabled {
+    background: #F1F5F9;
+    cursor: not-allowed;
+}
+
+.fc-input-error,
+.fc-input[aria-invalid="true"] {
+    border-color: var(--fc-danger);
 }
 
 .fc-error-message {
     margin-top: 6px;
-    color: #B91C1C;
-    font-size: calc(12px * var(--fc-font-scale, 1));
+    color: var(--fc-danger);
+    font-size: var(--fc-font-xs);
 }
 
-/* TABLAS */
+.fc-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.fc-form-full {
+    grid-column: 1 / -1;
+}
+
+.fc-form-actions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-top: 18px;
+    margin-top: 18px;
+    border-top: 1px solid var(--fc-border);
+}
+
+/* 10. Tablas y filtros */
 
 .fc-table-container {
+    min-width: 0;
+    max-width: 100%;
     overflow-x: auto;
-    background-color: white;
+    background: var(--fc-white);
     border: 1px solid var(--fc-border);
-    border-radius: 14px;
-    box-shadow: 0 3px 12px rgba(15,23,42,.04);
+    border-radius: var(--fc-radius-card);
 }
 
 .fc-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: calc(14px * var(--fc-font-scale, 1));
+    color: var(--fc-text);
+    font-size: var(--fc-font-sm);
     text-align: left;
 }
 
-.fc-table thead {
-    background-color: var(--fc-light);
-    color: var(--fc-primary);
-}
-
 .fc-table th {
-    text-transform: uppercase;
-    padding: 17px 18px;
-    letter-spacing: .4px;
-    font-weight: 600;
-    font-size: var(--fc-font-xs);
+    padding: 13px 16px;
+    background: var(--fc-light);
+    color: var(--fc-heading);
+    font-size: var(--fc-font-sm);
+    font-weight: 700;
+    line-height: 1.4;
+    text-align: left;
 }
 
 .fc-table td {
-    border-bottom: 1px solid #F1F5F9;
-    padding: 17px 18px;
-    line-height: 1.6;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--fc-line);
+    color: var(--fc-text);
+    line-height: 1.5;
     vertical-align: middle;
-    border-bottom-color: var(--fc-border);
-    font-weight: 400;
-    font-size: var(--fc-font-sm);
 }
 
 .fc-table tbody tr:hover {
-    background-color: var(--fc-background);
     background: var(--fc-background);
 }
 
-/* ALERTAS */
+.fc-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.fc-filters {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.fc-filters .fc-input {
+    width: auto;
+    flex: 1 1 160px;
+}
+
+/* 11. Estados */
+
+.fc-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: var(--fc-font-xs);
+    font-weight: 700;
+    line-height: 1.4;
+}
+
+.fc-status-success {
+    background: var(--fc-success-light);
+    color: var(--fc-success);
+}
+
+.fc-status-warning {
+    background: var(--fc-warning-light);
+    color: var(--fc-warning);
+}
+
+.fc-status-danger {
+    background: var(--fc-danger-light);
+    color: var(--fc-danger);
+}
+
+.fc-status-neutral {
+    background: #F1F5F9;
+    color: var(--fc-muted);
+}
+
+/* 12. Alertas */
+
+.fc-alert-success,
+.fc-alert-warning,
+.fc-alert-danger,
+.fc-alert-info {
+    padding: 16px 18px;
+    border: 1px solid var(--alert-border);
+    border-left: 4px solid var(--alert-color);
+    border-radius: 10px;
+    background: var(--alert-background);
+    color: var(--alert-color);
+    font-size: var(--fc-font-sm);
+    line-height: 1.6;
+}
 
 .fc-alert-success {
-    background-color: #F0FDF4;
-    color: #166534;
-    border: 1px solid #BBF7D0;
-    border-radius: 12px;
-    padding: 16px;
+    --alert-background: var(--fc-success-light);
+    --alert-color: var(--fc-success);
+    --alert-border: var(--fc-success-border);
 }
 
 .fc-alert-warning {
-    background-color: #FFFBEB;
-    color: #92400E;
-    border: 1px solid #FDE68A;
-    border-radius: 12px;
-    padding: 16px;
+    --alert-background: var(--fc-warning-light);
+    --alert-color: var(--fc-warning);
+    --alert-border: var(--fc-warning-border);
 }
 
 .fc-alert-danger {
-    background-color: #FEF2F2;
-    color: #991B1B;
-    border: 1px solid #FECACA;
-    border-radius: 12px;
-    padding: 16px;
+    --alert-background: var(--fc-danger-light);
+    --alert-color: var(--fc-danger);
+    --alert-border: var(--fc-danger-border);
 }
 
 .fc-alert-info {
-    background-color: var(--fc-light);
-    color: var(--fc-primary);
-    border: 1px solid var(--fc-border);
-    border-radius: 12px;
-    padding: 16px;
+    --alert-background: var(--fc-light);
+    --alert-color: var(--fc-primary);
+    --alert-border: var(--fc-border);
 }
 
-/* LOGO INSTITUCIONAL */
+/* 13. Identidad institucional */
 
 .fc-logo-inacap {
     width: 115px;
@@ -380,9 +924,7 @@ textarea {
     object-fit: contain;
 }
 
-/* MARCA DE AGUA */
-
-/* FONDO ANIMADO */
+/* 14. Animaciones institucionales */
 
 .fc-login-background {
     position: relative;
@@ -400,7 +942,7 @@ textarea {
     pointer-events: none;
     user-select: none;
     color: rgba(255, 255, 255, .18);
-    animation: fc-float 7s ease-in-out infinite;
+    animation: fc-float 9s ease-in-out infinite;
 }
 
 .fc-floating-delay-1 {
@@ -431,22 +973,20 @@ textarea {
 }
 
 .fc-fade-in {
-    animation: fc-fade-in .6s ease both;
+    animation: fc-fade-in .35s ease both;
 }
 
 .fc-slide-up {
-    animation: fc-slide-up .7s ease both;
+    animation: fc-slide-up .4s ease both;
 }
-
-/* ANIMACIONES */
 
 @keyframes fc-float {
     0%, 100% {
-        transform: translateY(0) rotate(-8deg);
+        transform: translateY(0) rotate(-4deg);
     }
 
     50% {
-        transform: translateY(-22px) rotate(8deg);
+        transform: translateY(-12px) rotate(4deg);
     }
 }
 
@@ -456,7 +996,7 @@ textarea {
     }
 
     to {
-        transform: translate(60px, -40px) scale(1.2);
+        transform: translate(40px, -25px) scale(1.1);
     }
 }
 
@@ -473,7 +1013,7 @@ textarea {
 @keyframes fc-slide-up {
     from {
         opacity: 0;
-        transform: translateY(18px);
+        transform: translateY(10px);
     }
 
     to {
@@ -482,192 +1022,7 @@ textarea {
     }
 }
 
-/* ACCESIBILIDAD */
-
-:focus-visible {
-    outline: 2px solid var(--fc-accent);
-    outline-offset: 3px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-
-    html {
-        scroll-behavior: auto;
-    }
-
-    .fc-floating-element,
-    .fc-glow,
-    .fc-fade-in,
-    .fc-slide-up {
-        animation: none;
-    }
-
-    .fc-card-interactive:hover {
-        transform: none;
-    }
-
-    button,
-    a,
-    input,
-    select,
-    textarea,
-    .fc-card-interactive {
-        transition: none;
-    }
-}
-
-/* DISEÑO RESPONSIVE */
-
-@media (max-width: 640px) {
-
-    .fc-card {
-        padding: 16px;
-        border-radius: 12px;
-    box-shadow: 0 2px 8px rgba(15,23,42,.04);
-}
-
-    .fc-logo-inacap {
-        width: 95px;
-    }
-
-}
-
-/* Tarjetas */
-
-/* Botones */
-
-/* Formularios */
-
-/* Tablas */
-
-.fc-table tbody tr:last-child td {
-    border-bottom: 0;
-}
-
-/* Advertencias y notificaciones */
-
-.fc-alert-success,
-.fc-alert-warning,
-.fc-alert-danger,
-.fc-alert-info {
-    padding: 18px 20px;
-    border-left-width: 4px;
-    border-radius: 10px;
-    font-size: calc(14px * var(--fc-font-scale, 1));
-    line-height: 1.6;
-}
-
-.fc-alert-success {
-    border-left-color: #16A34A;
-}
-
-.fc-alert-warning {
-    border-left-color: #D97706;
-}
-
-.fc-alert-danger {
-    border-left-color: #DC2626;
-}
-
-.fc-alert-info {
-    border-left-color: var(--fc-accent);
-}
-
-@media (max-width: 640px) {
-    .fc-card {
-        padding: 16px;
-    border-radius: 12px;
-    box-shadow: 0 2px 8px rgba(15,23,42,.04);
-}
-
-    .fc-table th,
-    .fc-table td {
-        padding: 13px 14px;
-    font-weight: 400;
-}
-
-    .fc-alert-success,
-    .fc-alert-warning,
-    .fc-alert-danger,
-    .fc-alert-info {
-        padding: 14px 16px;
-    }
-}
-
-html,
-
-button,
-input,
-select,
-textarea {
-    font-family: inherit;
-}
-
-/* FC-NAVEGACION-UNIFICADA */
-
-a.fc-btn-navegacion {
-    display: inline-flex !important;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    min-height: 38px;
-    padding: 9px 14px !important;
-    background: var(--fc-light, #E2EFF7) !important;
-    color: var(--fc-primary, #285574) !important;
-    border: 1px solid var(--fc-border, #D7E6EF) !important;
-    border-radius: 7px !important;
-    font-family: 'Lato', sans-serif;
-    font-size: calc(13px * var(--fc-font-scale, 1)) !important;
-    font-weight: 700 !important;
-    line-height: 1.4;
-    text-decoration: none !important;
-    box-shadow: none !important;
-    box-sizing: border-box;
-    transition: background .15s ease, border-color .15s ease;
-}
-
-a.fc-btn-navegacion:hover {
-    background: var(--fc-sidebar-hover, #D0E5F1) !important;
-    border-color: var(--fc-accent, #356B8C) !important;
-    text-decoration: none !important;
-}
-
-a.fc-btn-navegacion:focus-visible {
-    outline: 2px solid var(--fc-accent, #356B8C);
-    outline-offset: 3px;
-}
-
-a.fc-btn-navegacion .fc-icono-volver {
-    width: 17px;
-    height: 17px;
-    flex-shrink: 0;
-    stroke: currentColor;
-}
-
-/* ==========================================
-   FC-SISTEMA-DISENO-GLOBAL
-   CONFIGURACION CENTRAL DE FARMACONTROL
-   ========================================== */
-
-/* TIPOGRAFIA BASE */
-
-button,
-input,
-select,
-textarea {
-    font-family: inherit;
-}
-
-/* COMPONENTES GLOBALES */
-
-.fc-btn-accion-principal {
-    min-height: var(--fc-button-primary-height);
-    min-width: 210px;
-    padding: 14px 24px;
-    font-size: var(--fc-font-base);
-    font-weight: 700;
-    border-radius: var(--fc-radius-button);
-}
+/* 15. Compatibilidad durante la reconstruccion */
 
 .fc-registro-integrado {
     width: 100%;
@@ -681,7 +1036,6 @@ textarea {
 .fc-registro-integrado > * {
     width: 100%;
     max-width: none;
-    box-sizing: border-box;
 }
 
 .fc-registro-integrado :is(
@@ -691,13 +1045,16 @@ textarea {
     .formulario-unificado,
     .fc-formulario-integrado,
     .mov-formulario-integrado,
-    .tr-formulario-desplegable
+    .tr-formulario-desplegable,
+    .registro-programa,
+    .panel.formulario,
+    .rs-panel,
+    .formulario-integrado
 ) {
-    background: white !important;
-    border: 1px solid var(--fc-border) !important;
-    border-radius: 9px !important;
-    overflow: hidden;
-    box-shadow: 0 3px 12px #243b5308 !important;
+    background: var(--fc-white);
+    border: 1px solid var(--fc-border);
+    border-radius: var(--fc-radius-card);
+    box-shadow: var(--fc-shadow);
 }
 
 .fc-registro-integrado :is(
@@ -706,126 +1063,151 @@ textarea {
     .panel-encabezado,
     .encabezado-formulario,
     .tr-desplegable-header,
-    .fc-formulario-cabecera
+    .fc-formulario-cabecera,
+    .registro-encabezado,
+    .encabezado-panel,
+    .modal-encabezado,
+    .mov-formulario-header
 ) {
+    padding: 20px 24px;
     background: linear-gradient(
-        110deg, var(--fc-light), white
-    ) !important;
-    padding: 20px 24px !important;
+        120deg,
+        var(--fc-light),
+        var(--fc-white)
+    );
     border-bottom: 1px solid var(--fc-border);
 }
 
 .fc-registro-integrado :is(
     .campos-grid,
     .form-grid,
-    .formulario-grid
+    .formulario-grid,
+    .formulario-programa,
+    .rs-form
 ) {
-    gap: 18px 22px !important;
+    gap: 18px;
 }
 
 .fc-registro-integrado :is(
     .acciones-formulario,
     .formulario-acciones,
-    .formulario-inferior
+    .formulario-inferior,
+    .formulario-pie,
+    .registro-acciones
 ) {
-    border-top: 1px solid var(--fc-border);
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 12px;
     padding-top: 18px;
-    margin-top: 20px;
+    margin-top: 18px;
+    border-top: 1px solid var(--fc-border);
 }
 
 .fc-registro-integrado form :is(
     input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]):not([type="range"]),
     select
 ) {
-    min-height: 44px !important;
-    border-radius: 5px !important;
+    min-height: var(--fc-input-height);
+    border-radius: var(--fc-radius-input);
 }
 
 .fc-registro-integrado button[type="submit"] {
+    min-height: var(--fc-button-height);
     background: var(--fc-accent);
-    color: white;
-    min-height: 46px;
-    border-radius: 6px !important;
+    color: var(--fc-white);
+    border-radius: var(--fc-radius-button);
     font-weight: 700;
 }
 
+.fc-registro-integrado button[type="submit"]:disabled {
+    opacity: .55;
+}
+
+/* 16. Adaptacion responsiva */
+
+@media (max-width: 1100px) {
+    .fc-bento-3 {
+        grid-column: span 6;
+    }
+}
+
+@media (max-width: 850px) {
+    .fc-bento-4,
+    .fc-bento-8 {
+        grid-column: 1 / -1;
+    }
+}
+
 @media (max-width: 650px) {
+    .fc-card,
+    .fc-hero {
+        padding: 16px;
+    }
+
+    .fc-title {
+        font-size: 25px;
+    }
+
+    .fc-hero-art {
+        display: none;
+    }
+
+    .fc-bento {
+        gap: 12px;
+    }
+
+    .fc-bento-6 {
+        grid-column: 1 / -1;
+    }
+
+    .fc-form-grid,
     .fc-registro-integrado :is(
         .campos-grid,
         .form-grid,
         .formulario-grid
     ) {
-        grid-template-columns: 1fr !important;
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fc-table th,
+    .fc-table td {
+        padding: 12px;
+    }
+
+    .fc-logo-inacap {
+        width: 95px;
+    }
+
+    .fc-btn-accion-principal {
+        width: 100%;
     }
 }
 
-.fc-registro-integrado :is(
-    .registro-programa,
-    .panel.formulario,
-    .rs-panel,
-    .formulario-integrado
-) {
-    width: 100%;
-    max-width: none;
-    background: #fff !important;
-    border: 1px solid var(--fc-border) !important;
-    border-radius: 9px !important;
-    box-sizing: border-box;
-    box-shadow: 0 3px 12px #243b5308;
+@media (max-width: 360px) {
+    .fc-bento-3 {
+        grid-column: 1 / -1;
+    }
 }
 
-.fc-registro-integrado :is(
-    .registro-encabezado,
-    .encabezado-panel,
-    .modal-encabezado,
-    .mov-formulario-header,
-    .tr-desplegable-header
-) {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    background: linear-gradient(
-        110deg, var(--fc-light), white
-    ) !important;
-    padding: 20px 24px !important;
-    border-bottom: 1px solid var(--fc-border);
-    border-radius: 8px 8px 0 0;
-}
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
 
-.fc-registro-integrado :is(
-    .registro-encabezado,
-    .encabezado-panel,
-    .modal-encabezado,
-    .mov-formulario-header,
-    .tr-desplegable-header,
-    .rs-panel
-) h2 {
-    color: var(--fc-primary) !important;
-    font-size: calc(18px * var(--fc-font-scale, 1)) !important;
-    font-weight: 800 !important;
-}
+    .fc-floating-element,
+    .fc-glow,
+    .fc-fade-in,
+    .fc-slide-up {
+        animation: none;
+    }
 
-.fc-registro-integrado :is(
-    .formulario-programa,
-    .rs-form
-) {
-    gap: 18px !important;
-}
-
-.fc-registro-integrado :is(
-    .formulario-pie,
-    .registro-acciones,
-    .acciones-formulario
-) {
-    display: flex;
-    justify-content: flex-end;
-    flex-wrap: wrap;
-    gap: 12px;
-    border-top: 1px solid var(--fc-border);
-    padding-top: 18px;
-}
-
-.fc-registro-integrado button[type="submit"]:disabled {
-    opacity: .6;
-    cursor: not-allowed;
+    button,
+    a,
+    input,
+    select,
+    textarea,
+    .fc-card-interactive {
+        transition: none;
+    }
 }
