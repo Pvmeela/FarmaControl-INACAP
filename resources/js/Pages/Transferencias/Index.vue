@@ -2,6 +2,15 @@
 import { computed, ref, watch } from 'vue'
 import { Head, Link, useForm } from '@inertiajs/vue3'
 import FarmaLayout from '../../Layouts/FarmaLayout.vue'
+import EncabezadoModulo from '@/Components/EncabezadoModulo.vue'
+import IndicadorModulo from '@/Components/IndicadorModulo.vue'
+import GraficoModulo from '@/Components/GraficoModulo.vue'
+import FormularioIntegrado from '@/Components/FormularioIntegrado.vue'
+import FormularioSeccion from '@/Components/FormularioSeccion.vue'
+import TablaModulo from '@/Components/TablaModulo.vue'
+import PaginacionModulo from '@/Components/PaginacionModulo.vue'
+import FiltrosModulo from '@/Components/FiltrosModulo.vue'
+import AlertaModulo from '@/Components/AlertaModulo.vue'
 
 const props = defineProps({
     entorno: String,
@@ -488,46 +497,8 @@ function seleccionarDestino(nombre) {
 
             <!-- ENCABEZADO PRINCIPAL -->
 
-            <section class="fc-hero tr-hero">
-
-                <div class="tr-hero-superior">
-                    <span class="tr-entorno">
-                        <i></i>
-                        {{ nombreEntorno }}
-                    </span>
-
-                    <Link
-                        href="/dashboard"
-                        class="fc-btn fc-btn-secondary fc-btn-navegacion"
-                    >
-                        <svg class="tr-icono" viewBox="0 0 24 24">
-                            <path :d="iconos.volver" />
-                        </svg>
-                        Volver al menú
-                    </Link>
-                </div>
-
-                <div class="tr-hero-central">
-
-                    <div class="fc-hero-content">
-                        <div class="tr-breadcrumb">
-                            Logística e inventario
-                            <span>/</span>
-                            Transferencias
-                        </div>
-
-                        <h1 class="fc-title">
-                            Transferencias internas
-                        </h1>
-
-                        <p class="fc-description">
-                            Gestiona el traslado de medicamentos entre
-                            las ubicaciones de la farmacia, consulta
-                            las existencias y conserva la trazabilidad
-                            de cada transferencia.
-                        </p>
-
-                        <button
+            <EncabezadoModulo variante="bento" titulo="Transferencias internas" descripcion="Gestiona el traslado de medicamentos entre las ubicaciones de la farmacia, consulta las existencias y conserva la trazabilidad de cada transferencia." :icono="iconos.transferencia" seccion="Logística e inventario" :modulos="['Inventario y lotes', 'Transferencias']" :rutas="['/lotes', '/transferencias']">
+<button
                             type="button"
                             class="fc-btn fc-btn-primary fc-btn-accion-principal"
                             :disabled="form.processing"
@@ -547,124 +518,12 @@ function seleccionarDestino(nombre) {
                                 ? 'Cancelar transferencia'
                                 : 'Nueva transferencia' }}
                         </button>
-                    </div>
-
-                    <div class="tr-hero-art" aria-hidden="true">
-                        <svg viewBox="0 0 240 155">
-                            <circle
-                                cx="120"
-                                cy="77"
-                                r="65"
-                                fill="var(--fc-light)"
-                                opacity=".65"
-                            />
-
-                            <rect
-                                x="12"
-                                y="35"
-                                width="85"
-                                height="85"
-                                rx="15"
-                                fill="var(--fc-white)"
-                                stroke="var(--fc-border)"
-                            />
-
-                            <rect
-                                x="143"
-                                y="35"
-                                width="85"
-                                height="85"
-                                rx="15"
-                                fill="var(--fc-white)"
-                                stroke="var(--fc-border)"
-                            />
-
-                            <g
-                                stroke="var(--fc-primary)"
-                                stroke-width="1.8"
-                                stroke-linejoin="round"
-                            >
-                                <path
-                                    d="M28 65L54 52L80 65L54 78Z"
-                                    fill="var(--fc-light)"
-                                />
-                                <path
-                                    d="M28 65V94L54 107V78Z"
-                                    fill="var(--fc-sidebar-activo)"
-                                />
-                                <path
-                                    d="M54 78V107L80 94V65Z"
-                                    fill="var(--fc-decoracion)"
-                                />
-
-                                <path
-                                    d="M159 65L185 52L211 65L185 78Z"
-                                    fill="var(--fc-light)"
-                                />
-                                <path
-                                    d="M159 65V94L185 107V78Z"
-                                    fill="var(--fc-sidebar-activo)"
-                                />
-                                <path
-                                    d="M185 78V107L211 94V65Z"
-                                    fill="var(--fc-decoracion)"
-                                />
-                            </g>
-
-                            <g
-                                fill="none"
-                                stroke="var(--fc-accent)"
-                                stroke-width="3"
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                            >
-                                <path d="M105 67H135L126 58" />
-                                <path d="M135 67L126 76" />
-                                <path d="M135 89H105L114 80" />
-                                <path d="M105 89L114 98" />
-                            </g>
-                        </svg>
-                    </div>
-
-                </div>
-            </section>
+</EncabezadoModulo>
 
             <!-- FORMULARIO -->
 
             <Transition name="tr-desplegar">
-                <section
-                    v-if="mostrarFormulario"
-                    id="formulario-transferencia"
-                    class="fc-card tr-form-card"
-                >
-                    <header class="tr-panel-header tr-gradient">
-                        <div class="tr-header-icon">
-                            <svg class="tr-icono" viewBox="0 0 24 24">
-                                <path :d="iconos.transferencia" />
-                            </svg>
-                        </div>
-
-                        <div class="tr-header-text">
-                            <h2 class="fc-section-title">
-                                Registrar transferencia
-                            </h2>
-                            <p class="fc-description">
-                                Completa los antecedentes del traslado.
-                            </p>
-                        </div>
-
-                        <button
-                            type="button"
-                            class="fc-btn fc-btn-secondary tr-icon-button"
-                            aria-label="Cerrar formulario"
-                            :disabled="form.processing"
-                            @click="alternarFormulario"
-                        >
-                            <svg class="tr-icono" viewBox="0 0 24 24">
-                                <path :d="iconos.cerrar" />
-                            </svg>
-                        </button>
-                    </header>
+                <FormularioIntegrado v-if="mostrarFormulario" id="formulario-transferencia" titulo="Registrar transferencia" descripcion="Completa los antecedentes del traslado." :icono="iconos.transferencia" :procesando="form.processing" @cerrar="alternarFormulario">
 
                     <form
                         class="tr-form"
@@ -672,16 +531,7 @@ function seleccionarDestino(nombre) {
                     >
                         <div class="fc-form-grid">
 
-                            <div class="fc-form-full tr-form-section">
-                                <svg class="tr-icono" viewBox="0 0 24 24">
-                                    <path :d="iconos.medicamento" />
-                                </svg>
-
-                                <div>
-                                    <h3>Medicamento y existencias</h3>
-                                    <p>Selecciona el producto y su lote.</p>
-                                </div>
-                            </div>
+                            <FormularioSeccion class="fc-form-full" titulo="Medicamento y existencias" descripcion="Selecciona el producto y su lote." :icono="iconos.medicamento"><div class="fc-form-grid">
 
                             <div class="fc-form-full">
                                 <label for="lote" class="fc-label">
@@ -792,16 +642,8 @@ function seleccionarDestino(nombre) {
                                 </div>
                             </div>
 
-                            <div class="fc-form-full tr-form-section">
-                                <svg class="tr-icono" viewBox="0 0 24 24">
-                                    <path :d="iconos.transferencia" />
-                                </svg>
-
-                                <div>
-                                    <h3>Origen y destino</h3>
-                                    <p>Define las ubicaciones del traslado.</p>
-                                </div>
-                            </div>
+                            </div></FormularioSeccion>
+<FormularioSeccion class="fc-form-full" titulo="Origen y destino" descripcion="Define las ubicaciones del traslado." :icono="iconos.transferencia"><div class="fc-form-grid">
 
                             <div>
                                 <label for="origen" class="fc-label">
@@ -871,16 +713,8 @@ function seleccionarDestino(nombre) {
                                 </p>
                             </div>
 
-                            <div class="fc-form-full tr-form-section">
-                                <svg class="tr-icono" viewBox="0 0 24 24">
-                                    <path :d="iconos.documento" />
-                                </svg>
-
-                                <div>
-                                    <h3>Detalles del traslado</h3>
-                                    <p>Indica la cantidad y su motivo.</p>
-                                </div>
-                            </div>
+                            </div></FormularioSeccion>
+<FormularioSeccion class="fc-form-full" titulo="Detalles del traslado" descripcion="Indica la cantidad y su motivo." :icono="iconos.documento"><div class="fc-form-grid">
 
                             <div>
                                 <label for="cantidad" class="fc-label">
@@ -1004,7 +838,7 @@ function seleccionarDestino(nombre) {
                                     {{ error }}
                                 </p>
                             </div>
-                        </div>
+                        </div></FormularioSeccion></div>
 
                         <div class="fc-form-actions tr-form-actions">
                             <button
@@ -1040,62 +874,16 @@ function seleccionarDestino(nombre) {
                             </button>
                         </div>
                     </form>
-                </section>
+                </FormularioIntegrado>
             </Transition>
 
             <!-- CONFIRMACIÓN -->
 
-            <div
-                v-if="mensajeExito"
-                class="tr-success"
-                role="status"
-            >
-                <svg class="tr-icono" viewBox="0 0 24 24">
-                    <path :d="iconos.check" />
-                </svg>
-
-                {{ mensajeExito }}
-
-                <button
-                    type="button"
-                    aria-label="Cerrar mensaje"
-                    @click="mensajeExito = ''"
-                >
-                    <svg class="tr-icono" viewBox="0 0 24 24">
-                        <path :d="iconos.cerrar" />
-                    </svg>
-                </button>
-            </div>
+            <AlertaModulo v-if="mensajeExito" tipo="success" :mensaje="mensajeExito" cerrable @cerrar="mensajeExito = ''" />
 
             <!-- INDICADORES -->
 
-            <section class="tr-kpi-grid">
-                <article
-                    v-for="indicador in indicadores"
-                    :key="indicador.titulo"
-                    class="fc-stat tr-stat"
-                >
-                    <div class="tr-stat-top">
-                        <span class="fc-stat-label">
-                            {{ indicador.titulo }}
-                        </span>
-
-                        <div class="fc-stat-icon">
-                            <svg class="tr-icono" viewBox="0 0 24 24">
-                                <path :d="indicador.icono" />
-                            </svg>
-                        </div>
-                    </div>
-
-                    <strong class="fc-stat-value">
-                        {{ formatearNumero(indicador.valor) }}
-                    </strong>
-
-                    <small class="fc-stat-description">
-                        {{ indicador.descripcion }}
-                    </small>
-                </article>
-            </section>
+            <section class="tr-kpi-grid"><IndicadorModulo v-for="(indicador, i) in indicadores" :key="indicador.titulo" :titulo="indicador.titulo" :valor="formatearNumero(indicador.valor)" :descripcion="indicador.descripcion" :icono="indicador.icono" :tipo="i === 0 ? 'primary' : 'neutral'" /></section>
 
             <!-- DISTRIBUCIÓN INTERNA -->
 
@@ -1173,194 +961,9 @@ function seleccionarDestino(nombre) {
             <!-- GRÁFICOS -->
 
             <section class="tr-analytics">
-
-                <article class="fc-card tr-chart-card">
-                    <header class="tr-chart-header">
-                        <div class="tr-header-icon">
-                            <svg class="tr-icono" viewBox="0 0 24 24">
-                                <path :d="iconos.grafico" />
-                            </svg>
-                        </div>
-
-                        <div>
-                            <h3 class="fc-section-title">
-                                Actividad de transferencias
-                            </h3>
-                            <p class="fc-description">
-                                Unidades trasladadas por día
-                            </p>
-                        </div>
-
-                        <span class="tr-period">
-                            Últimos 7 días
-                        </span>
-                    </header>
-
-                    <div class="tr-chart-total">
-                        <strong>{{ formatearNumero(totalSemana) }}</strong>
-                        <span>unidades durante el periodo</span>
-                    </div>
-
-                    <div class="tr-line-chart">
-                        <svg
-                            viewBox="0 0 460 205"
-                            role="img"
-                            aria-label="Unidades transferidas durante los últimos siete días"
-                        >
-                            <g v-for="i in 5" :key="i">
-                                <line
-                                    x1="44"
-                                    x2="428"
-                                    :y1="24 + (i - 1) * 35"
-                                    :y2="24 + (i - 1) * 35"
-                                    class="tr-chart-grid"
-                                />
-
-                                <text
-                                    x="35"
-                                    :y="28 + (i - 1) * 35"
-                                    text-anchor="end"
-                                    class="tr-axis-text"
-                                >
-                                    {{ formatearNumero(
-                                        maximoGrafico * (5 - i) / 4
-                                    ) }}
-                                </text>
-                            </g>
-
-                            <polygon
-                                :points="areaGrafico"
-                                class="tr-chart-area"
-                            />
-
-                            <polyline
-                                :points="lineaGrafico"
-                                class="tr-chart-line"
-                            />
-
-                            <g
-                                v-for="punto in puntosGrafico"
-                                :key="punto.clave"
-                            >
-                                <circle
-                                    :cx="punto.x"
-                                    :cy="punto.y"
-                                    r="4"
-                                    class="tr-chart-point"
-                                >
-                                    <title>
-                                        {{ punto.etiqueta }}:
-                                        {{ punto.cantidad }} unidades
-                                    </title>
-                                </circle>
-
-                                <text
-                                    v-if="punto.cantidad > 0"
-                                    :x="punto.x"
-                                    :y="punto.y - 10"
-                                    text-anchor="middle"
-                                    class="tr-chart-value"
-                                >
-                                    {{ punto.cantidad }}
-                                </text>
-
-                                <text
-                                    :x="punto.x"
-                                    y="187"
-                                    text-anchor="middle"
-                                    class="tr-axis-text"
-                                >
-                                    {{ punto.etiqueta }}
-                                </text>
-                            </g>
-                        </svg>
-                    </div>
-
-                    <footer class="tr-chart-footer">
-                        <i class="tr-line-legend"></i>
-                        Unidades transferidas
-
-                        <span v-if="!totalSemana">
-                            Sin actividad en este periodo
-                        </span>
-                    </footer>
-                </article>
-
-                <article class="fc-card tr-chart-card">
-                    <header class="tr-chart-header">
-                        <div class="tr-header-icon">
-                            <svg class="tr-icono" viewBox="0 0 24 24">
-                                <path :d="iconos.circular" />
-                            </svg>
-                        </div>
-
-                        <div>
-                            <h3 class="fc-section-title">
-                                Distribución por destino
-                            </h3>
-
-                            <p class="fc-description">
-                                Unidades trasladadas por ubicación
-                            </p>
-                        </div>
-                    </header>
-
-                    <div class="tr-donut-container">
-                        <div
-                            class="tr-donut"
-                            :style="{ background: fondoCircular }"
-                            role="img"
-                            aria-label="Distribución de unidades por destino"
-                        >
-                            <div class="tr-donut-center">
-                                <strong>
-                                    {{ formatearNumero(unidadesTransferidas) }}
-                                </strong>
-                                <span>Unidades</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div
-                        v-if="segmentos.length"
-                        class="tr-donut-legend"
-                    >
-                        <button
-                            v-for="item in segmentos"
-                            :key="item.nombre"
-                            type="button"
-                            class="tr-legend-row"
-                            :class="{
-                                'tr-legend-active':
-                                    filtroDestino === item.nombre
-                            }"
-                            :disabled="item.nombre === 'Sin ubicación identificada'"
-                            :aria-pressed="filtroDestino === item.nombre"
-                            @click="seleccionarDestino(item.nombre)"
-                        >
-                            <i :style="{ background: item.color }"></i>
-                            <span>{{ item.nombre }}</span>
-
-                            <strong>
-                                {{ formatearNumero(item.cantidad) }} uds.
-                            </strong>
-
-                            <small>
-                                {{ item.porcentaje.toFixed(1) }}%
-                            </small>
-                        </button>
-                    </div>
-
-                    <p v-else class="tr-empty-chart">
-                        Aún no existen transferencias registradas.
-                    </p>
-
-                    <footer class="tr-chart-footer">
-                        Distribución del historial disponible
-                    </footer>
-                </article>
-
-            </section>
+<GraficoModulo titulo="Actividad de transferencias" descripcion="Unidades trasladadas por día · Últimos 7 días" tipo="actividad" unidad="Unidades" :etiquetas="actividad.map(d => d.etiqueta)" :series="[{ etiqueta: 'Unidades transferidas', valores: actividad.map(d => d.cantidad) }]" mensaje-vacio="Sin actividad en este periodo"><template #pie>{{ formatearNumero(totalSemana) }} unidades durante el periodo</template></GraficoModulo>
+<GraficoModulo titulo="Distribución por destino" descripcion="Unidades trasladadas por ubicación" tipo="dona" unidad="Unidades" :datos="distribucion.map(d => ({ etiqueta: d.nombre, valor: d.cantidad, clave: d.nombre }))" interactivo :seleccionado="filtroDestino" @seleccionar="$event !== 'Sin ubicación identificada' && seleccionarDestino($event)" mensaje-vacio="Aún no existen transferencias registradas."><template #pie>Distribución del historial disponible</template></GraficoModulo>
+</section>
 
             <!-- HISTORIAL -->
 
@@ -1383,27 +986,7 @@ function seleccionarDestino(nombre) {
                     </div>
                 </header>
 
-                <div class="tr-filters">
-
-                    <div class="tr-search">
-                        <svg
-                            class="tr-icono tr-search-icon"
-                            viewBox="0 0 24 24"
-                            aria-hidden="true"
-                        >
-                            <path :d="iconos.buscar" />
-                        </svg>
-
-                        <input
-                            v-model="busqueda"
-                            class="fc-input tr-search-input"
-                            type="search"
-                            aria-label="Buscar transferencias"
-                            placeholder="Buscar código, medicamento, lote..."
-                        />
-                    </div>
-
-                    <select
+                <FiltrosModulo v-model="busqueda" placeholder="Buscar código, medicamento, lote..." :filtros-activos="!!busqueda || !!filtroDestino" @limpiar="limpiarFiltros"><select
                         v-model="filtroDestino"
                         class="fc-input tr-filter-select"
                         aria-label="Filtrar por destino"
@@ -1419,20 +1002,9 @@ function seleccionarDestino(nombre) {
                         >
                             {{ destino }}
                         </option>
-                    </select>
+                    </select></FiltrosModulo>
 
-                    <button
-                        v-if="busqueda || filtroDestino"
-                        type="button"
-                        class="fc-btn fc-btn-secondary"
-                        @click="limpiarFiltros"
-                    >
-                        Limpiar filtros
-                    </button>
-                </div>
-
-                <div class="fc-table-container">
-                    <table class="fc-table tr-table">
+                <TablaModulo etiqueta="Historial de transferencias" ancho-minimo="1100px">
                         <thead>
                             <tr>
                                 <th>Código</th>
@@ -1532,47 +1104,9 @@ function seleccionarDestino(nombre) {
                                 </td>
                             </tr>
                         </tbody>
-                    </table>
-                </div>
+                    </TablaModulo>
 
-                <footer class="tr-table-footer">
-                    <span>
-                        Mostrando {{ transferenciasPaginadas.length }}
-                        de {{ transferenciasFiltradas.length }}
-                        resultados · {{ transferencias.length }}
-                        transferencias registradas.
-                    </span>
-
-                    <div class="tr-pagination">
-                        <button
-                            type="button"
-                            class="fc-btn fc-btn-secondary tr-icon-button"
-                            aria-label="Página anterior"
-                            :disabled="pagina <= 1"
-                            @click="pagina--"
-                        >
-                            <svg class="tr-icono" viewBox="0 0 24 24">
-                                <path :d="iconos.izquierda" />
-                            </svg>
-                        </button>
-
-                        <span>
-                            {{ pagina }} / {{ totalPaginas }}
-                        </span>
-
-                        <button
-                            type="button"
-                            class="fc-btn fc-btn-secondary tr-icon-button"
-                            aria-label="Página siguiente"
-                            :disabled="pagina >= totalPaginas"
-                            @click="pagina++"
-                        >
-                            <svg class="tr-icono" viewBox="0 0 24 24">
-                                <path :d="iconos.derecha" />
-                            </svg>
-                        </button>
-                    </div>
-                </footer>
+                <PaginacionModulo :pagina-actual="pagina" :total-paginas="totalPaginas" :total-registros="transferenciasFiltradas.length" :primer-registro="transferenciasFiltradas.length ? (pagina - 1) * registrosPorPagina + 1 : 0" :ultimo-registro="Math.min(pagina * registrosPorPagina, transferenciasFiltradas.length)" :registros-por-pagina="registrosPorPagina" :opciones="[10]" @cambiar-pagina="pagina = $event" />
             </section>
 
         </div>
