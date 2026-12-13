@@ -3,6 +3,9 @@ import { computed } from 'vue'
 import { Head, Link, usePage } from '@inertiajs/vue3'
 
 import FarmaLayout from '@/Layouts/FarmaLayout.vue'
+import IndicadorModulo from '@/Components/IndicadorModulo.vue'
+import AlertaModulo from '@/Components/AlertaModulo.vue'
+import GraficoModulo from '@/Components/GraficoModulo.vue'
 
 const page = usePage()
 
@@ -88,32 +91,24 @@ const indicadores = computed(() => [
         cantidad: Number(props.alertas?.quiebres_stock ?? 0),
         descripcion: 'Medicamentos sin stock utilizable',
         icono: 'alerta',
-        color: '#B91C1C',
-        fondo: '#FEF2F2',
     },
     {
         nombre: 'Stock bajo',
         cantidad: Number(props.alertas?.stock_bajo ?? 0),
         descripcion: 'Medicamentos bajo el mínimo configurado',
         icono: 'stock',
-        color: '#C2410C',
-        fondo: '#FFF7ED',
     },
     {
         nombre: 'Próximos a vencer',
         cantidad: Number(props.alertas?.proximos_vencer ?? 0),
         descripcion: 'Lotes con vencimiento cercano',
         icono: 'reloj',
-        color: '#A16207',
-        fondo: '#FFFBEB',
     },
     {
         nombre: 'Lotes vencidos',
         cantidad: Number(props.alertas?.lotes_vencidos ?? 0),
         descripcion: 'Lotes vencidos con existencias',
         icono: 'vencido',
-        color: '#B91C1C',
-        fondo: '#FEF2F2',
     },
 ])
 
@@ -127,6 +122,7 @@ const totalAlertas = computed(() =>
 // MÓDULOS EXISTENTES
 
 const descripcionesAccesos = {
+    '/caja': 'Apertura, cierre y cuadratura de caja diaria.',
     '/convenios': 'Convenios, seguros y beneficios.',
 
     '/medicamentos': 'Consulta y gestión del catálogo.',
@@ -146,6 +142,7 @@ const descripcionesAccesos = {
 }
 
 Object.assign(iconos, {
+    caja: 'M3 5h18v14H3z M3 10h18 M7 15h4 M16 15h2',
     reposicion: 'M20 7v5h-5 M4 17v-5h5 M5 9a8 8 0 0 1 13-4l2 2 M4 17l2 2a8 8 0 0 0 13-4',
     proveedores: 'M3 4h12v13H3z M15 8h4l3 4v5h-7 M7 20h.01 M18 20h.01',
     compras: 'M6 3h12v18H6z M9 9h6 M9 13h6 M9 17h4',
@@ -159,7 +156,7 @@ function accesosDashboard(modulos, administrador) {
         descripcion: descripcionesAccesos[modulo.ruta] ?? '',
     }))
 
-    if (administrador) {
+    if (administrador && !disponibles.some(m => m.enlace === '/usuarios')) {
         disponibles.push({
             nombre: 'Usuarios',
             enlace: '/usuarios',
@@ -171,6 +168,8 @@ function accesosDashboard(modulos, administrador) {
     return disponibles
 }
 
+const datosAlertas = computed(() => indicadores.value.map(item => ({ etiqueta: item.nombre, valor: item.cantidad, clave: item.icono })))
+const tipoIndicador = item => item.cantidad === 0 ? 'success' : ['alerta', 'vencido'].includes(item.icono) ? 'danger' : 'warning'
 </script>
 
 <template>
@@ -193,6 +192,7 @@ function accesosDashboard(modulos, administrador) {
 
 
                     <div class="bienvenida-contenido">
+                        <span class="entorno-etiqueta"><span></span>{{ entornoActual === 'cesfam' ? 'FARMACIA ASISTENCIAL · CESFAM' : entornoActual === 'privada' ? 'FARMACIA PRIVADA' : 'FARMACONTROL' }}</span>
 
                         <h2>
                             ¡Bienvenido/a, {{ nombreUsuario }}!
@@ -222,6 +222,15 @@ function accesosDashboard(modulos, administrador) {
 
                     </div>
 
+                    <svg class="bienvenida-ilustracion" viewBox="0 0 280 160" fill="none" aria-hidden="true">
+                        <circle cx="150" cy="80" r="72" fill="currentColor" opacity=".07"/>
+                        <rect x="67" y="28" width="130" height="105" rx="13" fill="white" fill-opacity=".8" stroke="currentColor" stroke-width="2"/>
+                        <rect x="80" y="43" width="104" height="18" rx="5" fill="currentColor" opacity=".12"/>
+                        <path d="M92 52h37M90 112V80M90 112h83M103 101l20-19 18 10 26-23" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                        <rect x="174" y="87" width="65" height="49" rx="10" fill="white" stroke="currentColor" stroke-width="2"/>
+                        <path d="M206 98v27M193 111.5h26" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>
+                        <g transform="rotate(-35 52 106)"><rect x="35" y="79" width="34" height="54" rx="17" fill="white" stroke="currentColor" stroke-width="2"/><path d="M35 106h34" stroke="currentColor" stroke-width="2"/></g>
+                    </svg>
                 </section>
 
                 <section
@@ -243,93 +252,17 @@ function accesosDashboard(modulos, administrador) {
 
                     </div>
 
-                    <div
-                        class="fc-aviso-inventario"
-                        :class="totalAlertas > 0
-                            ? 'fc-aviso-pendiente'
-                            : 'fc-aviso-correcto'"
-                        role="status"
-                    >
-                        <div class="fc-aviso-icono">
-                            <svg class="icono" viewBox="0 0 24 24">
-                                <path :d="totalAlertas > 0
-                                    ? iconos.alerta
-                                    : iconos.check"/>
-                            </svg>
-                        </div>
-
-                        <div class="fc-aviso-texto">
-                            <strong>
-                                {{ totalAlertas > 0
-                                    ? '¡Atención! El inventario requiere revisión'
-                                    : 'Inventario sin alertas registradas' }}
-                            </strong>
-
-                            <p>
-                                {{ totalAlertas > 0
-                                    ? 'Se registran ' + totalAlertas +
-                                      ' alertas de stock y vencimiento.'
-                                    : 'No se registran alertas de stock ni vencimiento.' }}
-                            </p>
-                        </div>
-
-                        <Link href="/lotes" class="fc-aviso-boton">
-                            Revisar inventario
-                            <svg class="icono" viewBox="0 0 24 24">
-                                <path :d="iconos.flecha"/>
-                            </svg>
-                        </Link>
-
+                    <AlertaModulo :tipo="totalAlertas > 0 ? 'warning' : 'success'"
+                        :titulo="totalAlertas > 0 ? 'El inventario requiere revisión' : 'Inventario sin alertas registradas'"
+                        :mensaje="totalAlertas > 0 ? 'Se registran ' + totalAlertas + ' alertas de stock y vencimiento.' : 'No se registran alertas de stock ni vencimiento.'" />
+                    <div class="dashboard-kpis">
+                        <IndicadorModulo v-for="indicador in indicadores" :key="indicador.nombre"
+                            :titulo="indicador.nombre" :valor="indicador.cantidad"
+                            :descripcion="indicador.descripcion" :tipo="tipoIndicador(indicador)"
+                            :icono="iconos[indicador.icono]" />
                     </div>
-
-                    <div class="indicadores-grid">
-
-                        <article
-                            v-for="indicador in indicadores"
-                            :key="indicador.nombre"
-                            class="indicador"
-                            :class="{
-                                'indicador-sin-alertas':
-                                    indicador.cantidad === 0
-                            }"
-                            :style="{
-                                '--indicador-color': indicador.color,
-                                '--indicador-fondo': indicador.fondo
-                            }"
-                        >
-
-                            <div class="indicador-superior">
-
-                                <div class="indicador-icono">
-
-                                    <svg class="icono" viewBox="0 0 24 24">
-                                        <path :d="iconos[indicador.icono]"/>
-                                    </svg>
-
-                                </div>
-
-                                <span class="indicador-estado">
-                                    {{ indicador.cantidad > 0
-                                        ? 'Revisar'
-                                        : 'Sin alertas' }}
-                                </span>
-
-                            </div>
-
-                            <p class="indicador-nombre">
-                                {{ indicador.nombre }}
-                            </p>
-
-                            <strong class="indicador-numero">
-                                {{ indicador.cantidad }}
-                            </strong>
-
-                            <p class="indicador-descripcion">
-                                {{ indicador.descripcion }}
-                            </p>
-
-                        </article>
-
+                    <div class="dashboard-grafico" v-if="totalAlertas > 0">
+                        <GraficoModulo titulo="Distribución de alertas" descripcion="Cantidad de alertas por categoría; no representa medicamentos únicos." tipo="barras" :datos="datosAlertas" unidad="alertas" />
                     </div>
 
                     <div class="nota-inventario">
@@ -397,7 +330,7 @@ function accesosDashboard(modulos, administrador) {
                             <div class="modulo-icono">
 
                                 <svg class="icono" viewBox="0 0 24 24">
-                                    <path :d="iconos[modulo.icono]"/>
+                                    <path :d="iconos[modulo.icono] || iconos.inventario"/>
                                 </svg>
 
                             </div>
@@ -547,176 +480,17 @@ function accesosDashboard(modulos, administrador) {
     font-size: var(--fc-font-sm);
 }
 
-/* Aviso de inventario */
-
-.fc-aviso-inventario {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 12px;
-    padding: 13px 16px;
-    margin-bottom: 16px;
-    border: 1px solid;
-    border-left-width: 3px;
-    border-radius: var(--fc-radius-card);
-}
-
-.fc-aviso-pendiente {
-    background: #FFF7F7;
-    border-color: #F1D4D4;
-    border-left-color: #B91C1C;
-    color: #991B1B;
-}
-
-.fc-aviso-correcto {
-    background: #F5FBF6;
-    border-color: #DED0F0;
-    border-left-color: #15803D;
-    color: #166534;
-}
-
-.fc-aviso-icono {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 34px;
-    height: 34px;
-    flex-shrink: 0;
-}
-
-.fc-aviso-icono .icono {
-    width: 23px;
-    height: 23px;
-}
-
-.fc-aviso-texto {
-    flex: 1;
-    min-width: min(100%, 180px);
-}
-
-.fc-aviso-texto strong {
-    display: block;
-    font-size: var(--fc-font-base);
-    font-weight: 700;
-    line-height: 1.4;
-}
-
-.fc-aviso-texto p {
-    margin-top: 3px;
-    font-size: var(--fc-font-xs);
-    line-height: 1.5;
-}
-
-.fc-aviso-boton {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 9px;
-    padding: 8px 10px;
-    color: inherit;
-    border-radius: var(--fc-radius-button);
-    font-size: var(--fc-font-xs);
-    font-weight: 700;
-    text-decoration: none;
-}
-
-.fc-aviso-boton:hover {
-    background: rgba(0, 0, 0, .035);
-}
-
-.fc-aviso-boton .icono {
-    width: 17px;
-    height: 17px;
-}
-
-/* Indicadores */
-
-.indicadores-grid {
-    display: grid;
-    grid-template-columns:
-        repeat(auto-fit, minmax(min(100%, 175px), 1fr));
-    gap: 12px;
-}
-
-.indicador {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    min-height: 138px;
-    padding: 15px;
-    background: white;
-    border: 1px solid var(--fc-border);
-    border-radius: var(--fc-radius-card);
-    box-shadow: 0 2px 5px rgba(15, 23, 42, .025);
-    transition: border-color .2s, box-shadow .2s;
-}
-
-.indicador:hover {
-    border-color: var(--indicador-color);
-    box-shadow: 0 4px 12px rgba(15, 23, 42, .05);
-}
-
-.indicador-superior {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 7px;
-    margin-bottom: 10px;
-}
-
-.indicador-icono {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 34px;
-    height: 34px;
-    border-radius: 8px;
-    background: var(--indicador-fondo);
-    color: var(--indicador-color);
-}
-
-.indicador-icono .icono {
-    width: 19px;
-    height: 19px;
-}
-
-.indicador-estado {
-    padding: 4px 7px;
-    border-radius: 5px;
-    background: var(--indicador-fondo);
-    color: var(--indicador-color);
-    font-size: calc(10px * var(--fc-font-scale, 1));
-    font-weight: 700;
-}
-
-.indicador-nombre {
-    color: var(--fc-text);
-    font-size: var(--fc-font-sm);
-    font-weight: 700;
-}
-
-.indicador-numero {
-    display: block;
-    margin-top: 6px;
-    color: var(--indicador-color);
-    font-size: calc(32px * var(--fc-font-scale, 1));
-    font-weight: 900;
-    font-variant-numeric: tabular-nums;
-    line-height: 1.15;
-}
-
-.indicador-descripcion {
-    margin-top: 5px;
-    color: var(--fc-muted);
-    font-size: var(--fc-font-xs);
-    line-height: 1.4;
-}
-
-.indicador-sin-alertas {
-    --indicador-color: #15803D !important;
-    --indicador-fondo: #F0FDF4 !important;
-}
+/* Indicadores compartidos */
+.dashboard-kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-top:16px; }
+.dashboard-grafico { margin-top:16px; }
+.bienvenida { min-height: 170px; gap:24px; overflow:hidden; }
+.bienvenida-contenido { flex:1; }
+.bienvenida-ilustracion { width: min(30%, 280px); flex-shrink:0; color:var(--fc-primary); }
+.entorno-etiqueta { display:inline-flex; align-items:center; gap:7px; background:white; border-radius:6px; padding:6px 10px; font-size:11px; font-weight:800; margin-bottom:12px; }
+.entorno-etiqueta span { width:7px; height:7px; border-radius:50%; background:var(--fc-accent); }
+@media(max-width:1050px) { .dashboard-kpis {grid-template-columns:repeat(2,minmax(0,1fr));} }
+@media(max-width:600px) { .bienvenida-ilustracion {display:none;} }
+@media(max-width:420px) { .dashboard-kpis {grid-template-columns:1fr;} }
 
 /* Nota de inventario */
 
@@ -883,39 +657,21 @@ function accesosDashboard(modulos, administrador) {
         font-size: var(--fc-font-lg);
     }
 
-    .indicador {
-        padding: 12px;
-    }
 
-    .indicador-numero {
-        font-size: calc(29px * var(--fc-font-scale, 1));
-    }
 }
 
 @media (max-width: 480px) {
-    .indicadores-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 8px;
-    }
 
     .modulos-grid {
         grid-template-columns: 1fr;
     }
 
-    .fc-aviso-boton {
-        width: 100%;
-        justify-content: flex-end;
-    }
 }
 
 @media (max-width: 340px) {
-    .indicadores-grid {
-        grid-template-columns: 1fr;
-    }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .indicador,
     .modulo,
     .modulo-icono,
     .modulo-flecha {
