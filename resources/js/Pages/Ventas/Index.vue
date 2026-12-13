@@ -1,4 +1,9 @@
 <script setup>
+import AlertaModulo from '@/Components/AlertaModulo.vue'
+import EstadoModulo from '@/Components/EstadoModulo.vue'
+import FiltrosModulo from '@/Components/FiltrosModulo.vue'
+import TablaModulo from '@/Components/TablaModulo.vue'
+import IndicadorModulo from '@/Components/IndicadorModulo.vue'
 import EncabezadoModulo from '@/Components/EncabezadoModulo.vue'
 
 import { computed, ref, nextTick } from 'vue'
@@ -1354,51 +1359,13 @@ function irHistorial() {
             <!-- MENSAJE DE ÉXITO -->
 
             <Transition>
-                <div
-                    v-if="mensajeExito"
-                    class="mensaje-exito"
-                    role="status"
-                >
-                    <div class="icono-exito">
-                        <svg viewBox="0 0 24 24">
-                            <path :d="iconos.check" />
-                        </svg>
-                    </div>
-
-                    <div>
-                        <strong>Operación completada</strong>
-                        <p>{{ mensajeExito }}</p>
-                    </div>
-                </div>
+                <AlertaModulo v-if="mensajeExito" titulo="Operación completada" :mensaje="mensajeExito" tipo="success" />
             </Transition>
 
             <!-- INDICADORES -->
 
             <section class="indicadores">
-                <article
-                    v-for="indicador in indicadores"
-                    :key="indicador.titulo"
-                    class="tarjeta-indicador"
-                >
-                    <div class="indicador-superior">
-                        <span>{{ indicador.titulo }}</span>
-
-                        <div
-                            class="icono-indicador"
-                            :class="indicador.color"
-                        >
-                            <svg viewBox="0 0 24 24">
-                                <path :d="iconos[indicador.icono]" />
-                            </svg>
-                        </div>
-                    </div>
-
-                    <strong class="valor-indicador">
-                        {{ indicador.valor }}
-                    </strong>
-
-                    <p>{{ indicador.descripcion }}</p>
-                </article>
+                <IndicadorModulo v-for="(indicador, i) in indicadores" :key="indicador.titulo" :titulo="indicador.titulo" :valor="indicador.valor" :descripcion="indicador.descripcion" :icono="iconos[indicador.icono]" :tipo="i === 0 ? 'primary' : indicador.color === 'verde' ? 'success' : 'neutral'" />
             </section>
 
             <!-- PUNTO DE VENTA -->
@@ -1436,21 +1403,8 @@ function irHistorial() {
 
                 <!-- FILTROS -->
 
-                <div class="filtros">
-                    <div class="buscador">
-                        <svg viewBox="0 0 24 24">
-                            <path :d="iconos.buscar" />
-                        </svg>
-
-                        <input
-                            v-model="busqueda"
-                            type="search"
-                            aria-label="Buscar ventas"
-                            placeholder="Buscar código, medicamento, paciente o receta..."
-                        />
-                    </div>
-
-                    <select
+                <FiltrosModulo v-model="busqueda" placeholder="Buscar código, medicamento, paciente o receta..." :filtros-activos="!!busqueda || filtroTipo !== 'todos'" @limpiar="limpiarFiltros">
+                    <select class="fc-input"
                         v-model="filtroTipo"
                         aria-label="Tipo de comprobante"
                     >
@@ -1466,20 +1420,11 @@ function irHistorial() {
                             Facturas simuladas
                         </option>
                     </select>
-
-                    <button
-                        type="button"
-                        class="boton-limpiar"
-                        @click="limpiarFiltros"
-                    >
-                        Limpiar filtros
-                    </button>
-                </div>
+                </FiltrosModulo>
 
                 <!-- TABLA -->
 
-                <div class="tabla-contenedor">
-                    <table class="tabla">
+                <TablaModulo etiqueta="Historial de ventas" ancho-minimo="1100px">
                         <thead>
                             <tr>
                                 <th>Código</th>
@@ -1510,20 +1455,7 @@ function irHistorial() {
                                 </td>
 
                                 <td>
-                                    <span
-                                        class="tipo-documento"
-                                        :class="
-                                            venta.tipo_comprobante === 'factura'
-                                                ? 'factura'
-                                                : 'boleta'
-                                        "
-                                    >
-                                        <svg viewBox="0 0 24 24">
-                                            <path :d="iconos.documento" />
-                                        </svg>
-
-                                        {{ tipoComprobante(venta) }}
-                                    </span>
+                                    <EstadoModulo :texto="tipoComprobante(venta)" :tipo="venta.tipo_comprobante === 'factura' ? 'primary' : 'neutral'" />
                                 </td>
 
                                 <td class="medicamentos-tabla">
@@ -1650,8 +1582,7 @@ function irHistorial() {
                                 </td>
                             </tr>
                         </tbody>
-                    </table>
-                </div>
+                    </TablaModulo>
 
                 <div class="tabla-inferior">
                     Mostrando {{ ventasFiltradas.length }}
