@@ -2,6 +2,18 @@
 import { computed, ref, watch, nextTick } from 'vue'
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3'
 import FarmaLayout from '../../Layouts/FarmaLayout.vue'
+import EncabezadoModulo from '../../Components/EncabezadoModulo.vue'
+import IndicadorModulo from '../../Components/IndicadorModulo.vue'
+import GraficoModulo from '../../Components/GraficoModulo.vue'
+import FormularioIntegrado from '../../Components/FormularioIntegrado.vue'
+import FormularioSeccion from '../../Components/FormularioSeccion.vue'
+import TablaModulo from '../../Components/TablaModulo.vue'
+import PaginacionModulo from '../../Components/PaginacionModulo.vue'
+import FiltrosModulo from '../../Components/FiltrosModulo.vue'
+import EstadoModulo from '../../Components/EstadoModulo.vue'
+import AccionesTabla from '../../Components/AccionesTabla.vue'
+import FichaDetalle from '../../Components/FichaDetalle.vue'
+import AlertaModulo from '../../Components/AlertaModulo.vue'
 
 // PROPIEDADES
 
@@ -463,21 +475,8 @@ function registrarSalida() {
 
 // DETALLE DEL MOVIMIENTO
 
-async function verDetalleMovimiento(movimiento) {
-    detalleMovimiento.value =
-        detalleMovimiento.value?.id === movimiento.id
-            ? null
-            : movimiento
-
-    if (detalleMovimiento.value) {
-        await nextTick()
-
-        document.getElementById('detalle-movimiento')
-            ?.scrollIntoView({
-                behavior: 'smooth',
-                block: 'nearest',
-            })
-    }
+function verDetalleMovimiento(movimiento) {
+    detalleMovimiento.value = movimiento
 }
 
 const camposDetalle = computed(() => {
@@ -547,59 +546,10 @@ const camposDetalle = computed(() => {
 
             <!-- BANNER PRINCIPAL -->
 
-            <section
-                class="relative grid items-center gap-6
-                    rounded-[14px] border border-[var(--fc-border)]
-                    bg-gradient-to-br from-[var(--fc-light)] to-white
-                    px-7 pb-7 pt-16
-                    md:grid-cols-[minmax(0,1fr)_170px]"
-            >
-                <Link
-                    href="/dashboard"
-                    class="fc-btn fc-btn-secondary absolute right-5 top-4"
-                >
-                    <svg viewBox="0 0 24 24">
-                        <path :d="iconos.volver" />
-                    </svg>
-
-                    Volver al menú
-                </Link>
-
-                <div class="grid min-w-0 gap-3">
-
-                    <span
-                        class="flex items-center gap-2 text-[11px]
-                            font-bold uppercase tracking-wide
-                            text-[var(--fc-primary)]"
-                    >
-                        <i
-                            class="size-[7px] rounded-full
-                                bg-[var(--fc-accent)]"
-                        ></i>
-
-                        {{ nombreEntorno }}
-                    </span>
-
-                    <p class="text-xs text-[var(--fc-muted)]">
-                        Logística e inventario / Movimientos
-                    </p>
-
-                    <h1
-                        class="text-[30px] font-black
-                            text-[var(--fc-primary)]"
-                    >
-                        Movimientos de inventario
-                    </h1>
-
-                    <p
-                        class="max-w-[650px] text-sm leading-relaxed
-                            text-[var(--fc-muted)]"
-                    >
-                        Gestiona las entradas y salidas de medicamentos,
-                        consulta la trazabilidad por lote y registra
-                        retiros de inventario mediante el método FEFO.
-                    </p>
-
+            <EncabezadoModulo variante="bento" titulo="Movimientos de inventario"
+                descripcion="Gestiona las entradas y salidas de medicamentos, consulta la trazabilidad por lote y registra retiros mediante FEFO."
+                :icono="iconos.movimientos" seccion="Logística e inventario"
+                :modulos="['Inventario y lotes', 'Movimientos']" :rutas="['/lotes', '/movimientos']">
                     <button
                         type="button"
                         class="fc-btn fc-btn-primary
@@ -622,239 +572,32 @@ const camposDetalle = computed(() => {
                                 : 'Registrar salida'
                         }}
                     </button>
-                </div>
-
-                <!-- ILUSTRACIÓN FARMACÉUTICA -->
-
-                <svg
-                    viewBox="0 0 180 160"
-                    class="hidden h-[153px] w-[170px] md:block"
-                    aria-hidden="true"
-                >
-                    <circle
-                        cx="90"
-                        cy="80"
-                        r="70"
-                        fill="white"
-                        opacity=".65"
-                    />
-
-                    <g
-                        stroke="var(--fc-primary)"
-                        stroke-width="1.8"
-                        stroke-linejoin="round"
-                    >
-                        <path
-                            d="M48 58L90 38L132 58L90 80Z"
-                            fill="var(--fc-light)"
-                        />
-
-                        <path
-                            d="M48 58V108L90 130V80Z"
-                            fill="var(--fc-sidebar-activo)"
-                        />
-
-                        <path
-                            d="M90 80V130L132 108V58Z"
-                            fill="var(--fc-decoracion)"
-                        />
-
-                        <path
-                            d="M69 48L111 69"
-                            fill="none"
-                        />
-                    </g>
-
-                    <g
-                        fill="none"
-                        stroke="var(--fc-accent)"
-                        stroke-width="4"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                    >
-                        <path d="M25 35H65M55 25L65 35L55 45" />
-
-                        <path
-                            d="M155 132H115M125 122L115 132L125 142"
-                        />
-                    </g>
-                </svg>
-            </section>
+            </EncabezadoModulo>
 
             <!-- MENSAJE DE CONFIRMACIÓN -->
 
-            <div
-                v-if="mensajeExito"
-                role="status"
-                class="flex items-center gap-3 rounded-[10px]
-                    border border-[#C6E3CE] bg-[#E4F3E8]
-                    p-4 text-sm text-[#166534]"
-            >
-                <svg
-                    viewBox="0 0 24 24"
-                    class="size-5 shrink-0"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.8"
-                >
-                    <path :d="iconos.check" />
-                </svg>
-
-                {{ mensajeExito }}
-            </div>
+            <AlertaModulo v-if="mensajeExito" tipo="success" :mensaje="mensajeExito" />
 
             <!-- INDICADORES -->
 
             <section class="grid gap-3.5 sm:grid-cols-3">
 
-                <button
-                    v-for="indicador in indicadores"
-                    :key="indicador.filtro"
-                    type="button"
-                    class="fc-card relative grid min-h-[140px]
-                        gap-3 p-[18px] text-left
-                        transition-colors
-                        hover:border-[var(--fc-accent)]"
-                    @click="filtrarDesdeIndicador(indicador.filtro)"
-                >
-                    <span
-                        class="absolute right-3.5 top-3.5
-                            grid size-[34px] place-items-center
-                            rounded-lg"
-                        :class="indicador.color"
-                    >
-                        <svg
-                            viewBox="0 0 24 24"
-                            class="size-5"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="1.7"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                        >
-                            <path :d="iconos[indicador.icono]" />
-                        </svg>
-                    </span>
-
-                    <span
-                        class="pr-10 text-[13px] font-bold
-                            text-[var(--fc-muted)]"
-                    >
-                        {{ indicador.titulo }}
-                    </span>
-
-                    <strong
-                        class="text-[32px] font-black leading-none
-                            text-[var(--fc-heading)]"
-                    >
-                        {{ numero(indicador.cantidad) }}
-                    </strong>
-
-                    <span
-                        class="text-xs leading-relaxed
-                            text-[var(--fc-muted)]"
-                    >
-                        {{ indicador.descripcion }}
-                    </span>
-                </button>
+                <IndicadorModulo v-for="indicador in indicadores" :key="indicador.filtro"
+                    :titulo="indicador.titulo" :valor="numero(indicador.cantidad)" :descripcion="indicador.descripcion"
+                    :icono="iconos[indicador.icono]" :tipo="({todos: 'primary', entrada: 'success', salida: 'warning'})[indicador.filtro]"
+                    interactivo :seleccionado="filtroTipo === indicador.filtro" @seleccionar="filtrarDesdeIndicador(indicador.filtro)" />
             </section>
 
             <!-- FORMULARIO DE REGISTRO -->
 
-            <section
-                v-if="mostrarFormulario"
-                ref="formularioRef"
-                class="fc-card scroll-mt-24 overflow-hidden"
-            >
-                <header
-                    class="flex items-center gap-4
-                        border-b border-[var(--fc-border)]
-                        bg-gradient-to-r
-                        from-[var(--fc-light)] to-white p-5"
-                >
-                    <span
-                        class="grid size-11 shrink-0
-                            place-items-center rounded-lg
-                            bg-[var(--fc-sidebar-activo)]
-                            text-[var(--fc-primary)]"
-                    >
-                        <svg
-                            viewBox="0 0 24 24"
-                            class="size-6"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="1.7"
-                        >
-                            <path :d="iconos.salida" />
-                        </svg>
-                    </span>
-
-                    <div class="min-w-0 flex-1">
-                        <h2 class="fc-section-title">
-                            Registrar salida de inventario
-                        </h2>
-
-                        <p class="fc-description">
-                            Completa los datos del medicamento
-                            que será retirado.
-                        </p>
-                    </div>
-
-                    <button
-                        type="button"
-                        class="fc-btn fc-btn-secondary"
-                        aria-label="Cerrar formulario"
-                        :disabled="form.processing"
-                        @click="cerrarFormulario"
-                    >
-                        <svg viewBox="0 0 24 24">
-                            <path :d="iconos.cerrar" />
-                        </svg>
-                    </button>
-                </header>
-
+            <div v-if="mostrarFormulario" ref="formularioRef" class="scroll-mt-24">
+                <FormularioIntegrado titulo="Registrar salida de inventario" descripcion="Completa los datos del medicamento que será retirado."
+                    :icono="iconos.salida" :procesando="form.processing" @cerrar="cerrarFormulario">
                 <form
                     class="grid gap-6 p-6"
                     @submit.prevent="registrarSalida"
                 >
-                    <div
-                        class="flex items-center gap-3.5
-                            rounded-xl border
-                            border-[var(--fc-border)]
-                            bg-gradient-to-r
-                            from-[var(--fc-light)] to-white p-4"
-                    >
-                        <span
-                            class="grid size-11 shrink-0
-                                place-items-center rounded-lg
-                                bg-[var(--fc-sidebar-activo)]
-                                text-[var(--fc-primary)]"
-                        >
-                            <svg
-                                viewBox="0 0 24 24"
-                                class="size-6"
-                                fill="none"
-                                stroke="currentColor"
-                                stroke-width="1.7"
-                            >
-                                <path :d="iconos.documento" />
-                            </svg>
-                        </span>
-
-                        <div>
-                            <h3
-                                class="text-[15px] font-bold
-                                    text-[var(--fc-primary)]"
-                            >
-                                Información de la salida
-                            </h3>
-
-                            <p class="fc-description">
-                                Identificación y cantidad del medicamento.
-                            </p>
-                        </div>
-                    </div>
-
+                    <FormularioSeccion titulo="Información de la salida" descripcion="Identificación y cantidad del medicamento." :icono="iconos.documento">
                     <div class="grid gap-5 md:grid-cols-2">
 
                         <!-- MEDICAMENTO -->
@@ -1008,54 +751,12 @@ const camposDetalle = computed(() => {
                             </p>
                         </div>
                     </div>
+                    </FormularioSeccion>
+                    <AlertaModulo tipo="info" titulo="Método FEFO" mensaje="El sistema prioriza los lotes utilizables con fecha de vencimiento más próxima, de acuerdo con las reglas de inventario." />
 
-                    <!-- INFORMACIÓN FEFO -->
+                    <AlertaModulo v-if="medicamentosDisponibles.length === 0" tipo="warning" mensaje="No hay medicamentos disponibles para seleccionar." />
 
-                    <div
-                        class="flex items-start gap-3 rounded-xl
-                            border border-[#C6E3CE]
-                            bg-[#E4F3E8] p-4 text-[#166534]"
-                    >
-                        <svg
-                            viewBox="0 0 24 24"
-                            class="size-6 shrink-0"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="1.7"
-                        >
-                            <path :d="iconos.informacion" />
-                        </svg>
-
-                        <div class="grid gap-1">
-                            <strong class="text-sm">
-                                Método FEFO
-                            </strong>
-
-                            <p class="text-xs leading-relaxed">
-                                El sistema prioriza los lotes utilizables
-                                con fecha de vencimiento más próxima,
-                                de acuerdo con las reglas de inventario.
-                            </p>
-                        </div>
-                    </div>
-
-                    <div
-                        v-if="medicamentosDisponibles.length === 0"
-                        class="rounded-lg bg-[#FFF1DC]
-                            p-4 text-sm text-[#92400E]"
-                    >
-                        No hay medicamentos disponibles para seleccionar.
-                    </div>
-
-                    <div
-                        v-if="Object.keys(form.errors).length"
-                        role="alert"
-                        class="rounded-lg border border-[#F2C7C7]
-                            bg-[#FCE8E8] p-4 text-sm text-[#B91C1C]"
-                    >
-                        <strong>
-                            No fue posible registrar la salida.
-                        </strong>
+                    <AlertaModulo v-if="Object.keys(form.errors).length" tipo="danger" titulo="No fue posible registrar la salida.">
 
                         <ul class="mt-2 list-disc pl-5">
                             <li
@@ -1065,7 +766,7 @@ const camposDetalle = computed(() => {
                                 {{ error }}
                             </li>
                         </ul>
-                    </div>
+                    </AlertaModulo>
 
                     <!-- ACCIONES -->
 
@@ -1105,7 +806,8 @@ const camposDetalle = computed(() => {
                         </div>
                     </footer>
                 </form>
-            </section>
+                </FormularioIntegrado>
+            </div>
 
             <!-- ENCABEZADO DE ANÁLISIS -->
 
@@ -1160,306 +862,15 @@ const camposDetalle = computed(() => {
             >
                 <!-- ACTIVIDAD -->
 
-                <article class="fc-card grid min-w-0 gap-5 p-5">
-                    <header
-                        class="flex items-start
-                            justify-between gap-3"
-                    >
-                        <div>
-                            <h3 class="fc-section-title">
-                                Actividad de inventario
-                            </h3>
-
-                            <p class="fc-description">
-                                Unidades ingresadas y retiradas por día.
-                            </p>
-                        </div>
-
-                        <span
-                            class="grid size-9 shrink-0
-                                place-items-center rounded-lg
-                                bg-[var(--fc-light)]
-                                text-[var(--fc-primary)]"
-                        >
-                            <svg
-                                viewBox="0 0 24 24"
-                                class="size-5"
-                                fill="none"
-                                stroke="currentColor"
-                                stroke-width="1.7"
-                            >
-                                <path :d="iconos.grafico" />
-                            </svg>
-                        </span>
-                    </header>
-
-                    <div class="grid grid-cols-2 gap-3">
-                        <div
-                            class="grid gap-2 rounded-lg
-                                bg-[var(--fc-background)] p-3"
-                        >
-                            <span
-                                class="flex items-center gap-2
-                                    text-xs text-[var(--fc-muted)]"
-                            >
-                                <i
-                                    class="size-2.5 rounded-sm
-                                        bg-[var(--fc-accent)]"
-                                ></i>
-
-                                Unidades ingresadas
-                            </span>
-
-                            <strong
-                                class="text-[26px] font-black
-                                    text-[var(--fc-heading)]"
-                            >
-                                {{ numero(resumen.entradas) }}
-                            </strong>
-                        </div>
-
-                        <div
-                            class="grid gap-2 rounded-lg
-                                bg-[var(--fc-background)] p-3"
-                        >
-                            <span
-                                class="flex items-center gap-2
-                                    text-xs text-[var(--fc-muted)]"
-                            >
-                                <i
-                                    class="size-2.5 rounded-sm
-                                        bg-[var(--fc-decoracion)]"
-                                ></i>
-
-                                Unidades retiradas
-                            </span>
-
-                            <strong
-                                class="text-[26px] font-black
-                                    text-[var(--fc-heading)]"
-                            >
-                                {{ numero(resumen.salidas) }}
-                            </strong>
-                        </div>
-                    </div>
-
-                    <div class="overflow-x-auto">
-                        <div
-                            class="flex items-end gap-2"
-                            :style="{
-                                minWidth: `${periodo * 24}px`
-                            }"
-                        >
-                            <div
-                                v-for="dia in actividad"
-                                :key="dia.clave"
-                                class="grid min-w-0 flex-1 gap-2"
-                            >
-                                <div
-                                    class="flex h-[145px] items-end
-                                        justify-center gap-1 border-b
-                                        border-[var(--fc-border)]"
-                                >
-                                    <div
-                                        class="w-[42%] max-w-5
-                                            rounded-t
-                                            bg-[var(--fc-accent)]"
-                                        :style="{
-                                            height: alturaBarra(dia.entradas)
-                                        }"
-                                        :title="
-                                            `${dia.etiqueta}: ${numero(dia.entradas)} unidades ingresadas`
-                                        "
-                                    ></div>
-
-                                    <div
-                                        class="w-[42%] max-w-5
-                                            rounded-t
-                                            bg-[var(--fc-decoracion)]"
-                                        :style="{
-                                            height: alturaBarra(dia.salidas)
-                                        }"
-                                        :title="
-                                            `${dia.etiqueta}: ${numero(dia.salidas)} unidades retiradas`
-                                        "
-                                    ></div>
-                                </div>
-
-                                <span
-                                    class="text-center text-[10px]
-                                        text-[var(--fc-muted)]"
-                                >
-                                    {{ dia.etiqueta }}
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <p
-                        v-if="totalPeriodo === 0"
-                        class="rounded-lg bg-[var(--fc-background)]
-                            p-3 text-center text-xs
-                            text-[var(--fc-muted)]"
-                    >
-                        No existen movimientos durante
-                        el período seleccionado.
-                    </p>
-                </article>
-
-                <!-- DISTRIBUCIÓN -->
-
-                <article class="fc-card grid min-w-0 gap-5 p-5">
-                    <header>
-                        <h3 class="fc-section-title">
-                            Distribución de movimientos
-                        </h3>
-
-                        <p class="fc-description">
-                            Proporción de registros de entrada y salida.
-                        </p>
-                    </header>
-
-                    <div
-                        class="flex flex-wrap items-center
-                            justify-center gap-7 py-3"
-                    >
-                        <div class="relative size-[170px] shrink-0">
-                            <svg
-                                viewBox="0 0 120 120"
-                                class="size-full -rotate-90"
-                                role="img"
-                                :aria-label="
-                                    `${porcentajeEntrada}% entradas y ${porcentajeSalida}% salidas`
-                                "
-                            >
-                                <circle
-                                    cx="60"
-                                    cy="60"
-                                    r="49"
-                                    fill="none"
-                                    stroke="#E8EEF2"
-                                    stroke-width="13"
-                                />
-
-                                <template v-if="totalPeriodo">
-                                    <circle
-                                        cx="60"
-                                        cy="60"
-                                        r="49"
-                                        fill="none"
-                                        stroke="var(--fc-decoracion)"
-                                        stroke-width="13"
-                                    />
-
-                                    <circle
-                                        cx="60"
-                                        cy="60"
-                                        r="49"
-                                        fill="none"
-                                        stroke="var(--fc-accent)"
-                                        stroke-width="13"
-                                        pathLength="100"
-                                        :stroke-dasharray="
-                                            `${porcentajeEntrada} 100`
-                                        "
-                                    />
-                                </template>
-                            </svg>
-
-                            <div
-                                class="absolute inset-0 flex
-                                    flex-col items-center
-                                    justify-center gap-1"
-                            >
-                                <strong
-                                    class="text-[30px] font-black
-                                        text-[var(--fc-heading)]"
-                                >
-                                    {{ numero(totalPeriodo) }}
-                                </strong>
-
-                                <span
-                                    class="text-xs
-                                        text-[var(--fc-muted)]"
-                                >
-                                    Movimientos
-                                </span>
-                            </div>
-                        </div>
-
-                        <div class="grid gap-5">
-                            <div class="grid gap-1">
-                                <span
-                                    class="flex items-center gap-2
-                                        text-xs text-[var(--fc-muted)]"
-                                >
-                                    <i
-                                        class="size-2.5 rounded-sm
-                                            bg-[var(--fc-accent)]"
-                                    ></i>
-
-                                    Entradas
-                                </span>
-
-                                <strong
-                                    class="text-2xl font-black
-                                        text-[var(--fc-primary)]"
-                                >
-                                    {{ porcentajeEntrada }}%
-                                </strong>
-
-                                <small class="text-[var(--fc-muted)]">
-                                    {{
-                                        numero(resumen.registrosEntrada)
-                                    }}
-                                    registros
-                                </small>
-                            </div>
-
-                            <div class="grid gap-1">
-                                <span
-                                    class="flex items-center gap-2
-                                        text-xs text-[var(--fc-muted)]"
-                                >
-                                    <i
-                                        class="size-2.5 rounded-sm
-                                            bg-[var(--fc-decoracion)]"
-                                    ></i>
-
-                                    Salidas
-                                </span>
-
-                                <strong
-                                    class="text-2xl font-black
-                                        text-[var(--fc-primary)]"
-                                >
-                                    {{ porcentajeSalida }}%
-                                </strong>
-
-                                <small class="text-[var(--fc-muted)]">
-                                    {{
-                                        numero(resumen.registrosSalida)
-                                    }}
-                                    registros
-                                </small>
-                            </div>
-                        </div>
-                    </div>
-
-                    <footer
-                        class="flex items-center justify-between
-                            gap-3 border-t
-                            border-[var(--fc-border)] pt-4"
-                    >
-                        <span class="text-xs text-[var(--fc-muted)]">
-                            Total de operaciones del período
-                        </span>
-
-                        <strong class="text-[var(--fc-primary)]">
-                            {{ numero(totalPeriodo) }}
-                        </strong>
-                    </footer>
-                </article>
+                <GraficoModulo titulo="Actividad de inventario" descripcion="Unidades ingresadas y retiradas por día." tipo="actividad" unidad="Unidades"
+                    :etiquetas="actividad.map(d => d.etiqueta)" :series="[{etiqueta: 'Entradas', valores: actividad.map(d => d.entradas)}, {etiqueta: 'Salidas', valores: actividad.map(d => d.salidas)}]"
+                    mensaje-vacio="No existen movimientos durante el período seleccionado.">
+                    <template #pie>Ingresadas: {{ numero(resumen.entradas) }} · Retiradas: {{ numero(resumen.salidas) }}</template>
+                </GraficoModulo>
+                <GraficoModulo titulo="Distribución de movimientos" descripcion="Proporción de registros de entrada y salida." tipo="dona" unidad="Movimientos"
+                    :datos="[{etiqueta: 'Entradas', valor: resumen.registrosEntrada, clave: 'entrada'}, {etiqueta: 'Salidas', valor: resumen.registrosSalida, clave: 'salida'}]">
+                    <template #pie>Entradas: {{ porcentajeEntrada }}% · Salidas: {{ porcentajeSalida }}% · Total: {{ numero(totalPeriodo) }}</template>
+                </GraficoModulo>
             </section>
 
             <!-- HISTORIAL -->
@@ -1512,45 +923,8 @@ const camposDetalle = computed(() => {
 
                 <!-- BÚSQUEDA -->
 
-                <div
-                    class="grid gap-3 px-5 pb-4
-                        md:grid-cols-[minmax(0,1fr)_auto]"
-                >
-                    <div class="relative">
-                        <svg
-                            viewBox="0 0 24 24"
-                            class="pointer-events-none absolute
-                                left-3 top-3 size-5
-                                text-[var(--fc-muted)]"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="1.7"
-                        >
-                            <path :d="iconos.buscar" />
-                        </svg>
-
-                        <input
-                            v-model="busqueda"
-                            type="search"
-                            class="fc-input w-full"
-style="padding-left: 2.75rem;"
-                            placeholder="Buscar medicamento, lote, código o responsable..."
-                            aria-label="Buscar movimientos"
-                        />
-                    </div>
-
-                    <button
-                        type="button"
-                        class="fc-btn fc-btn-secondary"
-                        @click="limpiarFiltros"
-                    >
-                        Limpiar filtros
-                    </button>
-                </div>
-
-                <!-- FILTROS RÁPIDOS -->
-
-                <div class="flex flex-wrap gap-2 px-5 pb-5">
+                <FiltrosModulo v-model="busqueda" placeholder="Buscar medicamento, lote, código o responsable..." :filtros-activos="!!busqueda || filtroTipo !== 'todos'" @limpiar="limpiarFiltros">
+                    <template #rapidos><div class="flex flex-wrap gap-2">
                     <button
                         v-for="filtro in [
                             { valor: 'todos', nombre: 'Todos' },
@@ -1571,12 +945,12 @@ style="padding-left: 2.75rem;"
                     >
                         {{ filtro.nombre }}
                     </button>
-                </div>
+                    </div></template>
+                </FiltrosModulo>
 
                 <!-- TABLA -->
 
-                <div class="fc-table-container overflow-x-auto">
-                    <table class="fc-table w-full">
+                <TablaModulo etiqueta="Historial de movimientos" ancho-minimo="950px">
                         <thead>
                             <tr>
                                 <th>Movimiento</th>
@@ -1663,19 +1037,7 @@ style="padding-left: 2.75rem;"
                                 </td>
 
                                 <td>
-                                    <span
-                                        class="inline-flex items-center
-                                            gap-1.5 rounded-md px-2.5
-                                            py-1.5 text-[11px] font-bold"
-                                        :class="claseTipo(movimiento.tipo)"
-                                    >
-                                        <i
-                                            class="size-1.5 rounded-full
-                                                bg-current"
-                                        ></i>
-
-                                        {{ textoTipo(movimiento.tipo) }}
-                                    </span>
+                                    <EstadoModulo :texto="textoTipo(movimiento.tipo)" :tipo="movimiento.tipo === 'entrada' ? 'success' : movimiento.tipo === 'salida' ? 'warning' : 'neutral'" />
                                 </td>
 
                                 <td>
@@ -1712,19 +1074,7 @@ style="padding-left: 2.75rem;"
                                 </td>
 
                                 <td>
-                                    <button
-                                        type="button"
-                                        class="fc-btn fc-btn-secondary"
-                                        @click="
-                                            verDetalleMovimiento(movimiento)
-                                        "
-                                    >
-                                        <svg viewBox="0 0 24 24">
-                                            <path :d="iconos.detalle" />
-                                        </svg>
-
-                                        Ver
-                                    </button>
+                                    <AccionesTabla ver @ver="verDetalleMovimiento(movimiento)" />
                                 </td>
                             </tr>
 
@@ -1768,102 +1118,17 @@ style="padding-left: 2.75rem;"
                                 </td>
                             </tr>
                         </tbody>
-                    </table>
-                </div>
+                </TablaModulo>
 
                 <!-- PAGINACIÓN -->
 
-                <footer
-                    class="flex flex-wrap items-center
-                        justify-between gap-4 border-t
-                        border-[var(--fc-border)] p-5"
-                >
-                    <span class="text-xs text-[var(--fc-muted)]">
-                        Mostrando {{ movimientosPaginados.length }}
-                        de {{ movimientosFiltrados.length }} registros
-                    </span>
-
-                    <div class="flex flex-wrap items-center gap-2">
-                        <select
-                            v-model.number="registrosPorPagina"
-                            class="fc-input w-auto"
-                            aria-label="Registros por página"
-                        >
-                            <option :value="10">
-                                10 por página
-                            </option>
-
-                            <option :value="20">
-                                20 por página
-                            </option>
-
-                            <option :value="50">
-                                50 por página
-                            </option>
-                        </select>
-
-                        <button
-                            type="button"
-                            class="fc-btn fc-btn-secondary"
-                            :disabled="paginaActual <= 1"
-                            @click="paginaActual--"
-                        >
-                            Anterior
-                        </button>
-
-                        <span
-                            class="px-2 text-xs font-bold
-                                text-[var(--fc-primary)]"
-                        >
-                            {{ paginaActual }} / {{ totalPaginas }}
-                        </span>
-
-                        <button
-                            type="button"
-                            class="fc-btn fc-btn-secondary"
-                            :disabled="paginaActual >= totalPaginas"
-                            @click="paginaActual++"
-                        >
-                            Siguiente
-                        </button>
-                    </div>
-                </footer>
+                <PaginacionModulo v-model:registrosPorPagina="registrosPorPagina" :pagina-actual="paginaActual" :total-paginas="totalPaginas" :total-registros="movimientosFiltrados.length"
+                    :primer-registro="movimientosFiltrados.length ? (paginaActual - 1) * registrosPorPagina + 1 : 0" :ultimo-registro="Math.min(paginaActual * registrosPorPagina, movimientosFiltrados.length)" :opciones="[10, 20, 50]" @cambiar-pagina="paginaActual = $event" />
             </section>
 
             <!-- FICHA DE DETALLE -->
 
-            <section
-                v-if="detalleMovimiento"
-                id="detalle-movimiento"
-                class="fc-card scroll-mt-24 overflow-hidden"
-            >
-                <header
-                    class="flex items-center justify-between
-                        gap-4 border-b border-[var(--fc-border)]
-                        bg-gradient-to-r
-                        from-[var(--fc-light)] to-white p-5"
-                >
-                    <div>
-                        <h2 class="fc-section-title">
-                            Detalle del movimiento
-                        </h2>
-
-                        <p class="fc-description">
-                            Información de trazabilidad de la operación.
-                        </p>
-                    </div>
-
-                    <button
-                        type="button"
-                        class="fc-btn fc-btn-secondary"
-                        aria-label="Cerrar detalle"
-                        @click="detalleMovimiento = null"
-                    >
-                        <svg viewBox="0 0 24 24">
-                            <path :d="iconos.cerrar" />
-                        </svg>
-                    </button>
-                </header>
+            <FichaDetalle :abierto="!!detalleMovimiento" titulo="Detalle del movimiento" descripcion="Información de trazabilidad de la operación." :codigo="detalleMovimiento?.codigo_interno || ''" @cerrar="detalleMovimiento = null">
 
                 <div class="grid gap-4 p-6 sm:grid-cols-2 lg:grid-cols-3">
                     <div
@@ -1893,7 +1158,7 @@ style="padding-left: 2.75rem;"
                         </strong>
                     </div>
                 </div>
-            </section>
+            </FichaDetalle>
 
         </main>
     </FarmaLayout>
