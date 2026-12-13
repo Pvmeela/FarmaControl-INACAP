@@ -1,9 +1,17 @@
 <script setup>
+import IndicadorModulo from '@/Components/IndicadorModulo.vue'
+import GraficoModulo from '@/Components/GraficoModulo.vue'
+import FormularioSeccion from '@/Components/FormularioSeccion.vue'
+import TablaModulo from '@/Components/TablaModulo.vue'
+import FiltrosModulo from '@/Components/FiltrosModulo.vue'
+import EstadoModulo from '@/Components/EstadoModulo.vue'
+import AlertaModulo from '@/Components/AlertaModulo.vue'
+import PaginacionModulo from '@/Components/PaginacionModulo.vue'
 import EncabezadoModulo from '@/Components/EncabezadoModulo.vue'
 
 import FormularioIntegrado from '@/Components/FormularioIntegrado.vue'
 
-import { computed, ref, nextTick } from 'vue'
+import { computed, ref, nextTick, watch } from 'vue'
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3'
 import FarmaLayout from '../../Layouts/FarmaLayout.vue'
 
@@ -320,6 +328,25 @@ const lotesFiltrados = computed(() => {
     })
 })
 
+const filtrosActivos = computed(() => !!busqueda.value || [filtroEstado.value, filtroExistencias.value, filtroUbicacion.value].some(v => v !== 'todos'))
+const paginaActual = ref(1)
+const registrosPorPagina = ref(10)
+const totalPaginas = computed(() => Math.max(1, Math.ceil(lotesFiltrados.value.length / registrosPorPagina.value)))
+const primerRegistro = computed(() => lotesFiltrados.value.length ? (paginaActual.value - 1) * registrosPorPagina.value + 1 : 0)
+const ultimoRegistro = computed(() => Math.min(paginaActual.value * registrosPorPagina.value, lotesFiltrados.value.length))
+const lotesPaginados = computed(() => lotesFiltrados.value.slice(Math.max(0, primerRegistro.value - 1), ultimoRegistro.value))
+watch([busqueda, filtroEstado, filtroExistencias, filtroUbicacion, registrosPorPagina], () => { paginaActual.value = 1 })
+watch(totalPaginas, n => { paginaActual.value = Math.min(paginaActual.value, n) })
+const datosExistencias = computed(() => [
+    { etiqueta: 'Utilizables', valor: stockUtilizable.value, clave: 'utilizables' },
+    { etiqueta: 'No utilizables', valor: Math.max(0, stockTotal.value - stockUtilizable.value), clave: 'no_utilizables' },
+])
+const datosUbicaciones = computed(() => [
+    { etiqueta: nombreBodega.value, valor: stockBodega.value, clave: 'bodega' },
+    { etiqueta: nombreSalida.value, valor: stockSalida.value, clave: 'salida' },
+    ...(stockOtrasUbicaciones.value > 0 ? [{ etiqueta: 'Otras ubicaciones', valor: stockOtrasUbicaciones.value, clave: 'otras' }] : []),
+])
+
 function limpiarFiltros() {
     busqueda.value = ''
     filtroEstado.value = 'todos'
@@ -462,56 +489,9 @@ function guardarLote() {
 
 </EncabezadoModulo>
 
-<section class="bento-existencias">
-    <div class="bento-titulo">
-        <h2>Estado de existencias</h2>
-        <span>Inventario actual</span>
-    </div>
-
-    <div class="bento-grafico-contenido">
-        <div class="bento-anillo">
-            <svg viewBox="0 0 120 120" aria-hidden="true">
-                <circle cx="60" cy="60" r="48"
-                    fill="none"
-                    stroke="var(--bento-light)"
-                    stroke-width="12"/>
-
-                <circle cx="60" cy="60" r="48"
-                    fill="none"
-                    stroke="var(--bento-accent)"
-                    stroke-width="12"
-                    stroke-linecap="round"
-                    pathLength="100"
-                    :stroke-dasharray="
-                        Math.min(100, Math.max(0,
-                            porcentaje(stockUtilizable)
-                        )) + ' 100'
-                    "
-                    transform="rotate(-90 60 60)"/>
-            </svg>
-
-            <div class="bento-anillo-texto">
-                <strong>
-                    {{ Math.round(porcentaje(stockUtilizable)) }}%
-                </strong>
-                <small>Utilizable</small>
-            </div>
-        </div>
-
-        <div class="bento-existencias-datos">
-            <span>Unidades utilizables</span>
-            <strong>{{ numero(stockUtilizable) }}</strong>
-            <small>
-                De {{ numero(stockTotal) }} unidades físicas
-            </small>
-        </div>
-    </div>
-
-    <div class="bento-existencias-pie">
-        <span class="bento-punto"></span>
-        Medicamentos activos y no vencidos
-    </div>
-</section>
+<GraficoModulo titulo="Estado de existencias" descripcion="Inventario actual" tipo="dona" unidad="Unidades" :datos="datosExistencias">
+    <template #pie>Medicamentos activos y no vencidos: {{ numero(stockUtilizable) }} de {{ numero(stockTotal) }} unidades físicas.</template>
+</GraficoModulo>
 </div>
 
 <div class="fc-registro-integrado">
@@ -531,9 +511,7 @@ function guardarLote() {
                         class="formulario"
                         @submit.prevent="guardarLote"
                     >
-                        <h3 class="titulo-grupo"><svg class="fc-icono-tematico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8v4H8zM7 7h10l2 4v10H5V11zM12 12v6M9 15h6"/></svg>
-                            Información del medicamento
-                        </h3>
+                        <FormularioSeccion titulo="Información del medicamento" :icono="iconos.medicamento">
 
                         <div class="campos-grid">
                             <div class="campo campo-completo">
@@ -645,9 +623,8 @@ function guardarLote() {
                             </div>
                         </div>
 
-                        <h3 class="titulo-grupo segundo-grupo"><svg class="fc-icono-tematico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM8 8h8M8 12h8M8 16h5"/></svg>
-                            Recepción y vencimiento
-                        </h3>
+                        </FormularioSeccion>
+<FormularioSeccion titulo="Recepción y vencimiento" :icono="iconos.reloj">
 
                         <div class="campos-grid">
                             <div class="campo">
@@ -694,6 +671,7 @@ function guardarLote() {
                             </div>
                         </div>
 
+                        </FormularioSeccion>
                         <p
                             v-if="form.errors.ubicacion ||
                                 form.errors.lote ||
@@ -757,120 +735,17 @@ function guardarLote() {
             <!-- INDICADORES GENERALES -->
 
             <section class="indicadores">
-                <article
-                    v-for="indicador in indicadores"
-                    :key="indicador.titulo"
-                    class="tarjeta-indicador"
-                    :class="[
-                        'indicador-' + indicador.color,
-                        {
-                            'indicador-sin-alertas':
-                                indicador.cantidad === 0 &&
-                                ['naranja', 'rojo'].includes(indicador.color)
-                        }
-                    ]"
-                >
-                    <div class="indicador-superior">
-                        <span>{{ indicador.titulo }}</span>
-
-                        <div
-                            class="icono-indicador"
-                            :class="indicador.color"
-                        >
-                            <svg viewBox="0 0 24 24">
-                                <path :d="iconos[indicador.icono]" />
-                            </svg>
-                        </div>
-                    </div>
-
-                    <strong
-                        class="cantidad"
-                        :class="indicador.color"
-                    >
-                        {{ numero(indicador.cantidad) }}
-                    </strong>
-
-                    <p>{{ indicador.descripcion }}</p>
-                </article>
-            </section>
+    <IndicadorModulo v-for="indicador in indicadores" :key="indicador.titulo" :titulo="indicador.titulo" :valor="numero(indicador.cantidad)" :descripcion="indicador.descripcion" :icono="iconos[indicador.icono]" :tipo="({principal: 'primary', verde: 'success', naranja: 'warning', rojo: 'danger'})[indicador.color]" />
+</section>
 
             <!-- INVENTARIO POR UBICACIONES -->
 
 
 <div class="bento-analisis">
 
-    <section class="bento-distribucion">
-        <div class="bento-titulo">
-            <h2>Distribución por ubicación</h2>
-            <span>Existencias físicas actuales</span>
-        </div>
-
-        <div class="bento-ubicaciones">
-
-            <div class="bento-ubicacion"
-                v-for="ubicacion in [
-                    {
-                        nombre: nombreBodega,
-                        cantidad: stockBodega,
-                        filtro: 'bodega'
-                    },
-                    {
-                        nombre: nombreSalida,
-                        cantidad: stockSalida,
-                        filtro: 'salida'
-                    }
-                ]"
-                :key="ubicacion.filtro">
-
-                <button
-                    type="button"
-                    class="bento-ubicacion-nombre"
-                    @click="seleccionarUbicacion(ubicacion.filtro)"
-                >
-                    {{ ubicacion.nombre }}
-                </button>
-
-                <div class="bento-barra">
-                    <div :style="{
-                        width: Math.min(100,
-                            Math.max(0, porcentaje(ubicacion.cantidad))
-                        ) + '%'
-                    }"></div>
-                </div>
-
-                <strong>{{ numero(ubicacion.cantidad) }}</strong>
-            </div>
-
-            <div v-if="stockOtrasUbicaciones > 0"
-                class="bento-ubicacion">
-
-                <span>Otras ubicaciones</span>
-
-                <div class="bento-barra">
-                    <div :style="{
-                        width: Math.min(100,
-                            Math.max(0, porcentaje(stockOtrasUbicaciones))
-                        ) + '%'
-                    }"></div>
-                </div>
-
-                <strong>{{ numero(stockOtrasUbicaciones) }}</strong>
-            </div>
-
-        </div>
-
-        <div class="bento-distribucion-pie">
-            <span>Existencias físicas</span>
-            <strong>{{ numero(stockTotal) }} unidades</strong>
-        </div>
-
-        <p class="bento-nota">
-            Los nuevos lotes ingresan a {{ nombreBodega }}.
-            Utiliza transferencias internas para distribuir existencias.
-            {{ nombreSalida }} dispone de
-            {{ numero(stockSalidaUtilizable) }} unidades utilizables.
-        </p>
-    </section>
+    <GraficoModulo titulo="Distribución por ubicación" descripcion="Existencias físicas actuales" tipo="barras" unidad="Unidades" :datos="datosUbicaciones" :interactivo="true" :seleccionado="filtroUbicacion" @seleccionar="seleccionarUbicacion">
+    <template #pie><p class="bento-nota">Los nuevos lotes ingresan a {{ nombreBodega }}. Utiliza transferencias internas para distribuir existencias. {{ nombreSalida }} dispone de {{ numero(stockSalidaUtilizable) }} unidades utilizables.</p></template>
+</GraficoModulo>
 
     <section class="bento-vencimientos"
         :class="{
@@ -931,25 +806,7 @@ function guardarLote() {
 
             <!-- ALERTA DE CONSISTENCIA -->
 
-            <div
-                v-if="lotesConDiferencias.length"
-                class="alerta-diferencia"
-                role="alert"
-            >
-                <svg viewBox="0 0 24 24">
-                    <path :d="iconos.alerta" />
-                </svg>
-
-                <div>
-                    <strong>Diferencias de inventario detectadas</strong>
-
-                    <p>
-                        {{ lotesConDiferencias.length }} lote(s)
-                        presentan diferencias entre el stock registrado
-                        y la suma de sus ubicaciones. Requieren revisión.
-                    </p>
-                </div>
-            </div>
+            <AlertaModulo v-if="lotesConDiferencias.length" tipo="warning" titulo="Diferencias de inventario detectadas" :mensaje="`${lotesConDiferencias.length} lote(s) presentan diferencias entre el stock registrado y la suma de sus ubicaciones. Requieren revisión.`" />
 
             <!-- MENSAJE DE ÉXITO -->
 
@@ -1009,19 +866,7 @@ function guardarLote() {
 
                 <!-- FILTROS -->
 
-                <div class="filtros">
-                    <div class="buscador">
-                        <svg viewBox="0 0 24 24">
-                            <path :d="iconos.buscar" />
-                        </svg>
-
-                        <input
-                            v-model="busqueda"
-                            type="search"
-                            aria-label="Buscar código, medicamento o lote"
-                            placeholder="Buscar código, medicamento o lote..."
-                        />
-                    </div>
+                <FiltrosModulo v-model="busqueda" placeholder="Buscar código, medicamento o lote..." :filtros-activos="filtrosActivos" @limpiar="limpiarFiltros">
 
                     <select
                         v-model="filtroUbicacion"
@@ -1085,19 +930,11 @@ function guardarLote() {
                         </option>
                     </select>
 
-                    <button
-                        type="button"
-                        class="boton-enlace"
-                        @click="limpiarFiltros"
-                    >
-                        Limpiar filtros
-                    </button>
-                </div>
+                    </FiltrosModulo>
 
                 <!-- TABLA -->
 
-                <div class="tabla-contenedor">
-                    <table class="tabla">
+                <TablaModulo etiqueta="Lotes registrados" ancho-minimo="1100px">
                         <thead>
                             <tr>
                                 <th>Código interno</th>
@@ -1122,7 +959,7 @@ function guardarLote() {
 
                         <tbody>
                             <tr
-                                v-for="lote in lotesFiltrados"
+                                v-for="lote in lotesPaginados"
                                 :key="lote.id"
                             >
                                 <td>
@@ -1227,13 +1064,7 @@ function guardarLote() {
                                 </td>
 
                                 <td>
-                                    <span
-                                        class="estado"
-                                        :class="estadoLote(lote).clase"
-                                    >
-                                        <i></i>
-                                        {{ estadoLote(lote).texto }}
-                                    </span>
+                                    <EstadoModulo :texto="estadoLote(lote).texto" :tipo="({vigente: 'success', proximo_vencer: 'warning', vencido: 'danger'})[lote.estado_vencimiento] || 'neutral'" />
 
                                     <small
                                         v-if="lote.medicamento?.activo === false"
@@ -1281,13 +1112,9 @@ function guardarLote() {
                                 </td>
                             </tr>
                         </tbody>
-                    </table>
-                </div>
+                    </TablaModulo>
 
-                <div class="tabla-inferior">
-                    Mostrando {{ lotesFiltrados.length }}
-                    de {{ totalLotes }} lotes
-                </div>
+                <PaginacionModulo v-model:registrosPorPagina="registrosPorPagina" :pagina-actual="paginaActual" :total-paginas="totalPaginas" :total-registros="lotesFiltrados.length" :primer-registro="primerRegistro" :ultimo-registro="ultimoRegistro" @cambiar-pagina="paginaActual = $event" />
             </section>
 
             <!-- INFORMACIÓN COMPLEMENTARIA -->
@@ -1325,7 +1152,11 @@ function guardarLote() {
             </section>
         </div>
     </FarmaLayout>
-</template>\n\n<style scoped>
+</template>
+
+<style scoped>
+.inventario-bento :deep(.fc-input) { min-width: 0; }
+
 .modulo-inventario {
     --bento-light: var(--fc-light);
     --bento-accent: var(--fc-accent);
@@ -2120,4 +1951,4 @@ td small {
         grid-template-columns: 1fr 1fr auto;
     }
 }
-</style>\n
+</style>
