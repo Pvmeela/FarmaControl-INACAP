@@ -1,4 +1,12 @@
 <script setup>
+import IndicadorModulo from '@/Components/IndicadorModulo.vue'
+import FormularioIntegrado from '@/Components/FormularioIntegrado.vue'
+import FormularioSeccion from '@/Components/FormularioSeccion.vue'
+import FiltrosModulo from '@/Components/FiltrosModulo.vue'
+import TablaModulo from '@/Components/TablaModulo.vue'
+import EstadoModulo from '@/Components/EstadoModulo.vue'
+import AccionesTabla from '@/Components/AccionesTabla.vue'
+import AlertaModulo from '@/Components/AlertaModulo.vue'
 import EncabezadoModulo from '@/Components/EncabezadoModulo.vue'
 
 import { computed, ref, nextTick } from 'vue'
@@ -490,56 +498,10 @@ const campos = [
                 <section
                     v-if="mostrarFormulario"
                     ref="formulario"
-                    class="tarjeta formulario-paciente"
+                    class="formulario-paciente"
                 >
 
-                    <div class="encabezado-tarjeta">
-
-                        <div class="titulo-con-icono">
-
-                            <div class="icono-seccion">
-                                <svg viewBox="0 0 24 24" fill="none">
-                                    <path
-                                        :d="pacienteEditando !== null
-                                            ? iconos.editar
-                                            : iconos.usuarios"
-                                    />
-                                </svg>
-                            </div>
-
-                            <div>
-
-                                <h2>
-                                    {{
-                                        pacienteEditando !== null
-                                            ? 'Editar paciente'
-                                            : 'Registrar nuevo paciente'
-                                    }}
-                                </h2>
-
-                                <p>
-                                    Completa los datos del paciente
-                                    y sus antecedentes de alergias.
-                                </p>
-
-                            </div>
-
-                        </div>
-
-                        <button
-                            type="button"
-                            class="boton-cerrar"
-                            aria-label="Cerrar formulario"
-                            :disabled="form.processing"
-                            @click="nuevoPaciente"
-                        >
-                            <svg viewBox="0 0 24 24" fill="none">
-                                <path :d="iconos.cerrar" />
-                            </svg>
-                        </button>
-
-                    </div>
-
+                    <FormularioIntegrado :titulo="pacienteEditando !== null ? 'Editar paciente' : 'Registrar nuevo paciente'" descripcion="Completa los datos del paciente y sus antecedentes de alergias." :icono="iconos.usuarios" :procesando="form.processing" mostrar-cerrar @cerrar="nuevoPaciente">
                     <div class="contenido-formulario">
 
                         <div
@@ -558,17 +520,7 @@ const campos = [
 
                             <!-- DATOS PERSONALES -->
 
-                            <div class="titulo-subseccion">
-
-                                <span class="numero-seccion">1</span>
-
-                                <div>
-                                    <h3>Identificación del paciente</h3>
-                                    <p>Información personal simulada.</p>
-                                </div>
-
-                            </div>
-
+                            <FormularioSeccion titulo="Identificación del paciente" descripcion="Información personal simulada." :icono="iconos.ficha">
                             <div class="grilla-formulario">
 
                                 <div
@@ -649,25 +601,8 @@ const campos = [
 
                             </div>
 
-                            <div class="separador"></div>
-
-                            <!-- ANTECEDENTES DE ALERGIAS -->
-
-                            <div class="titulo-subseccion">
-
-                                <span class="numero-seccion">2</span>
-
-                                <div>
-                                    <h3>Antecedentes de alergias</h3>
-
-                                    <p>
-                                        Información relevante para
-                                        la dispensación simulada.
-                                    </p>
-                                </div>
-
-                            </div>
-
+                            </FormularioSeccion>
+                            <FormularioSeccion titulo="Antecedentes de alergias" descripcion="Información relevante para la dispensación simulada." :icono="iconos.alerta">
                             <div class="opciones-alergias">
 
                                 <label
@@ -829,6 +764,7 @@ const campos = [
                                 la ausencia de reacciones alérgicas.
                             </div>
 
+                            </FormularioSeccion>
                             <!-- ACCIONES DEL FORMULARIO -->
 
                             <div class="acciones-formulario">
@@ -872,6 +808,7 @@ const campos = [
 
                     </div>
 
+                    </FormularioIntegrado>
                 </section>
 
             </Transition>
@@ -882,46 +819,8 @@ const campos = [
 
             <!-- INDICADORES -->
 
-            <section class="indicadores">
-
-                <button
-                    v-for="indicador in indicadores"
-                    :key="indicador.filtro"
-                    type="button"
-                    class="tarjeta-indicador"
-                    :class="[
-                        indicador.color,
-                        {
-                            seleccionado:
-                                indicadorSeleccionado(indicador.filtro)
-                        }
-                    ]"
-                    :aria-pressed="indicadorSeleccionado(indicador.filtro)"
-                    @click="aplicarIndicador(indicador.filtro)"
-                >
-
-                    <div class="indicador-superior">
-
-                        <span>{{ indicador.titulo }}</span>
-
-                        <div class="icono-indicador">
-                            <svg viewBox="0 0 24 24" fill="none">
-                                <path :d="iconos[indicador.icono]" />
-                            </svg>
-                        </div>
-
-                    </div>
-
-                    <strong class="valor-indicador">
-                        {{ indicador.valor }}
-                    </strong>
-
-                    <span class="descripcion-indicador">
-                        {{ indicador.descripcion }}
-                    </span>
-
-                </button>
-
+            <section class="pacientes-kpis">
+                <IndicadorModulo v-for="indicador in indicadores" :key="indicador.filtro" :titulo="indicador.titulo" :valor="indicador.valor" :descripcion="indicador.descripcion" :icono="iconos[indicador.icono]" :tipo="({principal:'primary', verde:'success', gris:'danger', rojo:'danger'})[indicador.color]" interactivo :seleccionado="indicadorSeleccionado(indicador.filtro)" @seleccionar="aplicarIndicador(indicador.filtro)" />
             </section>
 
             <!-- INFORMACION ACADEMICA -->
@@ -961,19 +860,7 @@ const campos = [
 
             <!-- MENSAJE DE EXITO -->
 
-            <div
-                v-if="mensajeExito"
-                class="mensaje-exito"
-                role="status"
-            >
-
-                <svg viewBox="0 0 24 24" fill="none">
-                    <path :d="iconos.activo" />
-                </svg>
-
-                {{ mensajeExito }}
-
-            </div>
+            <AlertaModulo v-if="mensajeExito" tipo="success" :mensaje="mensajeExito" />
 
             <!-- FORMULARIO -->
 
@@ -1014,23 +901,7 @@ const campos = [
 
                 <!-- BUSCADOR Y FILTROS -->
 
-                <div class="barra-filtros">
-
-                    <div class="buscador">
-
-                        <svg viewBox="0 0 24 24" fill="none">
-                            <path :d="iconos.buscar" />
-                        </svg>
-
-                        <input
-                            v-model="busqueda"
-                            type="search"
-                            aria-label="Buscar pacientes"
-                            placeholder="Buscar por código, RUT o nombre..."
-                        />
-
-                    </div>
-
+                <FiltrosModulo v-model="busqueda" placeholder="Buscar por código, RUT o nombre..." :filtros-activos="!!busqueda || filtroEstado !== 'todos' || filtroAlergias !== 'todos'" @limpiar="limpiarFiltros">
                     <select
                         v-model="filtroEstado"
                         class="selector-filtro"
@@ -1071,21 +942,11 @@ const campos = [
                         </option>
                     </select>
 
-                    <button
-                        type="button"
-                        class="boton-limpiar"
-                        @click="limpiarFiltros"
-                    >
-                        Limpiar filtros
-                    </button>
-
-                </div>
+                </FiltrosModulo>
 
                 <!-- TABLA -->
 
-                <div class="tabla-contenedor">
-
-                    <table class="tabla-pacientes">
+                <TablaModulo etiqueta="Pacientes registrados" ancho-minimo="1050px">
 
                         <thead>
                             <tr>
@@ -1165,15 +1026,7 @@ const campos = [
                                         v-if="paciente.estado_alergias === 'con_alergias'"
                                     >
 
-                                        <span class="etiqueta etiqueta-roja">
-
-                                            <svg viewBox="0 0 24 24" fill="none">
-                                                <path :d="iconos.alerta" />
-                                            </svg>
-
-                                            Con alergias
-
-                                        </span>
+                                        <EstadoModulo tipo="danger" texto="Con alergias" />
 
                                         <p class="descripcion-alergias">
                                             {{
@@ -1184,19 +1037,9 @@ const campos = [
 
                                     </div>
 
-                                    <span
-                                        v-else-if="paciente.estado_alergias === 'sin_alergias'"
-                                        class="etiqueta etiqueta-verde"
-                                    >
-                                        Sin alergias conocidas
-                                    </span>
+                                    <EstadoModulo v-else-if="paciente.estado_alergias === 'sin_alergias'" tipo="success" texto="Sin alergias conocidas" />
 
-                                    <span
-                                        v-else
-                                        class="etiqueta etiqueta-amarilla"
-                                    >
-                                        Información desconocida
-                                    </span>
+                                    <EstadoModulo v-else tipo="warning" texto="Información desconocida" />
 
                                 </td>
 
@@ -1204,22 +1047,7 @@ const campos = [
 
                                 <td>
 
-                                    <span
-                                        class="etiqueta"
-                                        :class="paciente.activo
-                                            ? 'etiqueta-verde'
-                                            : 'etiqueta-gris'"
-                                    >
-
-                                        <span class="punto-estado"></span>
-
-                                        {{
-                                            paciente.activo
-                                                ? 'Activo'
-                                                : 'Inactivo'
-                                        }}
-
-                                    </span>
+                                    <EstadoModulo :tipo="paciente.activo ? 'success' : 'danger'" :texto="paciente.activo ? 'Activo' : 'Inactivo'" />
 
                                 </td>
 
@@ -1227,42 +1055,7 @@ const campos = [
 
                                 <td>
 
-                                    <div class="acciones-paciente">
-
-                                        <button
-                                            type="button"
-                                            class="boton-editar"
-                                            :disabled="form.processing || cambiandoEstado"
-                                            @click="editarPaciente(paciente)"
-                                        >
-
-                                            <svg viewBox="0 0 24 24" fill="none">
-                                                <path :d="iconos.editar" />
-                                            </svg>
-
-                                            Editar
-
-                                        </button>
-
-                                        <button
-                                            type="button"
-                                            class="boton-estado"
-                                            :class="paciente.activo
-                                                ? 'desactivar'
-                                                : 'reactivar'"
-                                            :disabled="form.processing || cambiandoEstado"
-                                            @click="cambiarEstadoPaciente(paciente)"
-                                        >
-
-                                            {{
-                                                paciente.activo
-                                                    ? 'Desactivar'
-                                                    : 'Reactivar'
-                                            }}
-
-                                        </button>
-
-                                    </div>
+                                    <AccionesTabla editar cambiar-estado :activo="paciente.activo" :deshabilitado="form.processing || cambiandoEstado" @editar="editarPaciente(paciente)" @cambiar-estado="cambiarEstadoPaciente(paciente)" />
 
                                 </td>
 
@@ -1305,9 +1098,7 @@ const campos = [
 
                         </tbody>
 
-                    </table>
-
-                </div>
+                    </TablaModulo>
 
                 <!-- PIE DE TABLA -->
 
@@ -3354,4 +3145,7 @@ tbody tr:hover {
 
 /* FIN FC-HOMOLOGACION-CONVENIOS */
 
+
+.pacientes-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(175px,1fr)); gap:16px; }
+.boton-registrar-paciente { width:280px; max-width:100%; }
 </style>
