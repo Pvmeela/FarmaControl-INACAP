@@ -173,6 +173,27 @@ Route::middleware([
         'rol:Administrador,Quimico Farmaceutico,Tecnico en Farmacia'
     ])->prefix('carros-paro')->name('carros-paro.')->group(function () {
 
+        Route::get('/{carro}/pdf', [
+            \App\Http\Controllers\CarroParoDocumentoController::class,
+            'ficha',
+        ])->whereNumber('carro')->name('pdf');
+
+        Route::get('/{carro}/revisiones/{revision}/pdf', [
+            \App\Http\Controllers\CarroParoDocumentoController::class,
+            'revision',
+        ])->whereNumber(['carro', 'revision'])->name('revision.pdf');
+
+        Route::get('/{carro}/reposiciones/{reposicion}/pdf', [
+            \App\Http\Controllers\CarroParoDocumentoController::class,
+            'reposicion',
+        ])->whereNumber(['carro', 'reposicion'])->name('reposicion.pdf');
+
+        Route::get('/{carro}/usos/{uso}/pdf', [
+            \App\Http\Controllers\CarroParoDocumentoController::class,
+            'utilizacion',
+        ])->whereNumber(['carro', 'uso'])->name('uso.pdf');
+
+
         Route::get('/', [CarroParoController::class, 'index'])
             ->name('index');
 
@@ -181,6 +202,11 @@ Route::middleware([
 
         Route::post('/{carro}/usos', [CarroParoController::class, 'registrarUso'])
             ->whereNumber('carro')->name('usos');
+
+        Route::post('/{carro}/revisiones', [
+            CarroParoController::class,
+            'registrarRevision'
+        ])->whereNumber('carro')->name('revisiones');
     });
 
     Route::middleware([

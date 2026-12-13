@@ -414,19 +414,35 @@ class CarroParoService
                     $carro->ubicacion->codigo
                 );
 
+            $referenciaEvento = null;
             $registros = [];
 
             foreach ($salidas as $salida) {
-                $registros[] = UsoCarroParo::create([
+                $registro = UsoCarroParo::create([
                     'carro_paro_id' => $carro->id,
                     'lote_id' => $salida['lote_id'],
                     'user_id' => $usuarioId,
                     'cantidad' => $salida['cantidad'],
                     'motivo' => $datos['motivo'],
-                    'referencia_evento' => $datos['referencia_evento'] ?? null,
+                    'referencia_evento' => $referenciaEvento,
                     'observaciones' => $datos['observaciones'] ?? null,
                     'fecha_utilizacion' => now(),
                 ]);
+
+                if ($referenciaEvento === null) {
+                    $referenciaEvento = 'SIM-' . str_pad(
+                        (string) $registro->id,
+                        6,
+                        '0',
+                        STR_PAD_LEFT
+                    );
+
+                    $registro->update([
+                        'referencia_evento' => $referenciaEvento,
+                    ]);
+                }
+
+                $registros[] = $registro;
             }
 
             return $registros;
@@ -505,6 +521,26 @@ class CarroParoService
             }
 
             if ($estado === 'operativo') {
+                $ultimaRevision = $carro->revisiones()
+                    ->latest('fecha_revision')
+                    ->orderByDesc('id')
+                    ->first();
+
+                if (! $ultimaRevision) {
+                    throw ValidationException::withMessages([
+                        'estado' => 'Debes registrar una revisión antes de activar el carro.',
+                    ]);
+                }
+
+                if (! in_array($ultimaRevision->resultado, [
+                    'conforme',
+                    'con_observaciones',
+                ], true)) {
+                    throw ValidationException::withMessages([
+                        'estado' => 'La última revisión no es conforme. Corrige las observaciones y registra una nueva revisión.',
+                    ]);
+                }
+
                 $alertas = $this->alertas($carro);
 
                 if (empty($alertas)) {
@@ -569,4 +605,208 @@ class CarroParoService
             ]);
         }
     }
+    /**
+     * Registrar revisión integral de un carro de paro.
+     */
+    public function registrarRevision(
+        int $carroId,
+        array $datos,
+        string $entorno,
+        int $usuarioId
+    ): \App\Models\RevisionCarroParo {
+        return DB::transaction(function () use (
+            $carroId,
+            $datos,
+            $entorno,
+            $usuarioId
+        ) {
+            $carro = $this->obtenerCarro($carroId, $entorno);
+
+            $this->validarCarroActivo($carro);
+
+            $usuario = \App\Models\User::with('rol')
+                ->findOrFail($usuarioId);
+
+            $alertas = collect($this->alertas($carro));
+
+            if ($alertas->isEmpty()) {
+                throw ValidationException::withMessages([
+                    'carro' => 'Debes configurar medicamentos antes de revisar el carro.',
+                ]);
+            }
+
+            $conteos = collect($datos['conteos'] ?? []);
+
+            $idsEsperados = $alertas->pluck('medicamento_id')
+                ->map(fn ($id) => (int) $id)
+                ->sort()
+                ->values();
+
+            $idsRecibidos = $conteos->pluck('medicamento_id')
+                ->map(fn ($id) => (int) $id);
+
+            if (
+                $idsRecibidos->count() !== $idsEsperados->count() ||
+                $idsRecibidos->unique()->count() !== $idsEsperados->count() ||
+                $idsEsperados->diff($idsRecibidos)->isNotEmpty()
+            ) {
+                throw ValidationException::withMessages([
+                    'conteos' => 'Debes registrar exactamente una cantidad física para cada medicamento configurado.',
+                ]);
+            }
+
+            $conteos = $conteos->keyBy(
+                fn ($item) => (int) $item['medicamento_id']
+            );
+
+            $ultimaRevision = $carro->revisiones()
+                ->latest('fecha_revision')
+                ->orderByDesc('id')
+                ->first();
+
+            $selloAnterior = $ultimaRevision?->sello_nuevo;
+            $selloNuevo = trim((string) ($datos['sello_nuevo'] ?? ''));
+
+            if ($selloNuevo === '' || mb_strlen($selloNuevo) > 100) {
+                throw ValidationException::withMessages([
+                    'sello_nuevo' => 'Debes ingresar un nuevo sello de seguridad válido.',
+                ]);
+            }
+
+            if (
+                $selloAnterior !== null &&
+                $selloNuevo === $selloAnterior
+            ) {
+                throw ValidationException::withMessages([
+                    'sello_nuevo' => 'El nuevo sello debe ser diferente al anterior.',
+                ]);
+            }
+
+            $selloIntegro = (bool) $datos['sello_integro'];
+            $limpiezaConforme = (bool) $datos['limpieza_conforme'];
+            $ordenConforme = (bool) $datos['orden_conforme'];
+            $envasesConformes = (bool) $datos['envases_conformes'];
+
+            $stockConforme = true;
+            $vencimientosConformes = true;
+            $stockCritico = false;
+            $proximosVencer = false;
+            $requiereReposicion = false;
+            $detalles = [];
+
+            foreach ($alertas as $alerta) {
+                $medicamentoId = (int) $alerta['medicamento_id'];
+                $conteo = $conteos->get($medicamentoId);
+
+                $stockSistema = (int) $alerta['stock_total'];
+                $stockFisico = (int) $conteo['stock_fisico'];
+                $diferencia = $stockFisico - $stockSistema;
+
+                if ($stockFisico < 0 || $stockFisico > 1000000) {
+                    throw ValidationException::withMessages([
+                        'conteos' => 'Existe una cantidad física fuera del rango permitido.',
+                    ]);
+                }
+
+                if ($diferencia !== 0) {
+                    $stockConforme = false;
+                }
+
+                if ((int) $alerta['stock_vencido'] > 0) {
+                    $vencimientosConformes = false;
+                }
+
+                if (
+                    (int) $alerta['stock_util'] <
+                    (int) $alerta['cantidad_minima']
+                ) {
+                    $stockCritico = true;
+                }
+
+                if ($alerta['estado'] === 'inactivo') {
+                    $stockCritico = true;
+                }
+
+                if ((int) $alerta['stock_proximo_vencer'] > 0) {
+                    $proximosVencer = true;
+                }
+
+                if ((int) $alerta['cantidad_reponer'] > 0) {
+                    $requiereReposicion = true;
+                }
+
+                $detalles[] = [
+                    'medicamento_id' => $medicamentoId,
+                    'stock_sistema' => $stockSistema,
+                    'stock_fisico' => $stockFisico,
+                    'diferencia' => $diferencia,
+                    'stock_util' => (int) $alerta['stock_util'],
+                    'stock_vencido' => (int) $alerta['stock_vencido'],
+                    'stock_proximo_vencer' => (int) $alerta['stock_proximo_vencer'],
+                    'cantidad_minima' => (int) $alerta['cantidad_minima'],
+                    'cantidad_objetivo' => (int) $alerta['cantidad_objetivo'],
+                    'observaciones' => $conteo['observaciones'] ?? null,
+                ];
+            }
+
+            $noConforme =
+                ! $selloIntegro ||
+                ! $limpiezaConforme ||
+                ! $ordenConforme ||
+                ! $envasesConformes ||
+                ! $stockConforme ||
+                ! $vencimientosConformes ||
+                $stockCritico;
+
+            $observaciones = trim(
+                (string) ($datos['observaciones'] ?? '')
+            );
+
+            if ($noConforme && $observaciones === '') {
+                throw ValidationException::withMessages([
+                    'observaciones' => 'Debes describir las incidencias detectadas.',
+                ]);
+            }
+
+            $resultado = $noConforme
+                ? 'no_conforme'
+                : (
+                    $proximosVencer ||
+                    $requiereReposicion ||
+                    $observaciones !== ''
+                        ? 'con_observaciones'
+                        : 'conforme'
+                );
+
+            $revision = $carro->revisiones()->create([
+                'user_id' => $usuario->id,
+                'responsable_nombre' => $usuario->name,
+                'responsable_rut' => $usuario->rut,
+                'responsable_rol' => $usuario->rol?->nombre
+                    ?? 'Sin rol asignado',
+                'fecha_revision' => now(),
+                'sello_anterior' => $selloAnterior,
+                'sello_nuevo' => $selloNuevo,
+                'sello_integro' => $selloIntegro,
+                'limpieza_conforme' => $limpiezaConforme,
+                'orden_conforme' => $ordenConforme,
+                'envases_conformes' => $envasesConformes,
+                'vencimientos_conformes' => $vencimientosConformes,
+                'stock_conforme' => $stockConforme,
+                'resultado' => $resultado,
+                'observaciones' => $observaciones ?: null,
+            ]);
+
+            $revision->detalles()->createMany($detalles);
+
+            if ($noConforme) {
+                $carro->update([
+                    'estado' => 'revision',
+                ]);
+            }
+
+            return $revision->load('detalles.medicamento');
+        }, 3);
+    }
+
 }
