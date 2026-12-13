@@ -22,12 +22,12 @@
     --color-inacap-red: #E30613;
     --color-inacap-black: #222222;
 
-    --color-privada-primary: #285574;
-    --color-privada-accent: #356B8C;
-    --color-privada-light: #E2EFF7;
+    --color-privada-primary: #294E82;
+    --color-privada-accent: #416DA5;
+    --color-privada-light: #DCEBFA;
 
     --color-cesfam-primary: #594475;
-    --color-cesfam-accent: #70568F;
+    --color-cesfam-accent: #705A9A;
     --color-cesfam-light: #EDE5F7;
 }
 
@@ -57,25 +57,25 @@
     --fc-font-title: calc(30px * var(--fc-font-scale));
 
     --fc-white: #FFFFFF;
-    --fc-text: #263746;
-    --fc-heading: #172B38;
-    --fc-muted: #475569;
-    --fc-subtle: #64748B;
+    --fc-text: #1F2937;
+    --fc-heading: #111827;
+    --fc-muted: #374151;
+    --fc-subtle: #4B5563;
     --fc-line: #E2E8F0;
 
-    --fc-primary: #234C63;
-    --fc-accent: #2C617A;
-    --fc-hover: #204B60;
-    --fc-light: #CDE6EF;
-    --fc-background: #F7FAFC;
-    --fc-border: #BFD9E4;
+    --fc-primary: #294E82;
+    --fc-accent: #416DA5;
+    --fc-hover: #203E69;
+    --fc-light: #DCEBFA;
+    --fc-background: #F4F8FD;
+    --fc-border: #C9DBEE;
 
-    --fc-sidebar: #BEDDE8;
-    --fc-sidebar-activo: #9FCBD9;
-    --fc-sidebar-hover: #AFD3E1;
-    --fc-sidebar-texto: #234C63;
-    --fc-sidebar-detalle: #365D70;
-    --fc-decoracion: #78B6CA;
+    --fc-sidebar: #DCEBFA;
+    --fc-sidebar-activo: #A9C9ED;
+    --fc-sidebar-hover: #C7DDF5;
+    --fc-sidebar-texto: #172033;
+    --fc-sidebar-detalle: #374151;
+    --fc-decoracion: #507DB5;
 
     --fc-success: #166534;
     --fc-success-light: #E4F3E8;
@@ -112,18 +112,18 @@
 
 [data-entorno="cesfam"] {
     --fc-primary: #594475;
-    --fc-accent: #70568F;
-    --fc-hover: #594475;
+    --fc-accent: #705A9A;
+    --fc-hover: #493660;
     --fc-light: #EDE5F7;
     --fc-background: #F8F6FC;
     --fc-border: #DED0F0;
 
-    --fc-sidebar: #DED0F0;
-    --fc-sidebar-activo: #CBB8E6;
-    --fc-sidebar-hover: #D6C6EB;
-    --fc-sidebar-texto: #594475;
-    --fc-sidebar-detalle: #70568F;
-    --fc-decoracion: #A58BCB;
+    --fc-sidebar: #EDE5F7;
+    --fc-sidebar-activo: #C9B9E8;
+    --fc-sidebar-hover: #DED2F0;
+    --fc-sidebar-texto: #172033;
+    --fc-sidebar-detalle: #374151;
+    --fc-decoracion: #8570B5;
 }
 
 /* 02. Base y accesibilidad */
@@ -216,7 +216,7 @@ textarea {
 }
 
 .fc-eyebrow {
-    color: var(--fc-primary);
+    color: var(--fc-heading);
     font-size: var(--fc-font-xs);
     font-weight: 700;
     letter-spacing: .8px;
@@ -338,7 +338,7 @@ textarea {
     background: var(--fc-white);
     border: 1px solid var(--fc-border);
     border-radius: 6px;
-    color: var(--fc-primary);
+    color: var(--fc-heading);
     font-size: var(--fc-font-xs);
     font-weight: 700;
     line-height: 1.4;
@@ -466,13 +466,13 @@ a.fc-btn-navegacion {
 
 .fc-btn-secondary {
     background: var(--fc-light);
-    color: var(--fc-primary);
+    color: var(--fc-heading);
     border-color: var(--fc-border);
 }
 
 a.fc-btn-navegacion {
     background: var(--fc-white);
-    color: var(--fc-primary);
+    color: var(--fc-heading);
     border-color: var(--fc-border);
     min-height: 44px;
     padding: 10px 16px;
@@ -520,7 +520,7 @@ a.fc-btn-navegacion .fc-icono-volver {
 .fc-stat {
     --fc-stat-background: var(--fc-white);
     --fc-stat-border: var(--fc-border);
-    --fc-stat-color: var(--fc-primary);
+    --fc-stat-color: var(--fc-heading);
     --fc-stat-icon-background: var(--fc-light);
 
     position: relative;
@@ -622,7 +622,7 @@ a.fc-btn-navegacion .fc-icono-volver {
     );
 
     --fc-stat-border: var(--fc-decoracion);
-    --fc-stat-color: var(--fc-primary);
+    --fc-stat-color: var(--fc-heading);
     --fc-stat-icon-background: var(--fc-light);
 }
 
@@ -661,7 +661,7 @@ a.fc-btn-navegacion .fc-icono-volver {
 .fc-stat.is-neutral {
     --fc-stat-background: var(--fc-white);
     --fc-stat-border: var(--fc-border);
-    --fc-stat-color: var(--fc-primary);
+    --fc-stat-color: var(--fc-heading);
     --fc-stat-icon-background: var(--fc-light);
 }
 
@@ -1210,4 +1210,35 @@ a.fc-stat:hover {
     .fc-card-interactive {
         transition: none;
     }
+}
+
+/* Iconos institucionales; cifras y textos neutros. */
+.fc-stat.is-primary .fc-stat-icon,
+.fc-stat.is-neutral .fc-stat-icon {
+    color: var(--fc-primary);
+}
+
+/* Titulos institucionales: no modifica los textos originales */
+.fc-title,
+.fc-section-title,
+.fc-page :is(h1, h2, h3),
+.fc-registro-integrado :is(h1, h2, h3) {
+    text-transform: uppercase;
+    letter-spacing: .3px;
+}
+
+/* 17. Tipografia institucional global */
+#app :is(h1, h2, h3, h4, .fc-title, .fc-section-title) {
+    text-transform: uppercase !important;
+    color: #111827 !important;
+    font-weight: 900 !important;
+    letter-spacing: .3px !important;
+}
+
+#app .panel-visual :is(h1, h2, h3, h4, h1 span, h2 span) {
+    color: #FFFFFF !important;
+}
+
+#app :is(.fc-title, .fc-section-title, h1, h2, h3, h4) > span:not([class]) {
+    color: inherit;
 }
