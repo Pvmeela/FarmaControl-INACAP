@@ -2,6 +2,12 @@
 import { computed, ref, watch, nextTick } from 'vue'
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3'
 import FarmaLayout from '@/Layouts/FarmaLayout.vue'
+import EncabezadoModulo from '@/Components/EncabezadoModulo.vue'
+import IndicadorModulo from '@/Components/IndicadorModulo.vue'
+import GraficoModulo from '@/Components/GraficoModulo.vue'
+import TablaModulo from '@/Components/TablaModulo.vue'
+import EstadoModulo from '@/Components/EstadoModulo.vue'
+import AlertaModulo from '@/Components/AlertaModulo.vue'
 
 const props = defineProps({
     entorno: String,
@@ -686,7 +692,7 @@ function resolver() {
     <Head title="Reposición y ajustes" />
 
     <FarmaLayout
-        :ocultar-encabezado="true"
+        :ocultar-encabezado="true" v-slot="{ modulos }"
         titulo="Reposición y ajustes"
         subtitulo="Control de existencias y diferencias de inventario"
     >
@@ -694,47 +700,8 @@ function resolver() {
 
             <!-- ENCABEZADO -->
 
-            <section class="fc-hero rs-hero">
-
-                <div class="rs-hero-top">
-                    <span class="rs-entorno">
-                        <i></i>
-                        {{ nombreEntorno }}
-                    </span>
-
-                    <Link
-                        href="/dashboard"
-                        class="fc-btn fc-btn-secondary fc-btn-navegacion"
-                    >
-                        <svg class="rs-icon" viewBox="0 0 24 24">
-                            <path :d="iconos.volver" />
-                        </svg>
-                        Volver al menú
-                    </Link>
-                </div>
-
-                <div class="rs-hero-main">
-
-                    <div class="rs-hero-content">
-
-                        <div class="rs-breadcrumb">
-                            Logística e inventario
-                            <span>/</span>
-                            Reposición y ajustes
-                        </div>
-
-                        <h1 class="fc-title">
-                            Reposición y ajustes
-                        </h1>
-
-                        <p class="fc-description">
-                            Supervisa las necesidades de reposición,
-                            controla las diferencias de inventario y
-                            mantén actualizadas las existencias mediante
-                            solicitudes de ajuste y autorizaciones.
-                        </p>
-
-                        <button
+            <EncabezadoModulo titulo="Reposición y ajustes" descripcion="Supervisa las necesidades de reposición, controla las diferencias de inventario y mantén actualizadas las existencias mediante solicitudes de ajuste y autorizaciones." :icono="iconos.reposicion" seccion="Logística e inventario" :modulos="modulos" :rutas="['/lotes','/movimientos','/transferencias','/reposicion-stock']">
+<button
                             type="button"
                             class="fc-btn fc-btn-primary fc-btn-accion-principal"
                             :disabled="conteo.processing"
@@ -753,9 +720,7 @@ function resolver() {
                                 ? 'Cancelar conteo'
                                 : 'Registrar conteo físico' }}
                         </button>
-                    </div>
-
-                    <div class="rs-hero-art" aria-hidden="true">
+<template #ilustracion><div class="rs-hero-art" aria-hidden="true">
                         <svg viewBox="0 0 240 165">
 
                             <circle
@@ -834,252 +799,32 @@ function resolver() {
                             </g>
 
                         </svg>
-                    </div>
-
-                </div>
-            </section>
+                    </div></template>
+</EncabezadoModulo>
 
             <!-- MENSAJES -->
 
-            <div
-                v-if="page.props.flash?.success"
-                class="rs-flash"
-                role="status"
-            >
-                <svg class="rs-icon" viewBox="0 0 24 24">
-                    <path :d="iconos.check" />
-                </svg>
-
-                {{ page.props.flash.success }}
-            </div>
+            <AlertaModulo v-if="page.props.flash?.success" tipo="success" :mensaje="page.props.flash.success" />
 
             <!-- INDICADORES -->
 
             <section class="rs-kpi-grid">
-
-                <template
-                    v-for="item in indicadores"
-                    :key="item.id"
-                >
-                    <Link
-                        v-if="item.id === 'compras'"
-                        href="/ordenes-compra"
-                        class="fc-stat rs-stat rs-stat-interactive"
-                    >
-                        <div class="rs-stat-top">
-                            <span class="fc-stat-label">
-                                {{ item.titulo }}
-                            </span>
-
-                            <div class="rs-stat-icon">
-                                <svg class="rs-icon" viewBox="0 0 24 24">
-                                    <path :d="item.icono" />
-                                </svg>
-                            </div>
-                        </div>
-
-                        <strong class="fc-stat-value">
-                            {{ formatearNumero(item.valor) }}
-                        </strong>
-
-                        <small class="fc-stat-description">
-                            {{ item.descripcion }}
-                        </small>
-                    </Link>
-
-                    <button
-                        v-else
-                        type="button"
-                        class="fc-stat rs-stat rs-stat-interactive"
-                        :class="[
-                            item.clase,
-                            { 'rs-stat-active': indicadorActivo(item.id) }
-                        ]"
-                        :aria-pressed="indicadorActivo(item.id)"
-                        :disabled="conteo.processing"
-                        @click="seleccionarIndicador(item.id)"
-                    >
-                        <div class="rs-stat-top">
-                            <span class="fc-stat-label">
-                                {{ item.titulo }}
-                            </span>
-
-                            <div class="rs-stat-icon">
-                                <svg class="rs-icon" viewBox="0 0 24 24">
-                                    <path :d="item.icono" />
-                                </svg>
-                            </div>
-                        </div>
-
-                        <strong class="fc-stat-value">
-                            {{ formatearNumero(item.valor) }}
-                        </strong>
-
-                        <small class="fc-stat-description">
-                            {{ item.descripcion }}
-                        </small>
-                    </button>
-                </template>
-
-            </section>
+<template v-for="item in indicadores" :key="item.id">
+<Link v-if="item.id === 'compras'" href="/ordenes-compra" class="rs-kpi-link"><IndicadorModulo :titulo="item.titulo" :valor="formatearNumero(item.valor)" :descripcion="item.descripcion" :icono="item.icono" tipo="primary" /></Link>
+<IndicadorModulo v-else :titulo="item.titulo" :valor="formatearNumero(item.valor)" :descripcion="item.descripcion" :icono="item.icono" :tipo="({'rs-kpi-danger':'danger','rs-kpi-success':'success','rs-kpi-warning':'warning'})[item.clase] || 'primary'" interactivo :seleccionado="indicadorActivo(item.id)" :deshabilitado="conteo.processing" @seleccionar="seleccionarIndicador(item.id)" />
+</template>
+</section>
 
             <!-- GRÁFICOS -->
 
             <section class="rs-analytics">
-
-                <article class="fc-card rs-chart-card">
-
-                    <header class="rs-chart-header">
-                        <div class="rs-header-icon">
-                            <svg class="rs-icon" viewBox="0 0 24 24">
-                                <path :d="iconos.grafico" />
-                            </svg>
-                        </div>
-
-                        <div>
-                            <h2 class="fc-section-title">
-                                Estado de existencias
-                            </h2>
-
-                            <p class="fc-description">
-                                Distribución de medicamentos según stock
-                            </p>
-                        </div>
-                    </header>
-
-                    <div class="rs-donut-layout">
-
-                        <div
-                            class="rs-donut"
-                            :style="{ background: fondoCircular }"
-                            role="img"
-                            aria-label="Distribución de estados de existencias"
-                        >
-                            <div class="rs-donut-center">
-                                <strong>
-                                    {{ formatearNumero(alertas.length) }}
-                                </strong>
-                                <span>Medicamentos</span>
-                            </div>
-                        </div>
-
-                        <div class="rs-legend">
-
-                            <button
-                                v-for="item in distribucionAlertas"
-                                :key="item.estado"
-                                type="button"
-                                class="rs-legend-row"
-                                :class="{
-                                    'rs-legend-active':
-                                        tab === 'alertas' &&
-                                        filtro === item.estado
-                                }"
-                                :aria-pressed="
-                                    tab === 'alertas' &&
-                                    filtro === item.estado
-                                "
-                                :disabled="conteo.processing"
-                                @click="filtrarEstado(item.estado)"
-                            >
-                                <i :style="{ background: item.color }"></i>
-
-                                <span>{{ item.nombre }}</span>
-
-                                <strong>{{ item.cantidad }}</strong>
-
-                                <small>
-                                    {{ item.porcentaje.toFixed(1) }}%
-                                </small>
-                            </button>
-
-                        </div>
-
-                    </div>
-
-                    <footer class="rs-chart-footer">
-                        Selecciona un estado para consultar los medicamentos.
-                    </footer>
-
-                </article>
-
-                <article class="fc-card rs-chart-card">
-
-                    <header class="rs-chart-header">
-                        <div class="rs-header-icon">
-                            <svg class="rs-icon" viewBox="0 0 24 24">
-                                <path :d="iconos.historial" />
-                            </svg>
-                        </div>
-
-                        <div>
-                            <h2 class="fc-section-title">
-                                Resolución de ajustes
-                            </h2>
-
-                            <p class="fc-description">
-                                Seguimiento de solicitudes registradas
-                            </p>
-                        </div>
-                    </header>
-
-                    <div class="rs-chart-total">
-                        <strong>{{ ajustes.length }}</strong>
-                        <span>Solicitudes de ajuste</span>
-                    </div>
-
-                    <div class="rs-bars">
-
-                        <button
-                            v-for="item in distribucionAjustes"
-                            :key="item.estado"
-                            type="button"
-                            class="rs-bar-item"
-                            :class="{
-                                'rs-legend-active':
-                                    tab === 'historial' &&
-                                    filtroAjuste === item.estado
-                            }"
-                            :aria-pressed="
-                                tab === 'historial' &&
-                                filtroAjuste === item.estado
-                            "
-                            :disabled="conteo.processing"
-                            @click="filtrarAjuste(item.estado)"
-                        >
-                            <div class="rs-bar-label">
-                                <span>{{ item.nombre }}</span>
-
-                                <strong>
-                                    {{ item.cantidad }}
-                                    <small>
-                                        ({{ item.porcentaje.toFixed(1) }}%)
-                                    </small>
-                                </strong>
-                            </div>
-
-                            <div class="rs-bar-track">
-                                <div
-                                    class="rs-bar-fill"
-                                    :style="{
-                                        width: item.porcentaje + '%',
-                                        background: item.color
-                                    }"
-                                ></div>
-                            </div>
-                        </button>
-
-                    </div>
-
-                    <footer class="rs-chart-footer">
-                        {{ ajustes.length
-                            ? 'Distribución del historial de solicitudes.'
-                            : 'Aún no existen solicitudes registradas.' }}
-                    </footer>
-
-                </article>
-
-            </section>
+<GraficoModulo titulo="Estado de existencias" descripcion="Distribución de medicamentos según stock" tipo="dona" unidad="Medicamentos" :datos="distribucionAlertas.map(item => ({etiqueta:item.nombre, valor:item.cantidad, clave:item.estado}))" :interactivo="!conteo.processing" :seleccionado="tab === 'alertas' ? filtro : ''" @seleccionar="filtrarEstado">
+<template #pie>Selecciona un estado para consultar los medicamentos.</template>
+</GraficoModulo>
+<GraficoModulo titulo="Resolución de ajustes" descripcion="Seguimiento de solicitudes registradas" tipo="barras" unidad="Solicitudes" :datos="distribucionAjustes.map(item => ({etiqueta:item.nombre, valor:item.cantidad, clave:item.estado}))" :interactivo="!conteo.processing" :seleccionado="tab === 'historial' ? filtroAjuste : ''" @seleccionar="filtrarAjuste">
+<template #pie>{{ ajustes.length ? 'Distribución del historial de solicitudes.' : 'Aún no existen solicitudes registradas.' }}</template>
+</GraficoModulo>
+</section>
 
             <!-- NAVEGACIÓN DEL MÓDULO -->
 
@@ -1260,9 +1005,7 @@ function resolver() {
 
                         </div>
 
-                        <div class="fc-table-container rs-table-container">
-
-                            <table class="fc-table rs-table">
+                        <TablaModulo etiqueta="Registros de inventario" ancho-minimo="1100px">
 
                                 <thead>
                                     <tr>
@@ -1340,13 +1083,7 @@ function resolver() {
                                         </td>
 
                                         <td>
-                                            <span
-                                                class="rs-status"
-                                                :class="claseEstado(a.estado)"
-                                            >
-                                                <i></i>
-                                                {{ etiquetas[a.estado] || a.estado }}
-                                            </span>
+                                            <EstadoModulo :texto="etiquetas[a.estado] || a.estado" :tipo="claseEstado(a.estado).replace('rs-', '')" />
                                         </td>
 
                                         <td>
@@ -1410,9 +1147,7 @@ function resolver() {
                                     </tr>
 
                                 </tbody>
-                            </table>
-
-                        </div>
+                            </TablaModulo>
 
                         <footer class="rs-pagination-footer">
                             <span>
@@ -1950,9 +1685,7 @@ function resolver() {
 
                         </div>
 
-                        <div class="fc-table-container rs-table-container">
-
-                            <table class="fc-table rs-table rs-history-table">
+                        <TablaModulo etiqueta="Registros de inventario" ancho-minimo="1100px">
 
                                 <thead>
                                     <tr>
@@ -2067,13 +1800,7 @@ function resolver() {
                                         </td>
 
                                         <td>
-                                            <span
-                                                class="rs-status"
-                                                :class="claseEstado(a.estado)"
-                                            >
-                                                <i></i>
-                                                {{ etiquetas[a.estado] || a.estado }}
-                                            </span>
+                                            <EstadoModulo :texto="etiquetas[a.estado] || a.estado" :tipo="claseEstado(a.estado).replace('rs-', '')" />
                                         </td>
 
                                         <td>
@@ -2139,9 +1866,7 @@ function resolver() {
                                     </tr>
 
                                 </tbody>
-                            </table>
-
-                        </div>
+                            </TablaModulo>
 
                         <footer class="rs-pagination-footer">
                             <span>
@@ -4046,4 +3771,5 @@ function resolver() {
         scroll-behavior: auto;
     }
 }
+.rs-kpi-link { display:block; text-decoration:none; color:inherit; min-width:0; }
 </style>
