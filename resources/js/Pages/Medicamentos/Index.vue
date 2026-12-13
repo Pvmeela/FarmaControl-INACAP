@@ -10,6 +10,16 @@ import FormularioSeccion from '@/Components/FormularioSeccion.vue'
 import TablaModulo from '@/Components/TablaModulo.vue'
 import PaginacionModulo from '@/Components/PaginacionModulo.vue'
 
+import FiltrosModulo from '@/Components/FiltrosModulo.vue'
+
+import EstadoModulo from '@/Components/EstadoModulo.vue'
+
+import AccionesTabla from '@/Components/AccionesTabla.vue'
+
+import FichaDetalle from '@/Components/FichaDetalle.vue'
+
+import AlertaModulo from '@/Components/AlertaModulo.vue'
+
 // PROPIEDADES Y PERMISOS
 
 const props = defineProps({
@@ -755,19 +765,14 @@ watch(totalPaginas, cantidad => {
 
 const medicamentoConsultado = ref(null)
 const menuAccionesId = ref(null)
-const fichaRef = ref(null)
 
 function abrirFicha(medicamento) {
     medicamentoConsultado.value = medicamento
     menuAccionesId.value = null
 
-    nextTick(() => {
-        fichaRef.value?.showModal()
-    })
 }
 
 function cerrarFicha() {
-    fichaRef.value?.close()
     medicamentoConsultado.value = null
 }
 
@@ -880,62 +885,11 @@ const detallesMedicamento = computed(() => {
                 </GraficoModulo>
             </section>
 
-            <!-- MENSAJES -->
-
-            <div
-                v-if="mensajeExito"
-                class="med-alerta med-alerta-exito"
-                role="status"
-            >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path :d="iconos.check" />
-                </svg>
-
-                <span>{{ mensajeExito }}</span>
-
-                <button
-                    type="button"
-                    class="med-boton-icono"
-                    aria-label="Cerrar mensaje"
-                    @click="mensajeExito = ''"
-                >
-                    <svg viewBox="0 0 24 24">
-                        <path :d="iconos.cerrar" />
-                    </svg>
-                </button>
-            </div>
-
-            <div
-                v-if="totalAlertas > 0"
-                class="med-alerta med-alerta-advertencia"
-            >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path :d="iconos.alerta" />
-                </svg>
-
-                <div>
-                    <strong>Alertas de existencias</strong>
-
-                    <p>
-                        Hay {{ totalAlertas }} medicamentos activos
-                        con stock bajo o quiebre de stock.
-                    </p>
-                </div>
-            </div>
-
-            <div
-                v-if="!puedeAdministrarMedicamentos"
-                class="med-alerta med-alerta-informacion"
-            >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path :d="iconos.lista" />
-                </svg>
-
-                <span>
-                    Tu perfil dispone de acceso de consulta al
-                    catálogo de medicamentos.
-                </span>
-            </div>
+            <AlertaModulo v-if="mensajeExito" tipo="success" :mensaje="mensajeExito" cerrable @cerrar="mensajeExito = ''" />
+            <AlertaModulo v-if="totalAlertas > 0" tipo="warning" titulo="Alertas de existencias">
+                Hay {{ totalAlertas }} medicamentos activos con stock bajo o quiebre de stock.
+            </AlertaModulo>
+            <AlertaModulo v-if="!puedeAdministrarMedicamentos" tipo="info" mensaje="Tu perfil dispone de acceso de consulta al catálogo de medicamentos." />
 
             <!-- FORMULARIO INTEGRADO -->
 
@@ -1396,23 +1350,9 @@ const detallesMedicamento = computed(() => {
 
                 <!-- FILTROS -->
 
-                <div class="med-filtros">
-
-                    <div class="med-buscador">
-
-                        <svg viewBox="0 0 24 24">
-                            <path :d="iconos.buscar" />
-                        </svg>
-
-                        <input
-                            v-model="busqueda"
-                            type="search"
-                            aria-label="Buscar medicamento"
-                            placeholder="Buscar medicamento..."
-                        />
-
-                    </div>
-
+                <FiltrosModulo v-model="busqueda" placeholder="Buscar medicamento..."
+                    :filtros-activos="!!busqueda || filtroEstado !== 'todos' || filtroStock !== 'todos' || filtroClasificacion !== 'todos'"
+                    @limpiar="limpiarFiltros">
                     <select
                         v-model="filtroEstado"
                         aria-label="Filtrar por estado"
@@ -1488,21 +1428,8 @@ const detallesMedicamento = computed(() => {
                         </option>
                     </select>
 
-                    <button
-                        type="button"
-                        class="med-boton med-boton-secundario"
-                        @click="limpiarFiltros"
-                    >
-                        Limpiar
-                    </button>
-
-                </div>
-
-                
-                <!-- FILTROS RÁPIDOS -->
-
-                <div class="med-filtros-rapidos">
-
+                    <template #rapidos>
+                    <div class="med-filtros-rapidos">
                     <button
                         v-for="opcion in [
                             {
@@ -1537,6 +1464,9 @@ const detallesMedicamento = computed(() => {
                     
 
                 </div>
+                    </template>
+                </FiltrosModulo>
+
 
                 <TablaModulo etiqueta="Catálogo de medicamentos" ancho-minimo="1000px">
 
@@ -1596,16 +1526,7 @@ const detallesMedicamento = computed(() => {
 
                                 <td>
 
-                                    <span
-                                        class="med-estado"
-                                        :class="
-                                            medicamento.es_controlado
-                                                ? 'estado-naranja'
-                                                : 'estado-gris'
-                                        "
-                                    >
-                                        {{ textoClasificacion(medicamento) }}
-                                    </span>
+                                    <EstadoModulo :tipo="medicamento.es_controlado ? 'warning' : 'neutral'" :mostrar-punto="false">{{ textoClasificacion(medicamento) }}</EstadoModulo>
 
                                     <small
                                         v-if="medicamento.requiere_receta"
@@ -1618,14 +1539,7 @@ const detallesMedicamento = computed(() => {
 
                                 <td>
 
-                                    <span
-                                        class="med-estado"
-                                        :class="claseStock(medicamento.estado_stock)"
-                                    >
-                                        <span class="med-punto"></span>
-
-                                        {{ textoStock(medicamento.estado_stock) }}
-                                    </span>
+                                    <EstadoModulo :tipo="({ quiebre: 'danger', bajo: 'warning', suficiente: 'success' })[medicamento.estado_stock] || 'neutral'" :mostrar-punto="true">{{ textoStock(medicamento.estado_stock) }}</EstadoModulo>
 
                                     <small class="med-receta">
                                         Mínimo: {{ medicamento.stock_minimo ?? 0 }}
@@ -1638,95 +1552,15 @@ const detallesMedicamento = computed(() => {
                                 </td>
 
                                 <td>
-                                    <span
-                                        class="med-estado"
-                                        :class="
-                                            medicamento.activo
-                                                ? 'estado-verde'
-                                                : 'estado-gris'
-                                        "
-                                    >
-                                        <span class="med-punto"></span>
-
-                                        {{ medicamento.activo ? 'Activo' : 'Inactivo' }}
-                                    </span>
+                                    <EstadoModulo :tipo="medicamento.activo ? 'success' : 'danger'" :mostrar-punto="true">{{ medicamento.activo ? 'Activo' : 'Inactivo' }}</EstadoModulo>
                                 </td>
 
                                 <td class="med-columna-acciones">
-
-                                    <button
-                                        type="button"
-                                        class="med-boton-icono med-menu-disparador"
-                                        :aria-label="'Acciones de ' + medicamento.nombre"
-                                        :aria-expanded="menuAccionesId === medicamento.id"
-                                        @click="alternarAcciones(medicamento.id)"
-                                    >
-                                        <svg viewBox="0 0 24 24">
-                                            <circle cx="5" cy="12" r="1.5" />
-                                            <circle cx="12" cy="12" r="1.5" />
-                                            <circle cx="19" cy="12" r="1.5" />
-                                        </svg>
-                                    </button>
-
-                                    <div
-                                        v-if="menuAccionesId === medicamento.id"
-                                        class="med-menu-acciones"
-                                        @keydown.esc="menuAccionesId = null"
-                                    >
-
-                                        <button
-                                            type="button"
-                                            @click="abrirFicha(medicamento)"
-                                        >
-                                            <svg viewBox="0 0 24 24">
-                                                <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z" />
-                                                <circle cx="12" cy="12" r="3" />
-                                            </svg>
-
-                                            Ver detalles
-                                        </button>
-
-                                        <template v-if="puedeAdministrarMedicamentos">
-
-                                            <button
-                                                type="button"
-                                                @click="editarDesdeMenu(medicamento)"
-                                            >
-                                                <svg viewBox="0 0 24 24">
-                                                    <path :d="iconos.editar" />
-                                                </svg>
-
-                                                Editar medicamento
-                                            </button>
-
-                                            <button
-                                                type="button"
-                                                :class="
-                                                    medicamento.activo
-                                                        ? 'med-accion-peligro'
-                                                        : 'med-accion-exito'
-                                                "
-                                                :disabled="cambiandoEstadoId !== null"
-                                                @click="cambiarEstadoDesdeMenu(medicamento)"
-                                            >
-                                                <svg viewBox="0 0 24 24">
-                                                    <path d="M12 2v10M6 5a9 9 0 1 0 12 0" />
-                                                </svg>
-
-                                                {{ medicamento.activo ? 'Desactivar' : 'Activar' }}
-                                            </button>
-
-                                        </template>
-
-                                        <button
-                                            type="button"
-                                            @click="menuAccionesId = null"
-                                        >
-                                            Cerrar opciones
-                                        </button>
-
-                                    </div>
-
+                                    <AccionesTabla ver :editar="puedeAdministrarMedicamentos"
+                                        :cambiar-estado="puedeAdministrarMedicamentos" :activo="!!medicamento.activo"
+                                        :deshabilitado="cambiandoEstadoId !== null"
+                                        @ver="abrirFicha(medicamento)" @editar="editarDesdeMenu(medicamento)"
+                                        @cambiar-estado="cambiarEstadoDesdeMenu(medicamento)" />
                                 </td>
 
                             </tr>
@@ -1795,55 +1629,10 @@ const detallesMedicamento = computed(() => {
         
             <!-- FICHA DEL MEDICAMENTO -->
 
-            <dialog
-                ref="fichaRef"
-                class="med-ficha"
-                @close="medicamentoConsultado = null"
-            >
-
-                <template v-if="medicamentoConsultado">
-
-                    <header class="med-ficha-encabezado">
-
-                        <div class="med-ficha-identidad">
-
-                            <div class="med-ficha-icono">
-                                <svg viewBox="0 0 24 24">
-                                    <path :d="iconos.medicamento" />
-                                </svg>
-                            </div>
-
-                            <div>
-                                <span class="med-etiqueta-analisis">
-                                    FICHA FARMACÉUTICA
-                                </span>
-
-                                <h2>
-                                    {{ medicamentoConsultado.nombre }}
-                                </h2>
-
-                                <p>
-                                    {{ medicamentoConsultado.concentracion }}
-                                    ·
-                                    {{ medicamentoConsultado.forma_farmaceutica }}
-                                </p>
-                            </div>
-
-                        </div>
-
-                        <button
-                            type="button"
-                            class="med-boton-icono"
-                            aria-label="Cerrar ficha"
-                            @click="cerrarFicha"
-                        >
-                            <svg viewBox="0 0 24 24">
-                                <path :d="iconos.cerrar" />
-                            </svg>
-                        </button>
-
-                    </header>
-
+            <FichaDetalle :abierto="!!medicamentoConsultado"
+                :titulo="medicamentoConsultado?.nombre || 'Ficha farmacéutica'"
+                :descripcion="medicamentoConsultado ? `${medicamentoConsultado.concentracion || ''} · ${medicamentoConsultado.forma_farmaceutica || ''}` : ''"
+                :codigo="medicamentoConsultado?.codigo || ''" @cerrar="cerrarFicha">
                     <div class="med-ficha-contenido">
 
                         <div class="med-ficha-subtitulo">
@@ -1875,7 +1664,7 @@ const detallesMedicamento = computed(() => {
 
                     </div>
 
-                    <footer class="med-ficha-pie">
+                    <template #acciones>
 
                         <button
                             type="button"
@@ -1898,11 +1687,8 @@ const detallesMedicamento = computed(() => {
                             Editar medicamento
                         </button>
 
-                    </footer>
-
-                </template>
-
-            </dialog>
+                    </template>
+            </FichaDetalle>
 
 
         </main>
@@ -1910,6 +1696,8 @@ const detallesMedicamento = computed(() => {
 </template>
 
 <style scoped>
+.med-pagina :deep(.fc-filtros-contenido select) { min-height: 42px; flex: 1 1 160px; border: 1px solid var(--fc-border); border-radius: 9px; padding: 10px; background: white; font: inherit; font-size: 13px; }
+
 .med-form-anchor { scroll-margin-top: 24px; }
 .med-formulario { padding: 0; }
 

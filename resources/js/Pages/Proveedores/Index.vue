@@ -11,6 +11,12 @@ import FormularioSeccion from '@/Components/FormularioSeccion.vue'
 import TablaModulo from '@/Components/TablaModulo.vue'
 import PaginacionModulo from '@/Components/PaginacionModulo.vue'
 
+import FiltrosModulo from '@/Components/FiltrosModulo.vue'
+import EstadoModulo from '@/Components/EstadoModulo.vue'
+import AccionesTabla from '@/Components/AccionesTabla.vue'
+import FichaDetalle from '@/Components/FichaDetalle.vue'
+import AlertaModulo from '@/Components/AlertaModulo.vue'
+
 const props = defineProps({
     proveedores: {
         type: Array,
@@ -20,6 +26,7 @@ const props = defineProps({
 
 const page = usePage()
 
+const proveedorDetalle = ref(null)
 const busqueda = ref('')
 const filtroEstado = ref('todos')
 const filtroTipo = ref('todos')
@@ -581,17 +588,8 @@ function cambiarEstado(proveedor) {
 
             <!-- MENSAJES -->
 
-            <div
-                v-if="page.props.flash?.success"
-                class="fc-alert fc-alert-success pv-message"
-                role="status"
-            >
-                <svg viewBox="0 0 24 24">
-                    <path :d="iconos.activo" />
-                </svg>
-
-                {{ page.props.flash.success }}
-            </div>
+            <AlertaModulo v-if="page.props.flash?.success"
+                tipo="success" :mensaje="page.props.flash.success" />
 
             <!-- INDICADORES -->
 
@@ -872,33 +870,11 @@ function cambiarEstado(proveedor) {
 
                 <!-- FILTROS -->
 
-                <div class="pv-filters">
-
-                    <div class="pv-search">
-                        <svg viewBox="0 0 24 24">
-                            <path :d="iconos.buscar" />
-                        </svg>
-
-                        <input
-                            v-model="busqueda"
-                            class="fc-input"
-                            placeholder="Buscar código, RUT o proveedor..."
-                            aria-label="Buscar proveedor"
-                        />
-
-                        <button
-                            v-if="busqueda"
-                            type="button"
-                            class="pv-search-clear"
-                            aria-label="Limpiar búsqueda"
-                            @click="busqueda = ''"
-                        >
-                            <svg viewBox="0 0 24 24">
-                                <path :d="iconos.cerrar" />
-                            </svg>
-                        </button>
-                    </div>
-
+                <FiltrosModulo v-model="busqueda"
+                    class="pv-filtros-compartidos"
+                    placeholder="Buscar código, RUT o proveedor..."
+                    :filtros-activos="filtrosActivos"
+                    @limpiar="limpiarFiltros">
                     <select
                         v-model="filtroEstado"
                         class="fc-input pv-filter-select"
@@ -933,23 +909,7 @@ function cambiarEstado(proveedor) {
                         </option>
                     </select>
 
-                    <button
-                        v-if="filtrosActivos"
-                        type="button"
-                        class="fc-btn fc-btn-secondary pv-clear-filters"
-                        @click="limpiarFiltros"
-                    >
-                        <svg viewBox="0 0 24 24">
-                            <path :d="iconos.cerrar" />
-                        </svg>
-
-                        Limpiar
-                    </button>
-                </div>
-
-                <!-- FILTROS RÁPIDOS -->
-
-                <div class="pv-quick-filters">
+                    <template #rapidos>
                     <button
                         v-for="filtro in filtrosRapidos"
                         :key="filtro.valor"
@@ -965,7 +925,8 @@ function cambiarEstado(proveedor) {
                         {{ filtro.etiqueta }}
                         <span>{{ filtro.cantidad }}</span>
                     </button>
-                </div>
+                    </template>
+                </FiltrosModulo>
 
                 <!-- TABLA -->
 
@@ -981,7 +942,7 @@ function cambiarEstado(proveedor) {
                             <th>Ubicación</th>
                             <th>Contacto</th>
                             <th>Estado</th>
-                            <th v-if="puedeGestionar">
+                            <th>
                                 Acciones
                             </th>
                         </tr>
@@ -1053,64 +1014,22 @@ function cambiarEstado(proveedor) {
                             </td>
 
                             <td>
-                                <span
-                                    class="pv-status"
-                                    :class="p.activo
-                                        ? 'pv-status-active'
-                                        : 'pv-status-inactive'"
-                                >
-                                    <i></i>
-
-                                    {{ p.activo
-                                        ? 'Activo'
-                                        : 'Inactivo'
-                                    }}
-                                </span>
+                                <EstadoModulo :texto="p.activo ? 'Activo' : 'Inactivo'"
+                                    :tipo="p.activo ? 'success' : 'danger'" />
                             </td>
-
-                            <td v-if="puedeGestionar">
-                                <div class="pv-actions">
-                                    <button
-                                        type="button"
-                                        class="pv-action-button"
-                                        :disabled="form.processing"
-                                        @click="editarProveedor(p)"
-                                    >
-                                        <svg viewBox="0 0 24 24">
-                                            <path :d="iconos.editar" />
-                                        </svg>
-
-                                        Editar
-                                    </button>
-
-                                    <button
-                                        type="button"
-                                        class="pv-action-button"
-                                        :disabled="cambiandoEstado !== null"
-                                        @click="cambiarEstado(p)"
-                                    >
-                                        <svg viewBox="0 0 24 24">
-                                            <path
-                                                :d="p.activo
-                                                    ? iconos.inactivo
-                                                    : iconos.activo"
-                                            />
-                                        </svg>
-
-                                        {{ cambiandoEstado === p.id
-                                            ? 'Procesando...'
-                                            : p.activo
-                                                ? 'Desactivar'
-                                                : 'Activar'
-                                        }}
-                                    </button>
-                                </div>
+                            <td>
+                                <AccionesTabla ver :editar="puedeGestionar"
+                                    :cambiar-estado="puedeGestionar" :activo="!!p.activo"
+                                    :deshabilitado="form.processing || cambiandoEstado !== null"
+                                    @ver="proveedorDetalle = p"
+                                    @editar="editarProveedor(p)"
+                                    @cambiar-estado="cambiarEstado(p)" />
                             </td>
                         </tr>
 
                         <tr v-if="!proveedoresPaginados.length">
                             <td
-                                :colspan="puedeGestionar ? 7 : 6"
+                                 :colspan="7"
                                 class="pv-empty-cell"
                             >
                                 <div class="pv-empty">
@@ -1169,25 +1088,27 @@ function cambiarEstado(proveedor) {
 
             <!-- INFORMACIÓN COMPLEMENTARIA -->
 
-            <div class="pv-info-banner">
-                <div class="pv-section-icon">
-                    <svg viewBox="0 0 24 24">
-                        <path :d="iconos.informacion" />
-                    </svg>
-                </div>
+            <AlertaModulo tipo="info" titulo="Gestión de abastecimiento"
+                mensaje="Mantén actualizados los antecedentes comerciales, datos de contacto y autorizaciones sanitarias de los proveedores registrados." />
 
-                <div>
-                    <strong>
-                        Gestión de abastecimiento
-                    </strong>
-
-                    <p>
-                        Mantén actualizados los antecedentes comerciales,
-                        datos de contacto y autorizaciones sanitarias
-                        de los proveedores registrados.
-                    </p>
+            <FichaDetalle :abierto="!!proveedorDetalle"
+                :titulo="proveedorDetalle?.razon_social || 'Detalle del proveedor'"
+                :codigo="proveedorDetalle?.codigo_interno || ''"
+                descripcion="Antecedentes comerciales y de abastecimiento"
+                @cerrar="proveedorDetalle = null">
+                <div v-if="proveedorDetalle" class="pv-detalle-grid">
+                    <div><small>Estado</small><EstadoModulo :texto="proveedorDetalle.activo ? 'Activo' : 'Inactivo'" :tipo="proveedorDetalle.activo ? 'success' : 'danger'" /></div>
+                    <div><small>RUT</small><strong>{{ formatearRut(proveedorDetalle.rut) }}</strong></div>
+                    <div><small>Nombre comercial</small><strong>{{ proveedorDetalle.nombre_comercial || '—' }}</strong></div>
+                    <div><small>Tipo</small><strong>{{ tipos[proveedorDetalle.tipo] ?? proveedorDetalle.tipo }}</strong></div>
+                    <div><small>Dirección</small><strong>{{ direccionCompleta(proveedorDetalle) }}</strong></div>
+                    <div><small>Contacto</small><strong>{{ proveedorDetalle.contacto || '—' }}</strong></div>
+                    <div><small>Teléfono</small><strong>{{ proveedorDetalle.telefono || '—' }}</strong></div>
+                    <div><small>Correo electrónico</small><strong>{{ proveedorDetalle.email || '—' }}</strong></div>
+                    <div><small>Autorización sanitaria</small><strong>{{ proveedorDetalle.autorizacion_sanitaria || '—' }}</strong></div>
+                    <div><small>Observaciones</small><strong>{{ proveedorDetalle.observaciones || '—' }}</strong></div>
                 </div>
-            </div>
+            </FichaDetalle>
 
         </div>
     </FarmaLayout>
@@ -1810,4 +1731,11 @@ function cambiarEstado(proveedor) {
 
 
 }
+
+.pv-filtros-compartidos { margin: 12px 18px; }
+.pv-detalle-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.pv-detalle-grid > div { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 14px; border: 1px solid var(--fc-border); border-radius: 9px; overflow-wrap: anywhere; }
+.pv-detalle-grid small { color: var(--fc-muted); }
+.pv-detalle-grid strong { color: var(--fc-primary); font-size: 13px; }
+@media (max-width: 640px) { .pv-detalle-grid { grid-template-columns: 1fr; } .pv-filtros-compartidos { margin: 10px; } }
 </style>
