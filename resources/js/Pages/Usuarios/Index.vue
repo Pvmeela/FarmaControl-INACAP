@@ -1,4 +1,10 @@
 <script setup>
+import AlertaModulo from '@/Components/AlertaModulo.vue'
+import EstadoModulo from '@/Components/EstadoModulo.vue'
+import TablaModulo from '@/Components/TablaModulo.vue'
+import FiltrosModulo from '@/Components/FiltrosModulo.vue'
+import FormularioIntegrado from '@/Components/FormularioIntegrado.vue'
+import IndicadorModulo from '@/Components/IndicadorModulo.vue'
 import EncabezadoModulo from '@/Components/EncabezadoModulo.vue'
 
 import { computed, ref, nextTick } from 'vue'
@@ -875,57 +881,7 @@ const iconos = {
                     class="panel formulario-panel fc-card"
                 >
 
-                    <div class="panel-encabezado">
-
-                        <div class="panel-titulo-grupo">
-
-                            <div class="panel-icono">
-                                <svg
-                                    viewBox="0 0 24 24"
-                                    aria-hidden="true"
-                                    v-html="modoEdicion
-                                        ? iconos.editar
-                                        : iconos.agregar"
-                                />
-                            </div>
-
-                            <div>
-
-                                <h2>
-                                    {{
-                                        modoEdicion
-                                            ? 'Editar usuario'
-                                            : 'Registrar nuevo usuario'
-                                    }}
-                                </h2>
-
-                                <p>
-                                    {{
-                                        modoEdicion
-                                            ? 'Actualiza la información y las credenciales de la cuenta.'
-                                            : 'Completa la información de la nueva cuenta.'
-                                    }}
-                                </p>
-
-                            </div>
-
-                        </div>
-
-                        <button
-                            type="button"
-                            class="boton-cerrar"
-                            aria-label="Cerrar formulario"
-                            :disabled="ocupado"
-                            @click="cancelar"
-                        >
-                            <svg
-                                viewBox="0 0 24 24"
-                                v-html="iconos.cerrar"
-                            />
-                        </button>
-
-                    </div>
-
+                    <FormularioIntegrado :titulo="modoEdicion ? 'Editar usuario' : 'Registrar nuevo usuario'" :descripcion="modoEdicion ? 'Actualiza la información y las credenciales de la cuenta.' : 'Completa la información de la nueva cuenta.'" :icono="iconos[modoEdicion ? 'editar' : 'agregar']" :procesando="ocupado" mostrar-cerrar @cerrar="cancelar">
                     <form @submit.prevent="guardarUsuario">
 
                         <div class="formulario-contenido">
@@ -1397,24 +1353,7 @@ const iconos = {
 
                                 </div>
 
-                                <span
-                                    class="estado-badge"
-                                    :class="
-                                        estaActivo(usuarioEnEdicion)
-                                            ? 'estado-activo'
-                                            : 'estado-inactivo'
-                                    "
-                                >
-
-                                    <span class="estado-punto"></span>
-
-                                    {{
-                                        estaActivo(usuarioEnEdicion)
-                                            ? 'Activo'
-                                            : 'Inactivo'
-                                    }}
-
-                                </span>
+                                <EstadoModulo :texto="estaActivo(usuario) ? 'Activo' : 'Inactivo'" :tipo="estaActivo(usuario) ? 'success' : 'danger'" />
 
                             </div>
 
@@ -1497,6 +1436,7 @@ const iconos = {
                         </div>
 
                     </form>
+                    </FormularioIntegrado>
 
                 </section>
 
@@ -1508,56 +1448,8 @@ const iconos = {
 
             <!-- INDICADORES -->
 
-            <section class="indicadores-grid">
-
-                <button
-                    v-for="indicador in indicadores"
-                    :key="indicador.titulo"
-                    type="button"
-                    class="indicador-card"
-                    :class="{
-                        'indicador-activo':
-                            indicadorSeleccionado(indicador)
-                    }"
-                    :aria-pressed="
-                        indicadorSeleccionado(indicador)
-                    "
-                    @click="aplicarFiltro(indicador)"
-                >
-
-                    <div class="indicador-superior">
-
-                        <div
-                            class="indicador-icono"
-                            :class="`icono-${indicador.color}`"
-                        >
-                            <svg
-                                viewBox="0 0 24 24"
-                                aria-hidden="true"
-                                v-html="iconos[indicador.icono]"
-                            />
-                        </div>
-
-                        <span class="indicador-etiqueta">
-                            Usuarios
-                        </span>
-
-                    </div>
-
-                    <p class="indicador-titulo">
-                        {{ indicador.titulo }}
-                    </p>
-
-                    <p class="indicador-numero">
-                        {{ indicador.cantidad }}
-                    </p>
-
-                    <p class="indicador-descripcion">
-                        {{ indicador.descripcion }}
-                    </p>
-
-                </button>
-
+            <section class="usuarios-kpis">
+                <IndicadorModulo v-for="indicador in indicadores" :key="indicador.titulo" :titulo="indicador.titulo" :valor="indicador.cantidad" :descripcion="indicador.descripcion" :icono="iconos[indicador.icono]" :tipo="indicador.estado === 'activo' ? 'success' : indicador.estado === 'inactivo' ? 'danger' : indicador.rol ? 'neutral' : 'primary'" interactivo :seleccionado="indicadorSeleccionado(indicador)" @seleccionar="aplicarFiltro(indicador)" />
             </section>
 
             <!-- BANNER DE SEGURIDAD -->
@@ -1611,68 +1503,8 @@ const iconos = {
 
             <!-- MENSAJES -->
 
-            <div
-                v-if="mensajeVisible"
-                class="mensaje mensaje-exito"
-                role="status"
-            >
-
-                <svg
-                    viewBox="0 0 24 24"
-                    aria-hidden="true"
-                    v-html="iconos.check"
-                />
-
-                <span>
-                    {{ mensajeVisible }}
-                </span>
-
-                <button
-                    type="button"
-                    class="cerrar-mensaje"
-                    aria-label="Cerrar mensaje"
-                    @click="
-                        mensajeExito = '';
-                        ocultarMensajeServidor = true
-                    "
-                >
-                    <svg
-                        viewBox="0 0 24 24"
-                        v-html="iconos.cerrar"
-                    />
-                </button>
-
-            </div>
-
-            <div
-                v-if="mensajeError"
-                class="mensaje mensaje-error"
-                role="alert"
-            >
-
-                <svg
-                    viewBox="0 0 24 24"
-                    aria-hidden="true"
-                    v-html="iconos.informacion"
-                />
-
-                <span>
-                    {{ mensajeError }}
-                </span>
-
-                <button
-                    type="button"
-                    class="cerrar-mensaje"
-                    aria-label="Cerrar mensaje de error"
-                    @click="mensajeError = ''"
-                >
-                    <svg
-                        viewBox="0 0 24 24"
-                        v-html="iconos.cerrar"
-                    />
-                </button>
-
-            </div>
+            <AlertaModulo v-if="mensajeVisible" tipo="success" :mensaje="mensajeVisible" cerrable @cerrar="mensajeExito = ''; ocultarMensajeServidor = true" />
+            <AlertaModulo v-if="mensajeError" tipo="danger" :mensaje="mensajeError" cerrable @cerrar="mensajeError = ''" />
 
             <!-- FORMULARIO -->
 
@@ -1716,32 +1548,7 @@ const iconos = {
 
                 <!-- FILTROS -->
 
-                <div class="filtros-contenedor">
-
-                    <div class="filtro-busqueda">
-
-                        <label for="buscar-usuarios">
-                            Buscar usuarios
-                        </label>
-
-                        <div class="buscador">
-
-                            <svg
-                                viewBox="0 0 24 24"
-                                v-html="iconos.buscar"
-                            />
-
-                            <input
-                                id="buscar-usuarios"
-                                v-model="busqueda"
-                                type="search"
-                                placeholder="Código, nombre, RUT, teléfono o correo..."
-                            />
-
-                        </div>
-
-                    </div>
-
+                <FiltrosModulo v-model="busqueda" placeholder="Código, nombre, RUT, teléfono o correo..." :filtros-activos="hayFiltros" @limpiar="limpiarFiltros">
                     <div class="filtro-rol">
 
                         <label for="filtro-rol">
@@ -1800,22 +1607,11 @@ const iconos = {
 
                     </div>
 
-                    <button
-                        v-if="hayFiltros"
-                        type="button"
-                        class="boton-limpiar"
-                        @click="limpiarFiltros"
-                    >
-                        Limpiar filtros
-                    </button>
-
-                </div>
+                    </FiltrosModulo>
 
                 <!-- TABLA -->
 
-                <div class="tabla-contenedor">
-
-                    <table class="tabla-usuarios fc-table">
+                <TablaModulo etiqueta="Usuarios registrados" ancho-minimo="1100px">
 
                         <thead>
 
@@ -1945,24 +1741,7 @@ const iconos = {
 
                                 <td>
 
-                                    <span
-                                        class="estado-badge"
-                                        :class="
-                                            estaActivo(usuario)
-                                                ? 'estado-activo'
-                                                : 'estado-inactivo'
-                                        "
-                                    >
-
-                                        <span class="estado-punto"></span>
-
-                                        {{
-                                            estaActivo(usuario)
-                                                ? 'Activo'
-                                                : 'Inactivo'
-                                        }}
-
-                                    </span>
+                                    <EstadoModulo :texto="estaActivo(usuario) ? 'Activo' : 'Inactivo'" :tipo="estaActivo(usuario) ? 'success' : 'danger'" />
 
                                 </td>
 
@@ -2129,9 +1908,7 @@ const iconos = {
 
                         </tbody>
 
-                    </table>
-
-                </div>
+                    </TablaModulo>
 
                 <!-- PIE DE TABLA -->
 
@@ -4486,4 +4263,6 @@ tbody tr:hover {
 
 /* FIN FC-HOMOLOGACION-CONVENIOS */
 
+
+.usuarios-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
 </style>
