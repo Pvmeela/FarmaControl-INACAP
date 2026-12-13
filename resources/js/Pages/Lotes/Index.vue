@@ -765,9 +765,9 @@ function guardarLote() {
             <!-- TABLA DE INVENTARIO -->
 
             <section class="tarjeta">
-                <div class="tarjeta-encabezado">
+                <div class="tarjeta-encabezado fc-panel-header">
                     <div class="titulo-con-icono">
-                        <div class="icono-seccion">
+                        <div class="icono-seccion fc-panel-header-icon">
                             <svg viewBox="0 0 24 24">
                                 <path :d="iconos.inventario" />
                             </svg>
@@ -1148,9 +1148,10 @@ function guardarLote() {
 .bento-titulo h2,
 .tarjeta-encabezado h2 {
     margin: 0;
-    color: var(--fc-heading);
     font-size: 18px;
-    font-weight: 800;
+    color: #111827 !important;
+    font-weight: 800 !important;
+    text-transform: none !important;
 }
 
 .bento-titulo span,
@@ -1344,6 +1345,11 @@ function guardarLote() {
     align-items: center;
     gap: 12px;
     font-size: 13px;
+    background: #FFFFFF !important;
+    background-image: none !important;
+    border: 1px solid var(--fc-border) !important;
+    border-radius: 14px !important;
+    box-shadow: none !important;
 }
 
 .bento-ubicacion-nombre {
@@ -1466,14 +1472,13 @@ function guardarLote() {
     padding: 15px 18px;
     font-size: 15px;
     font-weight: 800;
-
-    background: var(--fc-light, #DCEBFA) !important;
+    border-left: none !important;
+    background: var(--fc-light) !important;
     background-image: none !important;
     border: none !important;
-    border-left: none !important;
     border-radius: 18px !important;
-    box-shadow: none !important;
     color: #111827 !important;
+    box-shadow: none !important;
 }
 
 .titulo-grupo svg {
@@ -1513,10 +1518,10 @@ function guardarLote() {
     min-height: 44px;
     padding: 10px 12px;
     border: 1px solid #CBD5E1;
-    border-radius: 8px;
     background: white;
     color: var(--fc-text);
     font-size: 13px;
+    border-radius: 14px !important;
 }
 
 .campo input:focus,
@@ -1629,7 +1634,34 @@ button:disabled {
     align-items: center;
     flex-wrap: wrap;
     gap: 14px;
-    padding: 22px;
+    padding: 20px 24px;
+    background: var(--fc-light) !important;
+    background-image: none !important;
+    border-radius: 17px 17px 0 0 !important;
+    color: #111827 !important;
+    border-bottom: 1px solid var(--fc-border) !important;
+}
+
+.tarjeta-encabezado .icono-seccion {
+    background: #FFFFFF !important;
+    background-image: none !important;
+    border-radius: 10px !important;
+    color: var(--fc-primary) !important;
+}
+
+.tarjeta-encabezado .contador {
+    background: var(--fc-light) !important;
+    background-image: none !important;
+    border-radius: 17px 17px 0 0 !important;
+    color: #111827 !important;
+    border-bottom: 1px solid var(--fc-border) !important;
+}
+
+.tarjeta-encabezado h2 {
+    font-size: 20px;
+    color: #111827 !important;
+    font-weight: 800 !important;
+    text-transform: none !important;
 }
 
 .titulo-con-icono {
@@ -1873,6 +1905,11 @@ td small {
 
     .bento-ubicacion {
         grid-template-columns: 1fr 1fr auto;
+        background: #FFFFFF !important;
+        background-image: none !important;
+        border: 1px solid var(--fc-border) !important;
+        border-radius: 14px !important;
+        box-shadow: none !important;
     }
 }
 

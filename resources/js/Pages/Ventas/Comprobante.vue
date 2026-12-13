@@ -882,7 +882,7 @@ function imprimir() {
 .titulo-seccion {
     font-size: calc(13px * var(--fc-font-scale, 1));
     font-weight: 800;
-    text-transform: uppercase;
+    text-transform: none;
     letter-spacing: 0.7px;
     color: #172554;
     padding-bottom: 12px;

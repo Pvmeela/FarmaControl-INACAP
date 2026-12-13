@@ -59,8 +59,34 @@ class VerificarUsuarioActivo
         $entorno = $request->session()->get('entorno');
 
         // Permitir cerrar sesion a cualquier usuario autenticado.
-        if ($request->routeIs('logout')) {
+        if (
+            !$usuario ||
+            $request->routeIs(
+                'logout',
+                'inicio',
+                'seleccionar.entorno'
+            )
+        ) {
             return $next($request);
+        }
+
+        $entornosPermitidos = match ($rol) {
+            'Administrador',
+            'Quimico Farmaceutico',
+            'Tecnico en Farmacia' => ['privada', 'cesfam'],
+            'Vendedor' => ['privada'],
+            'Personal Clinico' => ['cesfam'],
+            default => [],
+        };
+
+        if (!in_array($entorno, $entornosPermitidos, true)) {
+            $request->session()->forget('entorno');
+
+            if ($request->routeIs('dashboard') && ($request->isMethod('GET') || $request->isMethod('HEAD'))) {
+                return redirect()->route('inicio');
+            }
+
+            abort(403, 'Debes seleccionar un entorno autorizado.');
         }
 
         if ($rol === 'Vendedor') {

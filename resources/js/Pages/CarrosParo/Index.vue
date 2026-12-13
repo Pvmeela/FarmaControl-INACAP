@@ -276,7 +276,7 @@ const verificacionesRevision = [
 
 </section>
 <nav class="cp-pestanas" aria-label="Gestión del carro"><button v-for="t in [{id:'stock',nombre:'Medicamentos'},{id:'reposiciones',nombre:'Reposiciones'},{id:'usos',nombre:'Utilizaciones'},{id:'revisiones',nombre:'Revisiones'}]" :key="t.id" :class="{active:tab===t.id}" :aria-pressed="tab===t.id" @click="tab=t.id">{{t.nombre}}</button></nav>
-<div v-if="tab==='stock'" class="panel scroll"><header><h2>Medicamentos del carro</h2><button v-if="administrar && carro.estado!=='inactivo'" @click="abrir('configurar')">+ Medicamento</button></header><TablaModulo etiqueta="Registros del carro" anchoMinimo="850px"><thead><tr><th>Medicamento</th><th>Mínimo</th><th>Objetivo</th><th>Stock útil</th><th>Vencido</th><th>Por vencer</th><th>Faltante</th><th>Estado</th><th>Acciones</th></tr></thead><tbody><tr v-for="a in registrosVisibles" :key="a.medicamento_id"><td>
+<div v-if="tab==='stock'" class="panel scroll"><header class="fc-panel-header"><h2>Medicamentos del carro</h2><button v-if="administrar && carro.estado!=='inactivo'" @click="abrir('configurar')">+ Medicamento</button></header><TablaModulo etiqueta="Registros del carro" anchoMinimo="850px"><thead><tr><th>Medicamento</th><th>Mínimo</th><th>Objetivo</th><th>Stock útil</th><th>Vencido</th><th>Por vencer</th><th>Faltante</th><th>Estado</th><th>Acciones</th></tr></thead><tbody><tr v-for="a in registrosVisibles" :key="a.medicamento_id"><td>
     <div class="cp-medicamento">
         <div class="cp-medicamento-icono">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
@@ -348,7 +348,7 @@ const verificacionesRevision = [
 
 </div>
 <div v-else-if="tab==='reposiciones'" class="panel scroll">
-    <h2>Historial de reposiciones</h2>
+    <h2 class="fc-panel-title-direct">Historial de reposiciones</h2>
     <TablaModulo etiqueta="Reposiciones del carro" anchoMinimo="850px">
         <thead>
             <tr>
@@ -379,10 +379,10 @@ const verificacionesRevision = [
     </TablaModulo>
 
 </div>
-<div v-else-if="tab==='usos'" class="panel scroll"><h2>Historial de utilizaciones</h2><TablaModulo etiqueta="Registros del carro" anchoMinimo="850px"><thead><tr><th>Fecha</th><th>Medicamento</th><th>Lote</th><th>Cantidad</th><th>Motivo</th><th>Evento</th><th>Usuario</th></tr></thead><tbody><tr v-for="u in registrosVisibles" :key="u.id"><td>{{new Date(u.fecha_utilizacion).toLocaleString('es-CL')}}</td><td>{{u.lote?.medicamento?.nombre}}</td><td>{{u.lote?.numero_lote}}</td><td>{{u.cantidad}}</td><td>{{u.motivo}}<small>{{u.observaciones}}</small></td><td>{{u.referencia_evento||'—'}}</td><td>{{u.usuario?.name}}</td></tr><tr v-if="!carro.usos?.length"><td colspan="7">Sin utilizaciones registradas.</td></tr></tbody></TablaModulo></div>
+<div v-else-if="tab==='usos'" class="panel scroll"><h2 class="fc-panel-title-direct">Historial de utilizaciones</h2><TablaModulo etiqueta="Registros del carro" anchoMinimo="850px"><thead><tr><th>Fecha</th><th>Medicamento</th><th>Lote</th><th>Cantidad</th><th>Motivo</th><th>Evento</th><th>Usuario</th></tr></thead><tbody><tr v-for="u in registrosVisibles" :key="u.id"><td>{{new Date(u.fecha_utilizacion).toLocaleString('es-CL')}}</td><td>{{u.lote?.medicamento?.nombre}}</td><td>{{u.lote?.numero_lote}}</td><td>{{u.cantidad}}</td><td>{{u.motivo}}<small>{{u.observaciones}}</small></td><td>{{u.referencia_evento||'—'}}</td><td>{{u.usuario?.name}}</td></tr><tr v-if="!carro.usos?.length"><td colspan="7">Sin utilizaciones registradas.</td></tr></tbody></TablaModulo></div>
 <div v-else-if="tab==='revisiones'" class="panel cp-historial-revisiones">
 
-    <header>
+    <header class="fc-panel-header">
         <div>
             <h2>Historial de revisiones</h2>
             <p>Consulta los controles realizados y sus resultados.</p>
@@ -746,11 +746,11 @@ const verificacionesRevision = [
     display: block;
     width: 100%;
     border: 1px solid var(--fc-border);
-    border-radius: 8px;
     padding: 9px;
     margin-top: 5px;
     background: white;
     color: var(--fc-heading);
+    border-radius: 14px !important;
 }
 
 .scroll {
@@ -991,7 +991,7 @@ const verificacionesRevision = [
     color: #111827;
     font-size: 23px;
     font-weight: 750;
-    text-transform: uppercase;
+    text-transform: none;
 }
 
 .cp-identificacion-codigo {
@@ -1037,7 +1037,7 @@ const verificacionesRevision = [
     color: #111827;
     font-size: 13px;
     font-weight: 750;
-    text-transform: uppercase;
+    text-transform: none;
     letter-spacing: .6px;
     margin: 0 0 18px;
 }
@@ -1375,7 +1375,7 @@ const verificacionesRevision = [
     color: #111827;
     font-size: 14px;
     font-weight: 750;
-    text-transform: uppercase;
+    text-transform: none;
     margin-bottom: 12px;
 }
 

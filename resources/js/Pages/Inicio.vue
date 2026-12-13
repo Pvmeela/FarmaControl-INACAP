@@ -1,6 +1,7 @@
 <script setup>
 import { Head, Link } from '@inertiajs/vue3'
 import { ref } from 'vue'
+import FigurasFarmaceuticas from '@/Components/FigurasFarmaceuticas.vue'
 import FooterInstitucional from '@/Components/FooterInstitucional.vue'
 import MarcaAcademica from '@/Components/MarcaAcademica.vue'
 
@@ -11,7 +12,7 @@ const entornos = [
         id: 'privada',
         numero: '01',
         categoria: 'GESTIÓN COMERCIAL',
-        nombre: 'Farmacia Privada',
+        nombre: 'Farmacia privada',
         descripcion: 'Gestiona ventas, inventario y procesos comerciales en un entorno farmacéutico profesional.',
         modulos: [
             'Ventas y convenios',
@@ -19,14 +20,14 @@ const entornos = [
             'Inventario',
             'Recetas'
         ],
-        boton: 'Acceder a Farmacia Privada',
+        boton: 'Acceder a farmacia privada',
         ruta: '/seleccionar-entorno/privada'
     },
     {
         id: 'cesfam',
         numero: '02',
         categoria: 'ATENCIÓN PRIMARIA · CESFAM',
-        nombre: 'Farmacia Asistencial',
+        nombre: 'Farmacia asistencial',
         descripcion: 'Gestiona la atención de pacientes, dispensaciones y programas de salud del CESFAM.',
         modulos: [
             'Dispensaciones',
@@ -34,14 +35,14 @@ const entornos = [
             'Programas de salud',
             'Carros de paro'
         ],
-        boton: 'Acceder a Farmacia Asistencial',
+        boton: 'Acceder a farmacia asistencial',
         ruta: '/seleccionar-entorno/cesfam'
     }
 ]
 </script>
 
 <template>
-    <Head title="FarmaControl | Inicio" />
+    <Head title="Seleccionar entorno | FarmaControl" />
 
     <div
         class="fc-nuevo-inicio"
@@ -75,6 +76,15 @@ const entornos = [
                     class="inicio-logo-inacap"
                 />
 
+                <Link
+                    href="/logout"
+                    method="post"
+                    as="button"
+                    class="fc-btn fc-btn-secondary"
+                >
+                    Cerrar sesión
+                </Link>
+
             </div>
 
         </header>
@@ -90,16 +100,10 @@ const entornos = [
                     PROYECTO INTEGRADO · 2026
                 </div>
 
-                <h1>
-                    Una plataforma.<br />
-                    Dos entornos de aprendizaje.
-                </h1>
+                <h1>Selecciona tu entorno de trabajo</h1>
 
                 <p>
-                    Explora una nueva forma de gestionar la atención
-                    farmacéutica.
-                    <br class="salto-escritorio" />
-                    Selecciona tu entorno de trabajo para comenzar.
+                    Elige la farmacia en la que deseas trabajar.
                 </p>
 
             </section>
@@ -111,231 +115,86 @@ const entornos = [
                 aria-label="Seleccionar entorno farmacéutico"
             >
 
-                <article
+                <Link
                     v-for="entorno in entornos"
                     :key="entorno.id"
+                    :href="entorno.ruta"
                     class="inicio-tarjeta"
                     :class="entorno.id"
+                    :aria-label="'Acceder a ' + entorno.nombre"
                 >
+                    <div class="tarjeta-figuras">
+                        <FigurasFarmaceuticas
+                            :activas="animacionesActivas"
+                        />
+                    </div>
 
                     <div class="tarjeta-categoria">
-
                         <span class="tarjeta-numero">
                             {{ entorno.numero }}
                         </span>
-
                         <span class="categoria-separador"></span>
-
                         {{ entorno.categoria }}
-
                     </div>
 
-                    <!-- ILUSTRACION FARMACIA PRIVADA -->
-
-                    <div class="tarjeta-ilustracion">
-
-                        <svg
-                            v-if="entorno.id === 'privada'"
-                            viewBox="0 0 240 180"
-                            fill="none"
-                            class="ilustracion-principal"
-                            aria-hidden="true"
-                        >
-
-                            <circle
-                                cx="120" cy="90" r="76"
-                                fill="#CDE6EF"
-                            />
-
-                            <circle
-                                cx="120" cy="90" r="63"
-                                stroke="#78B6CA"
-                                stroke-dasharray="4 6"
-                            />
-
-                            <g
+                    <div class="tarjeta-cuerpo">
+                        <div class="tarjeta-ilustracion">
+                            <svg
+                                v-if="entorno.id === 'privada'"
+                                viewBox="0 0 48 48"
+                                fill="none"
                                 stroke="currentColor"
                                 stroke-width="1.8"
-                                stroke-linejoin="round"
                                 stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
                             >
+                                <path d="M8 21V40H40V21"/>
+                                <path d="M6 21L10 10H38L42 21"/>
+                                <path d="M6 21Q12 29 18 21Q24 29 30 21Q36 29 42 21"/>
+                                <path d="M20 40V29H28V40"/>
+                                <path d="M24 2V8M21 5H27"/>
+                            </svg>
 
-                                <rect
-                                    x="65" y="61"
-                                    width="110" height="99"
-                                    rx="9" fill="white"
-                                />
-
-                                <path
-                                    d="M57 63L70 33H170L183 63V79
-                                       Q167 94 151 79
-                                       Q135 94 120 79
-                                       Q104 94 88 79
-                                       Q73 94 57 79Z"
-                                    fill="#BEDDE8"
-                                />
-
-                                <path d="M88 63L97 33M151 63L143 33"/>
-                                <path d="M120 33V63M57 63H183"/>
-
-                                <rect
-                                    x="79" y="102"
-                                    width="34" height="29"
-                                    rx="4" fill="#CDE6EF"
-                                />
-
-                                <path
-                                    d="M130 160V104H159V160"
-                                    fill="#CDE6EF"
-                                />
-
-                                <path d="M146 130H150"/>
-
-                                <path
-                                    d="M115 12H125V21H134V31
-                                       H125V40H115V31H106V21H115Z"
-                                    fill="white"
-                                />
-
-                                <path d="M53 160H187"/>
-
-                                <g class="detalle-flotante">
-                                    <rect
-                                        x="187" y="105"
-                                        width="19" height="43"
-                                        rx="9.5"
-                                        transform="rotate(24 196 126)"
-                                        fill="#CDE6EF"
-                                    />
-                                    <path d="M185 122L202 130"/>
-                                </g>
-
-                                <path d="M30 91V107M22 99H38"/>
-                                <path d="M207 44V56M201 50H213"/>
-
-                            </g>
-
-                        </svg>
-
-                        <!-- ILUSTRACION FARMACIA ASISTENCIAL -->
-
-                        <svg
-                            v-else
-                            viewBox="0 0 240 180"
-                            fill="none"
-                            class="ilustracion-principal"
-                            aria-hidden="true"
-                        >
-
-                            <circle
-                                cx="120" cy="90" r="76"
-                                fill="#DED0F0"
-                            />
-
-                            <circle
-                                cx="120" cy="90" r="63"
-                                stroke="#A58BCB"
-                                stroke-dasharray="4 6"
-                            />
-
-                            <g
+                            <svg
+                                v-else
+                                viewBox="0 0 48 48"
+                                fill="none"
                                 stroke="currentColor"
                                 stroke-width="1.8"
-                                stroke-linejoin="round"
                                 stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
                             >
-
-                                <rect
-                                    x="70" y="29"
-                                    width="100" height="131"
-                                    rx="9" fill="white"
-                                />
-
-                                <path
-                                    d="M114 42H126V54H138V66
-                                       H126V78H114V66H102V54H114Z"
-                                    fill="#A58BCB"
-                                />
-
-                                <rect
-                                    x="85" y="91"
-                                    width="24" height="23"
-                                    rx="3" fill="#DED0F0"
-                                />
-
-                                <rect
-                                    x="131" y="91"
-                                    width="24" height="23"
-                                    rx="3" fill="#DED0F0"
-                                />
-
-                                <path
-                                    d="M102 160V129H138V160"
-                                    fill="#EDE5F7"
-                                />
-
-                                <path d="M120 129V160"/>
-                                <path d="M57 160H184"/>
-
-                                <g class="detalle-flotante">
-
-                                    <rect
-                                        x="180" y="115"
-                                        width="29" height="41"
-                                        rx="6" fill="#EDE5F7"
-                                    />
-
-                                    <rect
-                                        x="185" y="106"
-                                        width="19" height="10"
-                                        rx="2" fill="#A58BCB"
-                                    />
-
-                                    <path d="M194 125V144M185 134H203"/>
-
-                                </g>
-
-                                <path d="M31 49V65M23 57H39"/>
-                                <path d="M205 54V66M199 60H211"/>
-
-                            </g>
-
-                        </svg>
-
-                    </div>
-
-                    <!-- INFORMACION -->
-
-                    <div class="tarjeta-informacion">
-
-                        <h2>{{ entorno.nombre }}</h2>
-
-                        <p>{{ entorno.descripcion }}</p>
-
-                        <div class="tarjeta-modulos">
-
-                            <span
-                                v-for="modulo in entorno.modulos"
-                                :key="modulo"
-                            >
-                                {{ modulo }}
-                            </span>
-
+                                <rect x="9" y="5" width="30" height="36" rx="4"/>
+                                <path d="M24 10V22M18 16H30"/>
+                                <path d="M15 28H19M29 28H33"/>
+                                <path d="M20 41V33H28V41"/>
+                                <path d="M5 41H43"/>
+                            </svg>
                         </div>
 
+                        <div class="tarjeta-informacion">
+                            <h2>{{ entorno.nombre }}</h2>
+                            <p>{{ entorno.descripcion }}</p>
+
+                            <div class="tarjeta-modulos">
+                                <span
+                                    v-for="modulo in entorno.modulos"
+                                    :key="modulo"
+                                >
+                                    {{ modulo }}
+                                </span>
+                            </div>
+                        </div>
                     </div>
 
-                    <!-- BOTON DE ACCESO -->
-
-                    <Link
-                        :href="entorno.ruta"
-                        class="tarjeta-acceso"
-                    >
-
+                    <div class="tarjeta-acceso">
                         <span>{{ entorno.boton }}</span>
-
                         <svg
                             viewBox="0 0 24 24"
+                            width="21"
+                            height="21"
                             fill="none"
                             stroke="currentColor"
                             stroke-width="1.8"
@@ -343,12 +202,10 @@ const entornos = [
                             stroke-linejoin="round"
                             aria-hidden="true"
                         >
-                            <path d="M5 12H19M13 6L19 12L13 18"/>
+                            <path d="M4 12H20M14 6L20 12L14 18"/>
                         </svg>
-
-                    </Link>
-
-                </article>
+                    </div>
+                </Link>
 
             </section>
 
@@ -438,6 +295,7 @@ const entornos = [
 </template>
 
 <style scoped>
+
 
 /* IDENTIDAD GENERAL */
 
@@ -582,109 +440,7 @@ const entornos = [
 
 /* TARJETAS */
 
-.inicio-entornos {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 24px;
-    padding: 8px 0 30px;
-}
-
-.inicio-tarjeta.privada {
-    --tarjeta-color: #234C63;
-    --tarjeta-acento: #2C617A;
-    --tarjeta-fondo: #CDE6EF;
-    --tarjeta-borde: #BFD9E4;
-}
-
-.inicio-tarjeta.cesfam {
-    --tarjeta-color: #594475;
-    --tarjeta-acento: #70568F;
-    --tarjeta-fondo: #EDE5F7;
-    --tarjeta-borde: #DED0F0;
-}
-
-.inicio-tarjeta {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-
-    min-width: 0;
-    padding: 26px;
-
-    border: 1px solid var(--tarjeta-borde);
-    border-radius: 20px;
-
-    background: linear-gradient(
-        145deg,
-        var(--tarjeta-fondo),
-        #FFFFFF 90%
-    );
-
-    transition:
-        transform .3s ease,
-        box-shadow .3s ease,
-        border-color .3s ease;
-}
-
-.inicio-tarjeta:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 15px 35px rgba(36,59,83,.09);
-    border-color: var(--tarjeta-acento);
-}
-
-.tarjeta-categoria {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-
-    color: var(--tarjeta-color);
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 1.1px;
-}
-
-.tarjeta-numero {
-    font-size: 12px;
-    font-weight: 800;
-}
-
-.categoria-separador {
-    height: 14px;
-    width: 1px;
-    background: currentColor;
-    opacity: .3;
-}
-
 /* ILUSTRACIONES */
-
-.tarjeta-ilustracion {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    height: 180px;
-    margin: 8px 0;
-
-    color: var(--tarjeta-acento);
-}
-
-.ilustracion-principal {
-    width: 225px;
-    max-width: 100%;
-    height: 170px;
-
-    animation: fc-flotar 6s ease-in-out infinite;
-}
-
-.cesfam .ilustracion-principal {
-    animation-delay: -3s;
-}
-
-.detalle-flotante {
-    transform-box: fill-box;
-    transform-origin: center;
-    animation: fc-detalle 5s ease-in-out infinite;
-}
 
 @keyframes fc-flotar {
     0%, 100% {
@@ -706,89 +462,7 @@ const entornos = [
 
 /* INFORMACION DE LOS ENTORNOS */
 
-.tarjeta-informacion {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-}
-
-.tarjeta-informacion h2 {
-    margin: 8px 0 10px;
-    color: var(--tarjeta-color);
-    font-size: 28px;
-    line-height: 1.2;
-    font-weight: 800;
-    letter-spacing: -.7px;
-}
-
-.tarjeta-informacion p {
-    margin: 0;
-    color: #647078;
-    font-size: 14px;
-    line-height: 1.75;
-}
-
-.tarjeta-modulos {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 7px;
-    margin: 20px 0 25px;
-}
-
-.tarjeta-modulos span {
-    display: inline-flex;
-    align-items: center;
-
-    padding: 6px 10px;
-
-    border: 1px solid var(--tarjeta-borde);
-    border-radius: 30px;
-    background: rgba(255,255,255,.85);
-
-    color: var(--tarjeta-color);
-    font-size: 11px;
-    font-weight: 600;
-}
-
 /* ACCESO */
-
-.tarjeta-acceso {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-
-    min-height: 53px;
-    width: 100%;
-    margin-top: auto;
-    padding: 14px 18px;
-
-    border-radius: 10px;
-    background: var(--tarjeta-acento);
-
-    color: #FFFFFF;
-    text-decoration: none;
-    font-size: 14px;
-    font-weight: 700;
-
-    transition: background .2s ease;
-}
-
-.tarjeta-acceso svg {
-    width: 20px;
-    height: 20px;
-    flex-shrink: 0;
-    transition: transform .2s ease;
-}
-
-.tarjeta-acceso:hover {
-    background: var(--tarjeta-color);
-    color: #FFFFFF;
-}
-
-.tarjeta-acceso:hover svg {
-    transform: translateX(3px);
-}
 
 /* CARACTERISTICAS */
 
@@ -853,21 +527,6 @@ const entornos = [
     height: 14px;
 }
 
-.animaciones-pausadas .ilustracion-principal,
-.animaciones-pausadas .detalle-flotante {
-    animation-play-state: paused;
-}
-
-.animaciones-pausadas .inicio-tarjeta,
-.animaciones-pausadas .tarjeta-acceso svg {
-    transition: none;
-}
-
-.animaciones-pausadas .inicio-tarjeta:hover,
-.animaciones-pausadas .tarjeta-acceso:hover svg {
-    transform: none;
-}
-
 /* ESPACIO PARA LA MARCA ACADEMICA */
 
 .fc-nuevo-inicio :deep(.fc-footer-completo) {
@@ -897,27 +556,6 @@ button:focus-visible {
 @media (max-width: 850px) {
     .inicio-contenido {
         padding: 0 22px;
-    }
-
-    .inicio-entornos {
-        gap: 16px;
-    }
-
-    .inicio-tarjeta {
-        padding: 20px;
-    }
-
-    .tarjeta-informacion h2 {
-        font-size: 24px;
-    }
-
-    .tarjeta-categoria {
-        font-size: 10px;
-        letter-spacing: .5px;
-    }
-
-    .tarjeta-acceso {
-        font-size: 12px;
     }
 }
 
@@ -969,19 +607,6 @@ button:focus-visible {
         display: none;
     }
 
-    .inicio-entornos {
-        grid-template-columns: 1fr;
-        gap: 20px;
-    }
-
-    .tarjeta-ilustracion {
-        height: 160px;
-    }
-
-    .tarjeta-acceso {
-        font-size: 14px;
-    }
-
     .inicio-caracteristicas {
         gap: 15px 22px;
     }
@@ -991,45 +616,228 @@ button:focus-visible {
     }
 }
 
-@media (prefers-reduced-motion: reduce) {
-    .ilustracion-principal,
-    .detalle-flotante {
-        animation: none;
-    }
-
-    .inicio-tarjeta,
-    .tarjeta-acceso,
-    .tarjeta-acceso svg {
-        transition: none;
-    }
-
-    .inicio-tarjeta:hover {
-        transform: none;
-    }
-}
-
 
 /* Distribución institucional de los accesos */
 @media (min-width: 651px) {
-    .inicio-entornos { grid-template-columns: 1fr; gap: 18px; }
-    .inicio-tarjeta {
-        display: grid;
-        grid-template-columns: minmax(150px, 25%) minmax(0, 1fr);
-        grid-template-areas: "categoria categoria" "ilustracion informacion" "acceso acceso";
-        column-gap: 26px;
-        row-gap: 10px;
-        padding: 22px 28px;
-    }
-    .tarjeta-categoria { grid-area: categoria; }
-    .tarjeta-ilustracion { grid-area: ilustracion; height: 150px; margin: 0; }
-    .ilustracion-principal { height: 150px; }
-    .tarjeta-informacion { grid-area: informacion; justify-content: center; }
-    .tarjeta-modulos { margin: 14px 0 8px; }
-    .tarjeta-acceso { grid-area: acceso; }
     .inicio-bienvenida { padding: 38px 0 26px; }
 }
-.tarjeta-categoria { background: rgba(255,255,255,.9); border: 1px solid var(--tarjeta-borde); border-radius: 8px; padding: 8px 12px; width: fit-content; max-width: 100%; flex-wrap: wrap; }
-.inicio-tarjeta { border-radius: 15px; }
 .inicio-etiqueta { background: #fff; }
+.inicio-entornos {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    padding: 8px 0 32px;
+}
+.inicio-tarjeta.privada {
+    --tarjeta-color: #294E82;
+    --tarjeta-acento: #507DB5;
+    --tarjeta-fondo: #294E82;
+    --tarjeta-borde: #294E82;
+}
+.inicio-tarjeta.cesfam {
+    --tarjeta-color: #594475;
+    --tarjeta-acento: #8570B5;
+    --tarjeta-fondo: #594475;
+    --tarjeta-borde: #594475;
+}
+.inicio-tarjeta {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    padding: 26px 30px;
+    text-decoration: none;
+    cursor: pointer;
+    transition: border-color .25s, box-shadow .25s;
+    background: var(--tarjeta-fondo);
+    color: #FFFFFF;
+    border: 1px solid var(--tarjeta-borde);
+    border-radius: 18px;
+}
+.inicio-tarjeta:hover,
+.inicio-tarjeta:focus-visible {
+    border-color: var(--tarjeta-acento);
+    box-shadow: 0 8px 25px rgba(15,23,42,.18);
+}
+.inicio-tarjeta:focus-visible {
+    outline: 3px solid var(--tarjeta-acento);
+    outline-offset: 4px;
+}
+.tarjeta-figuras {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 34%;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: -1;
+    color: #FFFFFF;
+    --fc-accent: #FFFFFF;
+    --fc-primary: #FFFFFF;
+    opacity: .55;
+}
+
+.tarjeta-figuras :deep(.fc-figuras) {
+    position: absolute;
+    inset: 12px 15px 55px 0;
+    color: #FFFFFF;
+}
+
+.tarjeta-figuras :deep(.frasco) {
+    width: 58px;
+    height: auto;
+    top: 8%;
+    right: 38%;
+    bottom: auto;
+    left: auto;
+}
+
+.tarjeta-figuras :deep(.capsula) {
+    width: 46px;
+    height: auto;
+    top: 44%;
+    right: 7%;
+    bottom: auto;
+    left: auto;
+}
+
+.tarjeta-figuras :deep(.capsula-pequena) {
+    width: 29px;
+    height: auto;
+    top: 5%;
+    right: 5%;
+    bottom: auto;
+    left: auto;
+}
+
+.tarjeta-figuras :deep(.comprimido) {
+    width: 42px;
+    height: auto;
+    top: 65%;
+    left: 12%;
+    right: auto;
+    bottom: auto;
+}
+
+.tarjeta-figuras :deep(.cruz) {
+    max-width: 18px;
+    max-height: 18px;
+}
+
+.tarjeta-categoria {
+    display: flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: 10px;
+    padding: 9px 14px;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .6px;
+    background: #FFFFFF;
+    color: var(--tarjeta-color);
+}
+.tarjeta-numero {
+    font-weight: 800;
+}
+.categoria-separador {
+    width: 1px;
+    height: 14px;
+    background: currentColor;
+    opacity: .25;
+}
+.tarjeta-cuerpo {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+}
+.tarjeta-ilustracion {
+    display: grid;
+    place-items: center;
+    width: 104px;
+    height: 104px;
+    flex-shrink: 0;
+    border-radius: 18px;
+    background: #FFFFFF;
+    color: var(--tarjeta-color);
+}
+.tarjeta-ilustracion svg {
+    width: 58px;
+    height: 58px;
+}
+.tarjeta-informacion {
+    flex: 1;
+    min-width: 0;
+}
+#app .inicio-tarjeta.inicio-tarjeta .tarjeta-informacion h2 {
+    margin: 0 0 8px;
+    font-size: 27px;
+    font-weight: 800;
+    color: #FFFFFF !important;
+    text-transform: none;
+}
+.tarjeta-informacion p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.7;
+    color: rgba(255,255,255,.90) !important;
+}
+.tarjeta-modulos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+}
+.tarjeta-modulos span {
+    padding: 7px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    background: rgba(255,255,255,.10);
+    border: 1px solid rgba(255,255,255,.22);
+    color: #FFFFFF;
+}
+.tarjeta-acceso {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    font-size: 14px;
+    color: #FFFFFF;
+    font-weight: 700;
+}
+@media (max-width: 640px) {
+    .inicio-tarjeta {
+        padding: 20px;
+        gap: 18px;
+    }
+
+    .tarjeta-cuerpo {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 16px;
+    }
+
+    .tarjeta-ilustracion {
+        width: 76px;
+        height: 76px;
+    }
+
+    .tarjeta-ilustracion svg {
+        width: 44px;
+        height: 44px;
+    }
+
+    #app .inicio-tarjeta.inicio-tarjeta .tarjeta-informacion h2 {
+        font-size: 23px;
+    }
+
+    .tarjeta-figuras {
+        width: 55%;
+        opacity: .35;
+    }
+}
+
 
 </style>

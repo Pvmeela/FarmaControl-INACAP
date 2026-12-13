@@ -876,8 +876,8 @@ function resolver() {
                     v-if="tab === 'alertas'"
                     class="fc-card rs-panel"
                 >
-                    <header class="rs-panel-header">
-                        <div class="rs-header-icon">
+                    <header class="rs-panel-header fc-panel-header">
+                        <div class="rs-header-icon fc-panel-header-icon">
                             <svg class="rs-icon" viewBox="0 0 24 24">
                                 <path :d="iconos.reposicion" />
                             </svg>
@@ -1195,9 +1195,9 @@ function resolver() {
                     v-if="tab === 'conteo'"
                     class="fc-card rs-panel"
                 >
-                    <header class="rs-panel-header">
+                    <header class="rs-panel-header fc-panel-header">
 
-                        <div class="rs-header-icon">
+                        <div class="rs-header-icon fc-panel-header-icon">
                             <svg class="rs-icon" viewBox="0 0 24 24">
                                 <path :d="iconos.documento" />
                             </svg>
@@ -1584,9 +1584,9 @@ function resolver() {
                     v-if="tab === 'historial'"
                     class="fc-card rs-panel"
                 >
-                    <header class="rs-panel-header">
+                    <header class="rs-panel-header fc-panel-header">
 
-                        <div class="rs-header-icon">
+                        <div class="rs-header-icon fc-panel-header-icon">
                             <svg class="rs-icon" viewBox="0 0 24 24">
                                 <path :d="iconos.historial" />
                             </svg>
@@ -1928,9 +1928,9 @@ function resolver() {
                         aria-modal="true"
                         aria-labelledby="rs-reposicion-title"
                     >
-                        <header class="rs-panel-header">
+                        <header class="rs-panel-header fc-panel-header">
 
-                            <div class="rs-header-icon">
+                            <div class="rs-header-icon fc-panel-header-icon">
                                 <svg class="rs-icon" viewBox="0 0 24 24">
                                     <path :d="iconos.reposicion" />
                                 </svg>
@@ -2155,9 +2155,9 @@ function resolver() {
                         aria-modal="true"
                         aria-labelledby="rs-resolucion-title"
                     >
-                        <header class="rs-panel-header">
+                        <header class="rs-panel-header fc-panel-header">
 
-                            <div class="rs-header-icon">
+                            <div class="rs-header-icon fc-panel-header-icon">
                                 <svg class="rs-icon" viewBox="0 0 24 24">
                                     <path :d="resolucion.aprobar
                                         ? iconos.seguridad
@@ -2607,10 +2607,11 @@ function resolver() {
     width: 40px;
     height: 40px;
     flex-shrink: 0;
-    background: var(--fc-light);
-    color: var(--fc-primary);
     border: 1px solid var(--fc-border);
-    border-radius: 8px;
+    background: #FFFFFF !important;
+    background-image: none !important;
+    border-radius: 10px !important;
+    color: var(--fc-primary) !important;
 }
 
 .rs-header-text {
@@ -2628,23 +2629,30 @@ function resolver() {
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 18px 20px;
-    background: linear-gradient(
-        110deg,
-        var(--fc-light),
-        var(--fc-white)
-    );
-    border-bottom: 1px solid var(--fc-border);
+    padding: 20px 24px !important;
+    background: var(--fc-light) !important;
+    background-image: none !important;
+    border-radius: 17px 17px 0 0 !important;
+    color: #111827 !important;
+    border-bottom: 1px solid var(--fc-border) !important;
 }
 
 .rs-panel-header .rs-header-icon {
-    background: var(--fc-white);
+    background: #FFFFFF !important;
+    background-image: none !important;
+    border-radius: 10px !important;
+    color: var(--fc-primary) !important;
 }
 
 .rs-panel-header .fc-description,
 .rs-chart-header .fc-description {
     margin-top: 4px;
     font-size: 12px;
+    background: var(--fc-light) !important;
+    background-image: none !important;
+    border-radius: 17px 17px 0 0 !important;
+    color: #111827 !important;
+    border-bottom: 1px solid var(--fc-border) !important;
 }
 
 .rs-panel-body {
@@ -3158,6 +3166,11 @@ function resolver() {
 .rs-location {
     color: var(--fc-primary);
     font-weight: 600;
+    background: #FFFFFF !important;
+    background-image: none !important;
+    border: 1px solid var(--fc-border) !important;
+    border-radius: 14px !important;
+    box-shadow: none !important;
 }
 
 .rs-nowrap {
@@ -3679,7 +3692,12 @@ function resolver() {
     }
 
     .rs-panel-header {
-        padding: 15px;
+        padding: 20px 24px !important;
+        background: var(--fc-light) !important;
+        background-image: none !important;
+        border-radius: 17px 17px 0 0 !important;
+        color: #111827 !important;
+        border-bottom: 1px solid var(--fc-border) !important;
     }
 
     .rs-panel-body {
@@ -3752,6 +3770,11 @@ function resolver() {
 
     .rs-dialog .rs-panel-header {
         padding: 14px;
+        background: var(--fc-light) !important;
+        background-image: none !important;
+        border-radius: 17px 17px 0 0 !important;
+        color: #111827 !important;
+        border-bottom: 1px solid var(--fc-border) !important;
     }
 
     .rs-modal-comparison article {

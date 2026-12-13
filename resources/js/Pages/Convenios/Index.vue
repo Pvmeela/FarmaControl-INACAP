@@ -662,7 +662,7 @@ function estadoPaciente(p) {
 
 
             <section class="panel directorio">
-                <div class="directorio-cabecera">
+                <div class="directorio-cabecera fc-panel-header">
                     <div>
                         <h2>Directorio de beneficios</h2>
                         <p>
@@ -1106,13 +1106,13 @@ input, select, textarea {
     width: 100%;
     min-width: 0;
     border: 1px solid var(--border);
-    border-radius: 3px;
     background: #FFFFFF;
     color: #1E293B;
     font: inherit;
     padding: 10px 12px;
     outline: none;
     box-sizing: border-box;
+    border-radius: 14px !important;
 }
 
 input, select {
@@ -1524,6 +1524,11 @@ small.error:empty {
     justify-content: space-between;
     align-items: center;
     gap: 12px;
+    background: var(--fc-light) !important;
+    background-image: none !important;
+    border-radius: 17px 17px 0 0 !important;
+    color: #111827 !important;
+    border-bottom: 1px solid var(--fc-border) !important;
 }
 
 .contador-registros {
@@ -1944,6 +1949,11 @@ button:focus-visible {
 
     .directorio-cabecera {
         padding: 16px;
+        background: var(--fc-light) !important;
+        background-image: none !important;
+        border-radius: 17px 17px 0 0 !important;
+        color: #111827 !important;
+        border-bottom: 1px solid var(--fc-border) !important;
     }
 
     .pestanas {
@@ -1994,9 +2004,10 @@ button:focus-visible {
     display: flex;
     align-items: center;
     justify-content: center;
-    background: var(--fc-light);
-    color: var(--fc-primary);
-    border-radius: 5px;
+    background: #FFFFFF !important;
+    background-image: none !important;
+    border-radius: 10px !important;
+    color: var(--fc-primary) !important;
 }
 
 .icono-lineal {
@@ -2012,9 +2023,10 @@ button:focus-visible {
 
 .encabezado-formulario h2 {
     margin: 0;
-    color: var(--fc-primary);
     font-size: calc(18px * var(--fc-font-scale, 1));
-    font-weight: 700;
+    color: #111827 !important;
+    font-weight: 800 !important;
+    text-transform: none !important;
 }
 
 .encabezado-formulario p {
@@ -2040,11 +2052,14 @@ button:focus-visible {
     gap: 9px;
     padding: 11px 13px;
     margin: 8px 0 0;
-    border-radius: 5px;
-    background: var(--fc-light);
-    color: var(--fc-primary);
     font-size: calc(13px * var(--fc-font-scale, 1));
     font-weight: 700;
+    background: var(--fc-light) !important;
+    background-image: none !important;
+    border: none !important;
+    border-radius: 18px !important;
+    color: #111827 !important;
+    box-shadow: none !important;
 }
 
 .titulo-formulario:first-child {
@@ -2084,13 +2099,13 @@ button:focus-visible {
     min-height: 40px;
     padding: 10px 12px;
     border: 1px solid var(--fc-border);
-    border-radius: 7px;
     background: var(--fc-background);
     color: #334155;
     font-family: inherit;
     font-size: calc(13px * var(--fc-font-scale, 1));
     font-weight: 400;
     box-sizing: border-box;
+    border-radius: 14px !important;
 }
 
 .formulario-unificado input:focus,
@@ -2267,228 +2282,24 @@ button:focus-visible {
 
 /* FC-DISENO-UNIFICADO-FINAL */
 
-:is(.indicadores, .indicadores-grid, .resumen) {
-    display: grid !important;
-    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)) !important;
-    gap: 16px !important;
-    margin-bottom: 24px !important;
-    align-items: stretch !important;
-}
 
-:is(.indicadores, .indicadores-grid, .resumen)
-> :is(.tarjeta-indicador, .indicador-card, .indicador, article) {
-    background: #ffffff !important;
-    border: 1px solid var(--fc-border) !important;
-    border-radius: 8px !important;
-    padding: 18px !important;
-    min-height: 142px !important;
-    height: auto !important;
-    box-shadow: none !important;
-    text-align: left !important;
-    position: relative;
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 8px !important;
-    box-sizing: border-box;
-}
+</style>
 
-.indicador-superior {
-    display: flex !important;
-    justify-content: space-between !important;
-    align-items: center !important;
-    gap: 10px !important;
-    min-height: 36px;
-    margin-bottom: 2px !important;
-}
+<style scoped src="../../../css/compartidos/diseno-unificado.css"></style>
 
-.indicador-superior > span,
-.indicador-titulo {
-    font-size: calc(13px * var(--fc-font-scale, 1)) !important;
-    font-weight: 600 !important;
-    color: #475569 !important;
-}
+<style scoped>
 
-:is(.icono-indicador, .indicador-icono) {
-    width: 36px !important;
-    height: 36px !important;
-    min-width: 36px !important;
-    border-radius: 7px !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-}
-
-:is(.icono-indicador, .indicador-icono) svg {
-    width: 20px !important;
-    height: 20px !important;
-}
-
-:is(.tarjeta-indicador, .indicador-card, .indicador)
-:is(strong, .cantidad, .valor-indicador, .indicador-numero) {
-    font-size: calc(28px * var(--fc-font-scale, 1)) !important;
-    font-weight: 700 !important;
-    line-height: 1.2 !important;
-    margin: 0 !important;
-}
-
-:is(.tarjeta-indicador, .indicador-card, .indicador)
-:is(small, .descripcion-indicador, .indicador-descripcion) {
-    font-size: calc(12px * var(--fc-font-scale, 1)) !important;
-    line-height: 1.5 !important;
-    color: #64748b !important;
-}
-
-.tarjeta-indicador > p {
-    font-size: calc(12px * var(--fc-font-scale, 1)) !important;
-    color: #64748b !important;
-    margin: 0 !important;
-    line-height: 1.5 !important;
-}
-
-:is(.indicadores, .indicadores-grid)
-> button:not(:disabled):hover {
-    border-color: var(--fc-accent) !important;
-    background: var(--fc-light) !important;
-}
-
-:is(.indicadores, .indicadores-grid)
-> :is(.seleccionado, .indicador-activo, [aria-pressed="true"]) {
-    border-color: var(--fc-accent) !important;
-    background: var(--fc-light) !important;
-}
-
-:is(.tarjeta, .panel, .fc-card, .panel-filtros) {
-    border-radius: 8px !important;
-    box-shadow: none !important;
-}
-
-:is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select, textarea) {
-    border-radius: 3px !important;
-    font-family: inherit !important;
-}
-
-:is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select) {
-    min-height: 42px;
-}
-
-table {
-    border-collapse: collapse !important;
-    font-size: calc(13px * var(--fc-font-scale, 1)) !important;
-}
-
-thead th {
-    background: var(--fc-light) !important;
-    color: var(--fc-primary) !important;
-    font-weight: 700 !important;
-    padding: 13px 14px !important;
-}
-
-tbody td {
-    padding: 13px 14px !important;
-    border-bottom: 1px solid var(--fc-border) !important;
-}
-
-@media (max-width: 650px) {
-    :is(.indicadores, .indicadores-grid, .resumen) {
-        grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)) !important;
-        gap: 10px !important;
-    }
-}
 
 
 /* FC-INTERFAZ-PREMIUM */
 
-:is(.titulo-seccion, .titulo-formulario,
-    .titulo-subseccion, .subtitulo-formulario, .titulo-grupo) {
-    display: flex !important;
-    align-items: center !important;
-    gap: 12px !important;
-    padding: 14px 17px !important;
-    margin-top: 14px !important;
-    margin-bottom: 16px !important;
-    font-size: calc(14px * var(--fc-font-scale, 1)) !important;
-    font-weight: 800 !important;
-    grid-column: 1 / -1;
-    box-sizing: border-box;
 
-    background: var(--fc-light, #DCEBFA) !important;
-    background-image: none !important;
-    border: none !important;
-    border-left: none !important;
-    border-radius: 18px !important;
-    box-shadow: none !important;
-    color: #111827 !important;
-}
+</style>
 
-:is(.titulo-seccion, .titulo-formulario,
-    .titulo-subseccion, .subtitulo-formulario, .titulo-grupo) svg {
-    width: 22px !important;
-    height: 22px !important;
-    min-width: 22px !important;
-    fill: none !important;
-    stroke: currentColor !important;
-    stroke-width: 1.7 !important;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
+<style scoped src="../../../css/compartidos/interfaz-premium.css"></style>
 
-:is(.tarjeta-encabezado, .encabezado-tarjeta,
-    .encabezado-panel, .panel-encabezado,
-    .encabezado-formulario, .modal-encabezado) {
-    background: linear-gradient(110deg, var(--fc-light), white) !important;
-    border-bottom: 1px solid var(--fc-border) !important;
-    padding: 20px 23px !important;
-    border-radius: 9px 9px 0 0;
-}
+<style scoped>
 
-:is(.tarjeta-encabezado, .encabezado-tarjeta,
-    .encabezado-panel, .panel-encabezado,
-    .encabezado-formulario, .modal-encabezado) h2 {
-    color: var(--fc-primary) !important;
-    font-weight: 800 !important;
-    font-size: calc(18px * var(--fc-font-scale, 1)) !important;
-}
-
-:is(.icono-seccion, .icono-formulario, .icono-panel) {
-    width: 43px !important;
-    height: 43px !important;
-    min-width: 43px !important;
-    background: white !important;
-    border: 1px solid var(--fc-border);
-    border-radius: 8px !important;
-    color: var(--fc-accent) !important;
-}
-
-:is(.tarjeta, .panel, .fc-card) {
-    box-shadow: 0 4px 16px #243b5309 !important;
-    border-radius: 10px !important;
-}
-
-:is(.tarjeta-indicador, .indicador-card, .indicador) {
-    border-top: 3px solid var(--fc-accent) !important;
-    box-shadow: 0 3px 12px #243b5309 !important;
-}
-
-:is(.icono-indicador, .indicador-icono) {
-    border: 1px solid var(--fc-border);
-}
-
-tbody tr:hover {
-    background: var(--fc-background);
-}
-
-:is(.boton-principal, .fc-btn-primary, .boton-principal-convenios) {
-    box-shadow: 0 3px 7px #243b5318;
-    font-weight: 700 !important;
-    border-radius: 6px !important;
-}
-
-@media (max-width: 650px) {
-    :is(.titulo-seccion, .titulo-formulario,
-        .titulo-subseccion, .subtitulo-formulario, .titulo-grupo) {
-        padding: 12px !important;
-    }
-}
 
 
 /* FC-CONVENIOS-DEFINITIVO */
@@ -2503,11 +2314,7 @@ tbody tr:hover {
     width: 100%;
     padding: 24px 26px;
     box-sizing: border-box;
-    background: linear-gradient(
-        110deg,
-        var(--fc-light),
-        #ffffff
-    );
+    background: var(--fc-light);
     border: 1px solid var(--fc-border);
     border-radius: 9px;
     box-shadow: 0 4px 16px rgba(30, 41, 59, .035);
@@ -2643,9 +2450,13 @@ tbody tr:hover {
 
 .convenios-page .formulario-unificado
 .encabezado-formulario {
-    background: var(--fc-light);
     border-bottom: 1px solid var(--fc-border);
-    border-radius: 8px 8px 0 0;
+    background: var(--fc-light) !important;
+    background-image: none !important;
+    border: none !important;
+    border-radius: 18px !important;
+    color: #111827 !important;
+    box-shadow: none !important;
 }
 
 .convenios-page .formulario-unificado .form-grid {
@@ -2661,8 +2472,8 @@ tbody tr:hover {
 .convenios-page .formulario-unificado
 .campo :is(input, select, textarea) {
     min-height: 44px;
-    border-radius: 4px;
     box-sizing: border-box;
+    border-radius: 14px !important;
 }
 
 @keyframes fc-desplegar-beneficio {
@@ -2702,7 +2513,7 @@ tbody tr:hover {
 .afiliaciones-contenido { display:flex; flex-direction:column; gap:16px; }
 .afiliaciones-contenido .formulario-afiliacion { padding:16px; border:1px solid var(--fc-border); border-radius:10px; }
 .directorio { padding:18px; display:flex; flex-direction:column; gap:14px; }
-.directorio-cabecera, .directorio-pie { padding:0; }
+.directorio-cabecera, .directorio-pie { padding:0; background: var(--fc-light) !important; background-image: none !important; border-radius: 17px 17px 0 0 !important; color: #111827 !important; border-bottom: 1px solid var(--fc-border) !important; }
 .icono-beneficio[data-tipo], .tipo-beneficio[data-tipo] { background:var(--fc-light); color:var(--fc-primary); }
 .barra-cobertura span { background:var(--fc-accent); }
 
@@ -2841,7 +2652,8 @@ tbody tr:hover {
 
 .convenios-page .directorio-cabecera h2 {
     color: #111827 !important;
-    text-transform: uppercase;
+    font-weight: 800 !important;
+    text-transform: none !important;
 }
 
 @media (max-width: 1200px) {

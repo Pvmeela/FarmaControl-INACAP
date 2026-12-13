@@ -216,10 +216,6 @@ const entorno = computed(() =>
     transition: background .18s ease;
 }
 
-.fc-acciones-modulo :deep(button:hover:not(:disabled)) {
-    background: var(--fc-hover);
-}
-
 .fc-acciones-modulo :deep(button:disabled) {
     opacity: .6;
     cursor: not-allowed;
@@ -416,7 +412,7 @@ const entorno = computed(() =>
     color: #111827 !important;
     font-weight: 800;
     line-height: 1.3;
-    text-transform: uppercase;
+    text-transform: none;
 }
 
 .fc-hero-content {

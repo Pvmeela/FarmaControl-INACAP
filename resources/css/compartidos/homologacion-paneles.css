@@ -1,0 +1,149 @@
+/* FC-HOMOLOGACION-CONVENIOS */
+
+.indicadores,
+.indicadores-grid {
+    gap: 16px !important;
+    margin-bottom: 24px;
+}
+
+.indicadores > :is(article, button, .indicador),
+.indicadores-grid > :is(article, button, .indicador),
+.tarjeta-indicador,
+.indicador-card {
+    box-sizing: border-box;
+}
+
+:is(.tarjeta-indicador, .indicador-card, .indicador)::before {
+    content: none !important;
+    display: none !important;
+}
+
+:is(.icono-indicador, .indicador-icono) {
+    border-radius: 8px !important;
+}
+
+:is(.tarjeta, .panel, .fc-card) {
+    border-radius: 18px !important;
+    box-shadow: var(--fc-shadow) !important;
+}
+
+:is(
+    .tarjeta-encabezado,
+    .encabezado-tarjeta,
+    .encabezado-panel,
+    .panel-encabezado,
+    .encabezado-formulario,
+    .tr-desplegable-header
+) {
+    border-bottom: 1px solid var(--fc-border) !important;
+    padding: 20px 23px !important;
+    background: var(--fc-light) !important;
+    background-image: none !important;
+    border: none !important;
+    border-radius: 18px !important;
+    color: #111827 !important;
+    box-shadow: none !important;
+}
+
+:is(
+    .tarjeta-encabezado,
+    .encabezado-tarjeta,
+    .encabezado-panel,
+    .panel-encabezado,
+    .encabezado-formulario,
+    .tr-desplegable-header
+) h2 {
+    font-size: calc(18px * var(--fc-font-scale, 1)) !important;
+    color: #111827 !important;
+    font-weight: 800 !important;
+    text-transform: none !important;
+}
+
+:is(
+    .icono-seccion,
+    .icono-formulario,
+    .icono-panel
+) {
+    width: 43px !important;
+    height: 43px !important;
+    min-width: 43px !important;
+    border: 1px solid var(--fc-border);
+    background: #FFFFFF !important;
+    background-image: none !important;
+    border-radius: 10px !important;
+    color: var(--fc-primary) !important;
+}
+
+:is(
+    .titulo-seccion,
+    .titulo-formulario,
+    .titulo-subseccion,
+    .subtitulo-formulario,
+    .titulo-grupo
+) {
+    color: #111827 !important;
+    border-radius: 18px !important;
+}
+
+form input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="file"]),
+form select,
+form textarea {
+    box-sizing: border-box;
+    font-family: inherit;
+}
+
+form input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="file"]),
+form select {
+    min-height: 44px;
+}
+
+form :is(input, select, textarea):focus-visible {
+    outline: 2px solid var(--fc-accent);
+    outline-offset: 1px;
+}
+
+form label {
+    font-weight: 700;
+}
+
+:is(
+    .boton-principal,
+    .fc-btn-primary,
+    .boton-guardar
+) {
+    border-radius: 6px !important;
+    font-weight: 700 !important;
+}
+
+thead th {
+    background: var(--fc-light) !important;
+    font-weight: 700 !important;
+    color: #111827 !important;
+}
+
+tbody tr:hover {
+    background: var(--fc-background);
+}
+
+@media (max-width: 650px) {
+    :is(
+        .tarjeta-encabezado,
+        .encabezado-tarjeta,
+        .encabezado-panel,
+        .panel-encabezado,
+        .encabezado-formulario,
+        .tr-desplegable-header
+    ) {
+        padding: 16px !important;
+        background: var(--fc-light) !important;
+        background-image: none !important;
+        border-radius: 17px 17px 0 0 !important;
+        color: #111827 !important;
+        border-bottom: 1px solid var(--fc-border) !important;
+    }
+
+    .indicadores,
+    .indicadores-grid {
+        gap: 12px !important;
+    }
+}

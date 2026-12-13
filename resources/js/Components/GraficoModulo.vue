@@ -90,13 +90,13 @@ const paleta = computed(() => {
             '#EDE5F7'
         ]
         : [
-            '#234C63',
-            '#2C617A',
-            '#47869F',
-            '#78B6CA',
-            '#9FCBD9',
-            '#BEDDE8',
-            '#CDE6EF'
+            '#294E82',
+            '#3B659B',
+            '#507DB5',
+            '#789FCE',
+            '#A9C9ED',
+            '#C5DDF5',
+            '#DCEBFA'
         ]
 })
 
@@ -389,9 +389,9 @@ onBeforeUnmount(() => {
 
         <!-- Encabezado -->
 
-        <header class="gc-encabezado">
+        <header class="gc-encabezado fc-panel-header">
 
-            <div class="gc-icono">
+            <div class="gc-icono fc-panel-header-icon">
                 <svg
                     viewBox="0 0 24 24"
                     fill="none"
@@ -615,27 +615,36 @@ onBeforeUnmount(() => {
     padding: 18px;
     background: var(--fc-white);
     border: 1px solid var(--fc-border);
-    border-radius: 12px;
     box-sizing: border-box;
+    border-radius: 18px !important;
+    overflow: hidden !important;
 }
 
 .gc-encabezado {
     display: flex;
-    align-items: flex-start;
     gap: 12px;
     min-width: 0;
+    background-image: none !important;
+    border-radius: 17px 17px 0 0 !important;
+    color: #111827 !important;
+    border-bottom: 1px solid var(--fc-border) !important;
+    background: var(--fc-light) !important;
+    align-items: center !important;
+    margin: -18px -18px 0 !important;
+    padding: 20px 24px !important;
 }
 
 .gc-icono {
     display: grid;
     place-items: center;
-    width: 38px;
-    height: 38px;
-    min-width: 38px;
     flex-shrink: 0;
-    border-radius: 9px;
-    background: var(--fc-light);
-    color: var(--fc-primary);
+    background: #FFFFFF !important;
+    background-image: none !important;
+    border-radius: 10px !important;
+    color: var(--fc-primary) !important;
+    width: 43px !important;
+    height: 43px !important;
+    min-width: 43px !important;
 }
 
 .gc-icono svg {
@@ -652,17 +661,18 @@ onBeforeUnmount(() => {
 
 .gc-titulos h3 {
     margin: 0 0 5px;
-    color: var(--fc-primary);
-    font-size: calc(15px * var(--fc-font-scale, 1));
-    font-weight: 800;
     line-height: 1.4;
+    color: #111827 !important;
+    font-weight: 800 !important;
+    text-transform: none !important;
+    font-size: calc(18px * var(--fc-font-scale, 1)) !important;
 }
 
 .gc-titulos p {
     margin: 0;
-    color: var(--fc-muted);
     font-size: calc(12px * var(--fc-font-scale, 1));
     line-height: 1.5;
+    color: #374151 !important;
 }
 
 .gc-resumen {
@@ -877,8 +887,21 @@ button.gc-barra-fila:focus-visible {
 }
 
 @media (max-width: 600px) {
+    .gc-encabezado {
+        background-image: none !important;
+        border-radius: 17px 17px 0 0 !important;
+        color: #111827 !important;
+        border-bottom: 1px solid var(--fc-border) !important;
+        background: var(--fc-light) !important;
+        align-items: center !important;
+        margin: -18px -18px 0 !important;
+        padding: 20px 24px !important;
+    }
+
     .fc-grafico-compartido {
         padding: 15px;
+        border-radius: 18px !important;
+        overflow: hidden !important;
     }
 
     .gc-distribucion {
@@ -892,6 +915,11 @@ button.gc-barra-fila:focus-visible {
 
     .gc-actividad {
         height: 175px;
+    }
+
+    .gc-encabezado {
+        margin: -15px -15px 0 !important;
+        padding: 16px !important;
     }
 }
 

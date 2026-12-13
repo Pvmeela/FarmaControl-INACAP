@@ -66,7 +66,7 @@ class SeguridadAutenticacionTest extends TestCase
         $usuario = $this->crearUsuario('Administrador');
 
         $this->iniciarSesion($usuario)
-            ->assertRedirect(route('dashboard'));
+            ->assertRedirect(route('inicio'));
 
         $this->assertAuthenticatedAs($usuario);
     }
@@ -78,7 +78,7 @@ class SeguridadAutenticacionTest extends TestCase
         );
 
         $this->iniciarSesion($usuario)
-            ->assertRedirect(route('dashboard'));
+            ->assertRedirect(route('inicio'));
 
         $this->assertAuthenticatedAs($usuario);
     }
@@ -90,7 +90,7 @@ class SeguridadAutenticacionTest extends TestCase
         );
 
         $this->iniciarSesion($usuario)
-            ->assertRedirect(route('dashboard'));
+            ->assertRedirect(route('inicio'));
 
         $this->assertAuthenticatedAs($usuario);
     }
@@ -187,7 +187,7 @@ class SeguridadAutenticacionTest extends TestCase
         $usuario = $this->crearUsuario();
 
         $this->iniciarSesion($usuario)
-            ->assertRedirect(route('dashboard'));
+            ->assertRedirect(route('inicio'));
 
         $this->assertAuthenticatedAs($usuario);
 
@@ -221,7 +221,7 @@ class SeguridadAutenticacionTest extends TestCase
         $idAnterior = session()->getId();
 
         $this->iniciarSesion($usuario)
-            ->assertRedirect(route('dashboard'));
+            ->assertRedirect(route('inicio'));
 
         $this->assertAuthenticatedAs($usuario);
 

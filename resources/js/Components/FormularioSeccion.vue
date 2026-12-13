@@ -84,11 +84,14 @@ defineProps({
     align-items: center;
     gap: 11px;
     padding: 12px 16px;
-    background: var(--fc-light);
-    border: none;
-    border-radius: 18px;
     margin: 10px 10px 0;
     min-height: 52px;
+    background: var(--fc-light) !important;
+    background-image: none !important;
+    border: none !important;
+    border-radius: 18px !important;
+    color: #111827 !important;
+    box-shadow: none !important;
 }
 
 .fc-seccion-icono {
@@ -117,7 +120,7 @@ defineProps({
 
 .fc-seccion-texto h3 {
     margin: 0;
-    text-transform: uppercase;
+    text-transform: none;
     color: #111827;
     font-size: calc(14px * var(--fc-font-scale, 1));
     font-weight: 800;

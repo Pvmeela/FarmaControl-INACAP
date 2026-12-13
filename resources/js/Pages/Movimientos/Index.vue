@@ -881,7 +881,7 @@ const camposDetalle = computed(() => {
             >
                 <header
                     class="tarjeta-encabezado flex flex-wrap items-center
-                        justify-between gap-4 p-5"
+                        justify-between gap-4 p-5 fc-panel-header"
                 >
                     <div class="flex items-center gap-3">
                         <span
@@ -1185,15 +1185,16 @@ const camposDetalle = computed(() => {
     padding: 20px 24px !important;
     background: var(--fc-light) !important;
     background-image: none !important;
-    border-bottom: 1px solid var(--fc-border);
     border-radius: 17px 17px 0 0 !important;
+    color: #111827 !important;
+    border-bottom: 1px solid var(--fc-border) !important;
 }
 
 #historial-movimientos > header h2 {
     color: #111827 !important;
     font-size: 20px !important;
     font-weight: 800 !important;
-    text-transform: uppercase;
+    text-transform: none;
 }
 
 #historial-movimientos > header p {

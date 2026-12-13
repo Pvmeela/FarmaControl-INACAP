@@ -615,15 +615,10 @@ a.fc-btn-navegacion .fc-icono-volver {
 /* Indicador principal */
 
 .fc-stat.is-primary {
-    --fc-stat-background: linear-gradient(
-        120deg,
-        var(--fc-light),
-        var(--fc-white)
-    );
-
+    --fc-stat-background: var(--fc-light);
     --fc-stat-border: var(--fc-decoracion);
     --fc-stat-color: var(--fc-heading);
-    --fc-stat-icon-background: var(--fc-light);
+    --fc-stat-icon-background: var(--fc-white);
 }
 
 /* Indicadores positivos */
@@ -1070,14 +1065,13 @@ a.fc-stat:hover {
     .mov-formulario-header
 ) {
     padding: 20px 24px;
-
-    background: var(--fc-light, #DCEBFA) !important;
+    border-left: none !important;
+    background: var(--fc-light) !important;
     background-image: none !important;
     border: none !important;
-    border-left: none !important;
     border-radius: 18px !important;
-    box-shadow: none !important;
     color: #111827 !important;
+    box-shadow: none !important;
 }
 
 .fc-registro-integrado :is(
@@ -1225,13 +1219,13 @@ a.fc-stat:hover {
 .fc-section-title,
 .fc-page :is(h1, h2, h3),
 .fc-registro-integrado :is(h1, h2, h3) {
-    text-transform: uppercase;
+    text-transform: none;
     letter-spacing: .3px;
 }
 
 /* 17. Tipografia institucional global */
 #app :is(h1, h2, h3, h4, .fc-title, .fc-section-title) {
-    text-transform: uppercase !important;
+    text-transform: none !important;
     color: #111827 !important;
     font-weight: 900 !important;
     letter-spacing: .3px !important;
@@ -1339,18 +1333,18 @@ body :is(
     display: flex;
     align-items: center;
     gap: 12px;
-    background: var(--fc-light, #DCEBFA) !important;
-    background-image: none !important;
-    color: #111827 !important;
-    border: none !important;
-    border-radius: 18px !important;
-    box-shadow: none !important;
     padding: 16px 20px !important;
     min-height: 52px;
     font-size: 13px !important;
     font-weight: 700 !important;
     letter-spacing: 0.3px;
-    text-transform: uppercase;
+    text-transform: none;
+    background: var(--fc-light) !important;
+    background-image: none !important;
+    border: none !important;
+    border-radius: 18px !important;
+    color: #111827 !important;
+    box-shadow: none !important;
 }
 
 /* TEXTOS E ICONOS DE TITULOS */
@@ -1361,6 +1355,8 @@ body :is(
     .fc-formulario-seccion-titulo
 ) :is(svg, span, h2, h3, h4, strong) {
     color: #111827 !important;
+    font-weight: 800 !important;
+    text-transform: none !important;
 }
 
 body :is(
@@ -1441,10 +1437,10 @@ body :is(
     .fc-formulario-integrado,
     .fc-formulario-seccion
 ) textarea {
-    border-radius: 14px !important;
     min-height: 90px !important;
     resize: vertical;
     line-height: 1.5;
+    border-radius: 14px !important;
 }
 
 /* PLACEHOLDERS UNIFORMES */
@@ -1583,16 +1579,16 @@ html body .titulo-formulario.titulo-formulario,
 html body .titulo-formulario.completo,
 html body .fc-formulario-cabecera.fc-formulario-cabecera,
 html body .fc-seccion-banner.fc-seccion-banner {
-    background: var(--fc-light, #DCEBFA) !important;
-    background-image: none !important;
-    border: 0 !important;
     border-left: 0 !important;
-    border-radius: 18px !important;
-    box-shadow: none !important;
-    color: #111827 !important;
     font-weight: 700 !important;
-    text-transform: uppercase !important;
+    text-transform: none !important;
     padding: 16px 20px !important;
+    background: var(--fc-light) !important;
+    background-image: none !important;
+    border: none !important;
+    border-radius: 18px !important;
+    color: #111827 !important;
+    box-shadow: none !important;
 }
 
 html body .titulo-formulario.titulo-formulario::before,
@@ -1609,6 +1605,8 @@ html body .fc-seccion-texto h3,
 html body .fc-formulario-icono,
 html body .fc-seccion-icono {
     color: #111827 !important;
+    font-weight: 800 !important;
+    text-transform: none !important;
 }
 
 html body .titulo-formulario.titulo-formulario svg {
@@ -1632,13 +1630,13 @@ html body :is(
     .fc-formulario-seccion-titulo,
     .mov-formulario-header
 ):is([class][class][class]) {
-    background: var(--fc-light, #DCEBFA) !important;
+    padding: 16px 20px !important;
+    background: var(--fc-light) !important;
     background-image: none !important;
     border: none !important;
     border-radius: 18px !important;
-    box-shadow: none !important;
     color: #111827 !important;
-    padding: 16px 20px !important;
+    box-shadow: none !important;
 }
 
 html body :is(
@@ -1654,8 +1652,8 @@ html body :is(
     .mov-formulario-header
 ):is([class][class][class]) :is(h2, h3, h4) {
     color: #111827 !important;
-    font-weight: 700 !important;
-    text-transform: uppercase !important;
+    font-weight: 800 !important;
+    text-transform: none !important;
 }
 
 html body :is(
@@ -1682,4 +1680,66 @@ html body :is(
     .fc-seccion-icono
 ):is([class][class][class]) svg {
     color: #111827 !important;
+}
+
+html body #app .fc-panel-header.fc-panel-header{
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    flex-wrap: wrap !important;
+    gap: 14px !important;
+    background: var(--fc-light) !important;
+    background-image: none !important;
+    padding: 18px 22px !important;
+    border-radius: 17px 17px 0 0 !important;
+    border-bottom: 1px solid var(--fc-border) !important;
+    box-shadow: none !important;
+    color: #111827 !important;
+}
+
+html body #app .fc-panel-header :is(h2,h3,h4){
+    font-size: 18px !important;
+    font-weight: 800 !important;
+    text-transform: none !important;
+    color: #111827 !important;
+    line-height: 1.35 !important;
+}
+
+html body #app .fc-panel-header p{
+    font-size: 13px !important;
+    color: #374151 !important;
+}
+
+html body #app .fc-panel-header-icon.fc-panel-header-icon{
+    display: grid !important;
+    place-items: center !important;
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    flex-shrink: 0 !important;
+    background: #FFFFFF !important;
+    background-image: none !important;
+    border-radius: 10px !important;
+    color: var(--fc-primary) !important;
+}
+
+html body #app .fc-panel-header-icon svg{
+    width: 22px !important;
+    height: 22px !important;
+}
+
+html body #app .fc-panel-title-direct{
+    background: var(--fc-light) !important;
+    padding: 18px 22px !important;
+    border-radius: 14px !important;
+    font-size: 18px !important;
+    font-weight: 800 !important;
+    color: #111827 !important;
+    text-transform: none !important;
+}
+
+html body #app .fc-panel-header :is(.contador,.med-contador){
+    background: #FFFFFF !important;
+    color: var(--fc-primary) !important;
+    border-radius: 10px !important;
 }

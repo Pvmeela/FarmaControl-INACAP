@@ -113,10 +113,13 @@ defineEmits(['cerrar'])
     align-items: center;
     gap: 14px;
     padding: 18px 20px;
-    background: var(--fc-light);
-    border: none;
-    border-radius: 18px;
     margin: 12px 12px 0;
+    background: var(--fc-light) !important;
+    background-image: none !important;
+    border: none !important;
+    border-radius: 18px !important;
+    color: #111827 !important;
+    box-shadow: none !important;
 }
 
 .fc-formulario-icono {
@@ -145,7 +148,7 @@ defineEmits(['cerrar'])
 
 .fc-formulario-titulos h2 {
     margin: 0;
-    text-transform: uppercase;
+    text-transform: none;
     color: #111827;
     font-size: calc(18px * var(--fc-font-scale, 1));
     font-weight: 800;

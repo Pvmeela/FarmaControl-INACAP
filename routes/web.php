@@ -30,9 +30,28 @@ use App\Http\Controllers\CarroParoController;
 |--------------------------------------------------------------------------
 */
 
-Route::get('/', function () {
+Route::get('/', function (Request $request) {
+    if (!auth()->check()) {
+        return redirect()->route('login');
+    }
+
+    $rol = $request->user()->rol?->nombre;
+
+    if ($rol === 'Vendedor') {
+        $request->session()->put('entorno', 'privada');
+
+        return redirect()->route('dashboard');
+    }
+
+    if ($rol === 'Personal Clinico') {
+        $request->session()->put('entorno', 'cesfam');
+
+        return redirect()->route('dashboard');
+    }
+
     return Inertia::render('Inicio');
-})->name('inicio');
+})->middleware(['cache.sensible', 'usuario.activo'])
+  ->name('inicio');
 
 /*
 |--------------------------------------------------------------------------
@@ -48,30 +67,36 @@ Route::get('/seleccionar-entorno/{entorno}', function (
     Request $request,
     string $entorno
 ) {
-    if (!in_array($entorno, ['privada', 'cesfam'], true)) {
-        abort(404);
-    }
+    abort_unless(
+        in_array($entorno, ['privada', 'cesfam'], true),
+        404
+    );
 
-    if (auth()->check()) {
-        $rol = auth()->user()->rol?->nombre;
+    $rol = $request->user()->rol?->nombre;
 
-        abort_if(
-            ($rol === 'Vendedor' && $entorno !== 'privada') ||
-            ($rol === 'Personal Clinico' && $entorno !== 'cesfam'),
-            403,
-            'Tu rol no tiene acceso a este entorno.'
-        );
-    }
+    $entornosPermitidos = match ($rol) {
+        'Administrador',
+        'Quimico Farmaceutico',
+        'Tecnico en Farmacia' => ['privada', 'cesfam'],
+        'Vendedor' => ['privada'],
+        'Personal Clinico' => ['cesfam'],
+        default => [],
+    };
+
+    abort_unless(
+        in_array($entorno, $entornosPermitidos, true),
+        403,
+        'Tu rol no tiene acceso a este entorno.'
+    );
 
     $request->session()->put('entorno', $entorno);
 
-    if (auth()->check()) {
-        return redirect()->route('dashboard');
-    }
+    Inertia::clearHistory();
 
-    return redirect()->route('login');
+    return redirect()->route('dashboard');
 
-})->name('seleccionar.entorno');
+})->middleware(['cache.sensible', 'auth', 'usuario.activo'])
+  ->name('seleccionar.entorno');
 
 /*
 |--------------------------------------------------------------------------

@@ -119,15 +119,19 @@ function cancelar(evento) {
     justify-content: space-between;
     align-items: flex-start;
     gap: 16px;
-    padding: 24px;
-    background: linear-gradient(120deg, var(--fc-light), white);
-    border-bottom: 1px solid var(--fc-border);
+    padding: 20px 24px !important;
+    background: var(--fc-light) !important;
+    background-image: none !important;
+    border-radius: 17px 17px 0 0 !important;
+    color: #111827 !important;
+    border-bottom: 1px solid var(--fc-border) !important;
 }
 .fc-ficha-encabezado h2 {
     margin: 5px 0;
     font-size: 21px;
-    font-weight: 800;
-    color: var(--fc-primary);
+    color: #111827 !important;
+    font-weight: 800 !important;
+    text-transform: none !important;
 }
 .fc-ficha-encabezado p {
     margin: 0;
@@ -195,6 +199,11 @@ function cancelar(evento) {
     .fc-ficha-encabezado,
     .fc-ficha-cuerpo {
         padding: 16px;
+        background: var(--fc-light) !important;
+        background-image: none !important;
+        border-radius: 17px 17px 0 0 !important;
+        color: #111827 !important;
+        border-bottom: 1px solid var(--fc-border) !important;
     }
 }
 </style>

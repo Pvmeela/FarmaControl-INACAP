@@ -1,0 +1,118 @@
+/* FC-DISENO-UNIFICADO-FINAL */
+
+:is(.indicadores, .indicadores-grid, .resumen) {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)) !important;
+    gap: 16px !important;
+    margin-bottom: 24px !important;
+    align-items: stretch !important;
+}
+
+:is(.indicadores, .indicadores-grid, .resumen)
+> :is(.tarjeta-indicador, .indicador-card, .indicador, article) {
+    padding: 18px !important;
+    min-height: 142px !important;
+    height: auto !important;
+    text-align: left !important;
+    position: relative;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+    box-sizing: border-box;
+}
+
+.indicador-superior {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    gap: 10px !important;
+    min-height: 36px;
+    margin-bottom: 2px !important;
+}
+
+.indicador-superior > span,
+.indicador-titulo {
+    font-size: calc(13px * var(--fc-font-scale, 1)) !important;
+    font-weight: 600 !important;
+    color: #475569 !important;
+}
+
+:is(.icono-indicador, .indicador-icono) {
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    border-radius: 7px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+}
+
+:is(.icono-indicador, .indicador-icono) svg {
+    width: 20px !important;
+    height: 20px !important;
+}
+
+:is(.tarjeta-indicador, .indicador-card, .indicador)
+:is(strong, .cantidad, .valor-indicador, .indicador-numero) {
+    font-size: calc(28px * var(--fc-font-scale, 1)) !important;
+    font-weight: 700 !important;
+    line-height: 1.2 !important;
+    margin: 0 !important;
+}
+
+:is(.tarjeta-indicador, .indicador-card, .indicador)
+:is(small, .descripcion-indicador, .indicador-descripcion) {
+    font-size: calc(12px * var(--fc-font-scale, 1)) !important;
+    line-height: 1.5 !important;
+    color: #64748b !important;
+}
+
+.tarjeta-indicador > p {
+    font-size: calc(12px * var(--fc-font-scale, 1)) !important;
+    color: #64748b !important;
+    margin: 0 !important;
+    line-height: 1.5 !important;
+}
+
+:is(.indicadores, .indicadores-grid)
+> button:not(:disabled):hover {
+    border-color: var(--fc-accent) !important;
+    background: var(--fc-light) !important;
+}
+
+:is(.tarjeta, .panel, .fc-card, .panel-filtros) {
+    border-radius: 18px !important;
+    box-shadow: var(--fc-shadow) !important;
+}
+
+:is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select, textarea) {
+    font-family: inherit !important;
+}
+
+:is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select) {
+    min-height: 42px;
+}
+
+table {
+    border-collapse: collapse !important;
+    font-size: calc(13px * var(--fc-font-scale, 1)) !important;
+}
+
+thead th {
+    background: var(--fc-light) !important;
+    font-weight: 700 !important;
+    padding: 13px 14px !important;
+    color: #111827 !important;
+}
+
+tbody td {
+    padding: 13px 14px !important;
+    border-bottom: 1px solid var(--fc-border) !important;
+}
+
+@media (max-width: 650px) {
+    :is(.indicadores, .indicadores-grid, .resumen) {
+        grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)) !important;
+        gap: 10px !important;
+    }
+}

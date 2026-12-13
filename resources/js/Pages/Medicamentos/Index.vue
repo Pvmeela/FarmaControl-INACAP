@@ -1322,11 +1322,11 @@ const detallesMedicamento = computed(() => {
 
             <section id="med-catalogo" class="med-tarjeta">
 
-                <header class="med-tarjeta-encabezado">
+                <header class="med-tarjeta-encabezado fc-panel-header">
 
                     <div class="med-titulo-icono">
 
-                        <div class="med-icono-seccion">
+                        <div class="med-icono-seccion fc-panel-header-icon">
                             <svg viewBox="0 0 24 24">
                                 <path :d="iconos.lista" />
                             </svg>
@@ -1696,7 +1696,7 @@ const detallesMedicamento = computed(() => {
 </template>
 
 <style scoped>
-.med-pagina :deep(.fc-filtros-contenido select) { min-height: 42px; flex: 1 1 160px; border: 1px solid var(--fc-border); border-radius: 9px; padding: 10px; background: white; font: inherit; font-size: 13px; }
+.med-pagina :deep(.fc-filtros-contenido select) { min-height: 42px; flex: 1 1 160px; border: 1px solid var(--fc-border); padding: 10px; background: white; font: inherit; font-size: 13px; border-radius: 14px !important; }
 
 .med-form-anchor { scroll-margin-top: 24px; }
 .med-formulario { padding: 0; }
@@ -2133,11 +2133,7 @@ const detallesMedicamento = computed(() => {
 
 .med-formulario-tarjeta > .med-tarjeta-encabezado {
     border-bottom: 1px solid var(--fc-border);
-    background: linear-gradient(
-        110deg,
-        var(--fc-light),
-        white
-    );
+    background: var(--fc-light);
 }
 
 .med-formulario {
@@ -2256,11 +2252,11 @@ const detallesMedicamento = computed(() => {
     min-height: 44px;
     padding: 10px 12px;
     border: 1px solid #cbd5e1;
-    border-radius: 8px;
     background: #ffffff;
     color: var(--fc-text);
     font-family: inherit;
     font-size: 13px;
+    border-radius: 14px !important;
 }
 
 .med-campo input::placeholder,
@@ -2892,10 +2888,10 @@ const detallesMedicamento = computed(() => {
 .med-cantidad-registros select {
     padding: 7px 10px;
     border: 1px solid var(--fc-border);
-    border-radius: 7px;
     background: white;
     color: var(--fc-text);
     font-size: 12px;
+    border-radius: 14px !important;
 }
 
 /* TABLA PROFESIONAL */
@@ -3093,11 +3089,7 @@ const detallesMedicamento = computed(() => {
     gap: 16px;
     padding: 25px;
     border-bottom: 1px solid var(--fc-border);
-    background: linear-gradient(
-        115deg,
-        var(--fc-light),
-        white
-    );
+    background: var(--fc-light);
 }
 
 .med-ficha-identidad {

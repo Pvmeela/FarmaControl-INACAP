@@ -293,7 +293,7 @@ function cerrarCaja() {
                 <div class="caja-columnas">
 
                     <section class="caja-panel">
-                        <div class="caja-panel-titulo">
+                        <div class="caja-panel-titulo fc-panel-header">
                             <h2>Resumen de jornada</h2>
                             <p>
                                 {{ cajaActual.codigo_interno }} ·
@@ -413,7 +413,7 @@ function cerrarCaja() {
                 <!-- VENTAS DE LA CAJA -->
 
                 <section class="caja-panel">
-                    <div class="caja-panel-titulo">
+                    <div class="caja-panel-titulo fc-panel-header">
                         <h2>Ventas de la jornada</h2>
                         <p>Últimas 100 operaciones de la caja actual.</p>
                     </div>
@@ -463,7 +463,7 @@ function cerrarCaja() {
             <!-- HISTORIAL -->
 
             <section class="caja-panel">
-                <div class="caja-panel-titulo">
+                <div class="caja-panel-titulo fc-panel-header">
                     <h2>Historial de cajas</h2>
                     <p>
                         Consulta las jornadas finalizadas y sus resultados.
@@ -679,11 +679,11 @@ function cerrarCaja() {
     width: 100%;
     padding: 12px 14px;
     border: 1px solid var(--fc-border, #BFD9E4);
-    border-radius: 9px;
     background: #fff;
     color: #334155;
     font-size: 14px;
     outline: none;
+    border-radius: 14px !important;
 }
 
 .caja-campo input:focus,

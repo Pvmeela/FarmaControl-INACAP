@@ -80,37 +80,29 @@ class LoginController extends Controller
 
         $rol = $usuario->rol->nombre;
 
-        $entorno = $request->session()->get(
-            'entorno',
-            'privada'
-        );
-
-        if (
-            ($rol === 'Vendedor' && $entorno !== 'privada') ||
-            ($rol === 'Personal Clinico' && $entorno !== 'cesfam')
-        ) {
-            Auth::logout();
-
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
-
-            $request->session()->put('entorno', $entorno);
-
-            Inertia::clearHistory();
-
-            throw ValidationException::withMessages([
-                'email' => 'Tu rol no tiene acceso al entorno seleccionado.',
-            ]);
-        }
-
-        $request->session()->put('entorno', $entorno);
-
+        // Renovar la sesión después de autenticar.
         $request->session()->regenerate();
 
-        // Invalidar el historial de navegación anterior.
+        // Eliminar cualquier selección anterior.
+        $request->session()->forget('entorno');
+
         Inertia::clearHistory();
 
-        return redirect()->route('dashboard');
+        // Usuarios con acceso a un único entorno.
+        if ($rol === 'Vendedor') {
+            $request->session()->put('entorno', 'privada');
+
+            return redirect()->route('dashboard');
+        }
+
+        if ($rol === 'Personal Clinico') {
+            $request->session()->put('entorno', 'cesfam');
+
+            return redirect()->route('dashboard');
+        }
+
+        // Usuarios autorizados para ambos entornos.
+        return redirect()->route('inicio');
     }
 
     /**

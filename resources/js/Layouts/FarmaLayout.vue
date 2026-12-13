@@ -754,16 +754,7 @@ onUnmounted(() => {
 
             <main class="contenido-principal">
 
-                <div v-if="!ocultarEncabezado" class="encabezado-pagina">
-                    <div>
-                        <h1 class="fc-titulo-original">{{ titulo }}</h1>
-                        <h2 class="fc-titulo-espacio">Espacio de trabajo</h2>
-                        <p v-if="subtitulo" class="fc-subtitulo-original">{{ subtitulo }}</p>
-                        <p class="fc-subtitulo-espacio">Gestión farmacéutica integral</p>
-                    </div>
-
-                    <div class="fc-acciones-encabezado"><slot name="acciones" /></div>
-                </div>
+                <slot v-if="!ocultarEncabezado" name="acciones" />
 
                 <slot :modulos="modulosVisibles" :es-administrador="esAdministrador" />
 

@@ -662,7 +662,7 @@ function accesosRapidos(modulos, administrador) {
     font-size: 30px;
     font-weight: 800;
     line-height: 1.2;
-    text-transform: uppercase;
+    text-transform: none;
 }
 
 .dp-encabezado p {
@@ -915,7 +915,7 @@ function accesosRapidos(modulos, administrador) {
     color: #111827;
     font-size: 19px;
     font-weight: 800;
-    text-transform: uppercase;
+    text-transform: none;
 }
 
 .dp-seccion-encabezado p {
@@ -1092,7 +1092,7 @@ function accesosRapidos(modulos, administrador) {
     color: #111827;
     font-size: 15px;
     font-weight: 800;
-    text-transform: uppercase;
+    text-transform: none;
 }
 
 .dp-area-titulo p {
@@ -1352,7 +1352,7 @@ function accesosRapidos(modulos, administrador) {
     font-weight: 800;
     line-height: 1.5;
     letter-spacing: .6px;
-    text-transform: uppercase !important;
+    text-transform: none !important;
 }
 
 .dp-categoria-linea {

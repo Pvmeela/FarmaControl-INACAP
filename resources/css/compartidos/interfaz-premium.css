@@ -1,0 +1,95 @@
+/* FC-INTERFAZ-PREMIUM */
+
+:is(.titulo-seccion, .titulo-formulario,
+    .titulo-subseccion, .subtitulo-formulario, .titulo-grupo) {
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+    padding: 14px 17px !important;
+    margin-top: 14px !important;
+    margin-bottom: 16px !important;
+    font-size: calc(14px * var(--fc-font-scale, 1)) !important;
+    font-weight: 800 !important;
+    grid-column: 1 / -1;
+    box-sizing: border-box;
+    border-left: none !important;
+    background: var(--fc-light) !important;
+    background-image: none !important;
+    border: none !important;
+    border-radius: 18px !important;
+    color: #111827 !important;
+    box-shadow: none !important;
+}
+
+:is(.titulo-seccion, .titulo-formulario,
+    .titulo-subseccion, .subtitulo-formulario, .titulo-grupo) svg {
+    width: 22px !important;
+    height: 22px !important;
+    min-width: 22px !important;
+    fill: none !important;
+    stroke: currentColor !important;
+    stroke-width: 1.7 !important;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+:is(.tarjeta-encabezado, .encabezado-tarjeta,
+    .encabezado-panel, .panel-encabezado,
+    .encabezado-formulario, .modal-encabezado) {
+    border-bottom: 1px solid var(--fc-border) !important;
+    padding: 20px 23px !important;
+    background: var(--fc-light) !important;
+    background-image: none !important;
+    border: none !important;
+    border-radius: 18px !important;
+    color: #111827 !important;
+    box-shadow: none !important;
+}
+
+:is(.tarjeta-encabezado, .encabezado-tarjeta,
+    .encabezado-panel, .panel-encabezado,
+    .encabezado-formulario, .modal-encabezado) h2 {
+    font-size: calc(18px * var(--fc-font-scale, 1)) !important;
+    color: #111827 !important;
+    font-weight: 800 !important;
+    text-transform: none !important;
+}
+
+:is(.icono-seccion, .icono-formulario, .icono-panel) {
+    width: 43px !important;
+    height: 43px !important;
+    min-width: 43px !important;
+    border: 1px solid var(--fc-border);
+    background: #FFFFFF !important;
+    background-image: none !important;
+    border-radius: 10px !important;
+    color: var(--fc-primary) !important;
+}
+
+:is(.tarjeta, .panel, .fc-card) {
+    border-radius: 18px !important;
+    box-shadow: var(--fc-shadow) !important;
+}
+
+:is(.icono-indicador, .indicador-icono) {
+    border: 1px solid var(--fc-border);
+}
+
+tbody tr:hover {
+    background: var(--fc-background);
+}
+
+:is(.boton-principal, .fc-btn-primary, .boton-principal-convenios) {
+    box-shadow: 0 3px 7px #243b5318;
+    font-weight: 700 !important;
+    border-radius: 6px !important;
+}
+
+@media (max-width: 650px) {
+    :is(.titulo-seccion, .titulo-formulario,
+        .titulo-subseccion, .subtitulo-formulario, .titulo-grupo) {
+        padding: 12px !important;
+        color: #111827 !important;
+        border-radius: 18px !important;
+    }
+}

@@ -5,28 +5,14 @@ import MarcaAcademica from '@/Components/MarcaAcademica.vue'
 import FooterInstitucional from '@/Components/FooterInstitucional.vue'
 
 import { Head, Link, useForm } from '@inertiajs/vue3'
-import { ref, computed } from 'vue'
-
-const props = defineProps({
-    entorno: {
-        type: String,
-        default: 'privada',
-    },
-})
+import { ref } from 'vue'
 
 const mostrarPassword = ref(false)
 const logoDisponible = ref(true)
 const animacionesActivas = ref(true)
 
-const entornoActual = computed(() =>
-    props.entorno === 'cesfam' ? 'cesfam' : 'privada'
-)
-
-const nombreEntorno = computed(() =>
-    entornoActual.value === 'cesfam'
-        ? 'Farmacia Asistencial (CESFAM)'
-        : 'Farmacia Privada'
-)
+const entornoActual = 'institucional'
+const nombreEntorno = 'Acceso institucional'
 
 const form = useForm({
     email: '',
@@ -64,7 +50,7 @@ const iniciarSesion = () => {
             <section class="panel-visual">
 
 
-                
+
 
                 <!-- DECORACIONES FARMACÉUTICAS -->
 
@@ -94,32 +80,37 @@ const iniciarSesion = () => {
                         SISTEMA INTEGRADO DE GESTIÓN
                     </p>
 
-                    <h1>
-                        La farmacia del futuro
-                        <span>comienza aquí.</span>
-                    </h1>
+                    <h1>Una plataforma,<br />dos entornos de aprendizaje.</h1>
 
                     <p class="descripcion-visual">
-                        Aprende, gestiona y transforma la atención
-                        farmacéutica en un entorno de simulación
-                        profesional.
-                    </p>
+        Gestiona y aprende sobre los procesos farmacéuticos
+        desde un único lugar.
+    </p>
 
-                    <div class="etiqueta">
+                    <div class="entornos-institucionales">
+        <div class="entorno-institucional privada">
+            <svg viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="1.7"
+                stroke-linecap="round" stroke-linejoin="round"
+                aria-hidden="true">
+                <path d="M3 9l2-5h14l2 5M4 10v11h16V10"/>
+                <path d="M3 9q3 5 6 0q3 5 6 0q3 5 6 0"/>
+                <path d="M9 21v-7h6v7"/>
+            </svg>
+            <span>Farmacia privada</span>
+        </div>
 
-                        <svg
-                            viewBox="0 0 24 24"
-                            fill="currentColor"
-                            aria-hidden="true"
-                        >
-                            <path
-                                d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2Z"
-                            />
-                        </svg>
-
-                        Innovación y aprendizaje
-
-                    </div>
+        <div class="entorno-institucional cesfam">
+            <svg viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="1.7"
+                stroke-linecap="round" stroke-linejoin="round"
+                aria-hidden="true">
+                <rect x="4" y="3" width="16" height="18" rx="2"/>
+                <path d="M12 6v6M9 9h6M9 21v-5h6v5"/>
+            </svg>
+            <span>Farmacia asistencial · CESFAM</span>
+        </div>
+    </div>
 
                 </div>
 
@@ -196,7 +187,7 @@ const iniciarSesion = () => {
 
                     </div>
 
-                    <!-- ENTORNO SELECCIONADO -->
+                    <!-- ACCESO INSTITUCIONAL -->
 
                     <div class="entorno">
 
@@ -210,10 +201,10 @@ const iniciarSesion = () => {
 
                     <div class="bienvenida">
 
-                        <h2>¡Bienvenido!</h2>
+                        <h2>Bienvenido a FarmaControl</h2>
 
                         <p>
-                            Ingresa tus credenciales para continuar.
+                            Inicia sesión para acceder a tu entorno de trabajo.
                         </p>
 
                     </div>
@@ -437,23 +428,18 @@ const iniciarSesion = () => {
 
                     <!-- CAMBIAR ENTORNO -->
 
-                    <Link href="/" class="cambiar-entorno">
 
-                        <svg
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="1.8"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            aria-hidden="true"
-                        >
-                            <path d="M19 12H5M12 5L5 12L12 19"/>
-                        </svg>
+    <p class="acceso-seguro">
+        <svg viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="1.7"
+            stroke-linecap="round" stroke-linejoin="round"
+            aria-hidden="true">
+            <rect x="5" y="10" width="14" height="11" rx="2"/>
+            <path d="M8 10V7a4 4 0 0 1 8 0v3"/>
+        </svg>
+        Acceso según tu rol y permisos
+    </p>
 
-                        Cambiar entorno de trabajo
-
-                    </Link>
 
                 </div>
 
@@ -472,6 +458,7 @@ const iniciarSesion = () => {
 </template>
 
 <style scoped>
+
 
 /* ==========================================
    PALETA FARMACIA PRIVADA
@@ -501,14 +488,6 @@ const iniciarSesion = () => {
 
     overflow: hidden;
 
-    background:
-        radial-gradient(
-            ellipse at 10% 10%,
-            var(--fc-light),
-            transparent 55%
-        ),
-        var(--fc-background);
-
     font-family: var(--fc-font);
 }
 
@@ -525,10 +504,6 @@ const iniciarSesion = () => {
 
     display: grid;
 
-    grid-template-columns:
-        minmax(0, 1fr)
-        minmax(0, 1fr);
-
     grid-template-rows: minmax(0, 1fr);
 
     width: 100%;
@@ -538,7 +513,6 @@ const iniciarSesion = () => {
     max-height: calc(100dvh - 80px);
 
     border: 1px solid rgba(148, 163, 184, .16);
-    border-radius: 24px;
 
     background: #FFFFFF;
 
@@ -568,15 +542,6 @@ const iniciarSesion = () => {
 
     overflow-x: hidden;
     overflow-y: auto;
-
-    background: linear-gradient(
-        155deg,
-        var(--fc-primary) 0%,
-        var(--fc-primary) 20%,
-        var(--fc-accent) 100%
-    );
-
-    color: #FFFFFF;
 }
 
 /* ==========================================
@@ -772,11 +737,7 @@ const iniciarSesion = () => {
     margin: 0;
 
     color: #FFFFFF;
-
-    font-size: clamp(30px, 3.5vw, 46px);
     font-weight: 700;
-
-    line-height: 1.15;
     letter-spacing: -1.5px;
 }
 
@@ -795,33 +756,6 @@ const iniciarSesion = () => {
 
     font-size: calc(14px * var(--fc-font-scale, 1));
     line-height: 1.8;
-}
-
-.etiqueta {
-    display: inline-flex;
-    align-items: center;
-
-    gap: 8px;
-
-    margin-top: 20px;
-    padding: 9px 13px;
-
-    border: 1px solid rgba(255, 255, 255, .25);
-    border-radius: 30px;
-
-    background: rgba(255, 255, 255, .07);
-
-    color: #FFFFFF;
-
-    font-size: calc(11px * var(--fc-font-scale, 1));
-    font-weight: 500;
-}
-
-.etiqueta svg {
-    width: 13px;
-    height: 13px;
-
-    flex-shrink: 0;
 }
 
 /* ==========================================
@@ -986,11 +920,7 @@ const iniciarSesion = () => {
     margin: 0;
 
     color: #172033;
-
-    font-size: calc(36px * var(--fc-font-scale, 1));
     font-weight: 700;
-
-    line-height: 1.2;
     letter-spacing: -1.3px;
 }
 
@@ -1037,14 +967,7 @@ const iniciarSesion = () => {
 
     gap: 10px;
 
-    min-height: 49px;
-
     padding: 0 13px;
-
-    border: 1px solid #CBD5E1;
-    border-radius: 9px;
-
-    background: #FAFBFC;
 
     transition:
         border-color .2s ease,
@@ -1053,11 +976,12 @@ const iniciarSesion = () => {
 }
 
 .input-contenedor:focus-within {
-    border-color: var(--fc-accent);
 
     background: #FFFFFF;
 
-    box-shadow: 0 0 0 3px var(--fc-light);
+    border-color: #69658E;
+
+    box-shadow: 0 0 0 3px rgba(105,101,142,.12);
 }
 
 .input-icono {
@@ -1074,11 +998,6 @@ const iniciarSesion = () => {
     min-width: 0;
 
     padding: 12px 0;
-
-    border: none;
-    outline: none;
-
-    background: transparent;
 
     color: #334155;
 
@@ -1173,17 +1092,11 @@ const iniciarSesion = () => {
     gap: 10px;
 
     width: 100%;
-    min-height: 49px;
 
     margin-top: 3px;
     padding: 13px 18px;
 
     border: none;
-    border-radius: 9px;
-
-    background: var(--fc-primary);
-
-    color: #FFFFFF;
 
     font-size: calc(14px * var(--fc-font-scale, 1));
     font-weight: 600;
@@ -1196,7 +1109,6 @@ const iniciarSesion = () => {
 }
 
 .boton-ingresar:hover:not(:disabled) {
-    background: var(--fc-hover);
 
     box-shadow: 0 5px 18px rgba(15, 23, 42, .12);
 }
@@ -1235,42 +1147,6 @@ const iniciarSesion = () => {
 /* ==========================================
    CAMBIAR ENTORNO
    ========================================== */
-
-.cambiar-entorno {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    gap: 7px;
-
-    width: fit-content;
-
-    margin: 19px auto 0;
-
-    color: var(--fc-accent);
-
-    font-size: calc(12px * var(--fc-font-scale, 1));
-    font-weight: 500;
-
-    text-decoration: none;
-}
-
-.cambiar-entorno svg {
-    width: 15px;
-    height: 15px;
-
-    flex-shrink: 0;
-
-    transition: transform .2s ease;
-}
-
-.cambiar-entorno:hover {
-    color: var(--fc-primary);
-}
-
-.cambiar-entorno:hover svg {
-    transform: translateX(-4px);
-}
 
 /* ==========================================
    MARCA ACADÉMICA INTERIOR
@@ -1366,10 +1242,6 @@ a:focus-visible {
         font-size: calc(13px * var(--fc-font-scale, 1));
     }
 
-    .etiqueta {
-        margin-top: 15px;
-    }
-
     .logo-institucional {
         min-height: 35px;
         margin-bottom: 12px;
@@ -1404,10 +1276,6 @@ a:focus-visible {
     .boton-ingresar {
         min-height: 46px;
         padding: 11px 15px;
-    }
-
-    .cambiar-entorno {
-        margin-top: 15px;
     }
 
 }
@@ -1540,11 +1408,6 @@ a:focus-visible {
         line-height: 1.6;
     }
 
-    .etiqueta {
-        padding: 7px 9px;
-        font-size: calc(9px * var(--fc-font-scale, 1));
-    }
-
     .inferior-visual p {
         font-size: calc(9px * var(--fc-font-scale, 1));
     }
@@ -1593,10 +1456,6 @@ a:focus-visible {
         display: none;
     }
 
-    .cambiar-entorno {
-        font-size: calc(11px * var(--fc-font-scale, 1));
-    }
-
 }
 
 /* ==========================================
@@ -1640,10 +1499,6 @@ a:focus-visible {
         font-size: calc(11px * var(--fc-font-scale, 1));
     }
 
-    .etiqueta {
-        display: none;
-    }
-
     .inferior-visual {
         flex-wrap: wrap;
     }
@@ -1682,13 +1537,11 @@ a:focus-visible {
 
     .boton-ingresar,
     .boton-ingresar svg,
-    .cambiar-entorno svg,
     .input-contenedor {
         transition: none;
     }
 
-    .boton-ingresar:hover svg,
-    .cambiar-entorno:hover svg {
+    .boton-ingresar:hover svg {
         transform: none;
     }
 }
@@ -1717,28 +1570,16 @@ a:focus-visible {
     padding: 30px;
 
     overflow-y: auto;
-
-    background:
-        radial-gradient(
-            ellipse at 5% 40%,
-            var(--fc-light),
-            transparent 55%
-        ),
-        #FFFFFF;
 }
 
 /* DISTRIBUCION 38% - 62% */
 
 .tarjeta-login {
-    grid-template-columns:
-        minmax(0, 38fr)
-        minmax(0, 62fr);
 
     width: 100%;
     max-width: 1200px;
 
     height: auto;
-    min-height: 640px;
     max-height: none;
 
     grid-template-rows: auto;
@@ -1746,10 +1587,15 @@ a:focus-visible {
     margin: auto;
 
     border: 1px solid var(--fc-border);
-    border-radius: 22px;
 
     box-shadow:
         0 18px 55px rgba(15, 23, 42, .08);
+
+    grid-template-columns: minmax(0, 45fr) minmax(0, 55fr);
+
+    min-height: 640px;
+
+    border-radius: 22px;
 }
 
 /* PANEL FARMACEUTICO ANIMADO */
@@ -1758,15 +1604,6 @@ a:focus-visible {
     padding: 32px 30px 25px;
 
     overflow: hidden;
-
-    background: linear-gradient(
-        155deg,
-        var(--fc-light) 0%,
-        var(--fc-sidebar) 50%,
-        var(--fc-sidebar-activo) 100%
-    );
-
-    color: var(--fc-primary);
 }
 
 /* SIN LINEAS CIRCULARES */
@@ -1819,12 +1656,11 @@ a:focus-visible {
 
 .contenido-visual h1 {
     color: var(--fc-primary);
-
-    font-size: clamp(27px, 2.7vw, 39px);
     font-weight: 700;
-
-    line-height: 1.2;
     letter-spacing: -1px;
+    font-size: clamp(28px, 2.8vw, 40px);
+    line-height: 1.2;
+    text-transform: none;
 }
 
 .contenido-visual h1 span {
@@ -1836,14 +1672,6 @@ a:focus-visible {
 
     font-size: calc(14px * var(--fc-font-scale, 1));
     line-height: 1.8;
-}
-
-.etiqueta {
-    color: var(--fc-primary);
-
-    border-color: var(--fc-sidebar-activo);
-
-    background: rgba(255, 255, 255, .55);
 }
 
 /* FIGURAS FARMACEUTICAS */
@@ -1943,9 +1771,10 @@ a:focus-visible {
 
 .bienvenida h2 {
     color: #1E293B;
-
-    font-size: calc(38px * var(--fc-font-scale, 1));
     font-weight: 700;
+    font-size: clamp(27px, 2.8vw, 36px);
+    line-height: 1.2;
+    text-transform: none;
 }
 
 .bienvenida p {
@@ -1966,17 +1795,26 @@ a:focus-visible {
 }
 
 .input-contenedor {
-    min-height: 54px;
-
-    background: var(--fc-background);
 
     border-color: var(--fc-border);
-    border-radius: 9px;
+
+    background: #F8F9FC !important;
+
+    border: 1px solid #DADCE6;
+
+    border-radius: 12px;
+
+    min-height: 54px;
 }
 
 .input-contenedor input {
     font-family: var(--fc-font);
     font-size: calc(15px * var(--fc-font-scale, 1));
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    outline: none;
+    border-radius: 0 !important;
 }
 
 .input-icono {
@@ -1988,28 +1826,17 @@ a:focus-visible {
 }
 
 .boton-ingresar {
-    min-height: 54px;
 
     font-family: var(--fc-font);
     font-size: calc(15px * var(--fc-font-scale, 1));
     font-weight: 700;
-
-    background: var(--fc-primary);
-    color: #FFFFFF;
 }
 
 .boton-ingresar:hover:not(:disabled) {
-    background: var(--fc-hover);
+    background: linear-gradient(110deg, #23436F, #4C3966) !important;
 }
 
 /* CAMBIAR ENTORNO */
-
-.cambiar-entorno {
-    margin-top: 22px;
-
-    color: var(--fc-primary);
-    font-size: calc(13px * var(--fc-font-scale, 1));
-}
 
 /* MARCA ACADEMICA */
 
@@ -2060,10 +1887,6 @@ a:focus-visible {
     .input-contenedor,
     .boton-ingresar {
         min-height: 48px;
-    }
-
-    .cambiar-entorno {
-        margin-top: 16px;
     }
 
 }
@@ -2139,10 +1962,6 @@ a:focus-visible {
         margin-top: 12px;
     }
 
-    .etiqueta {
-        display: none;
-    }
-
     .panel-login {
         padding: 25px;
     }
@@ -2180,6 +1999,10 @@ a:focus-visible {
     position: relative;
     width: 100%;
     background: #FFFFFF;
+    --fc-primary: #45466F;
+    --fc-accent: #69658E;
+    --fc-light: #EFEDF6;
+    --fc-border: #DDDDE8;
 }
 
 .fc-login-footer[data-entorno="privada"] {
@@ -2200,14 +2023,21 @@ a:focus-visible {
 /* FC-LOGIN-FONDO-UNIFORME */
 
 .login-page {
-    background: var(--fc-background) !important;
+    --fc-primary: #45466F !important;
+    --fc-accent: #69658E !important;
+    --fc-hover: #393B60 !important;
+    --fc-light: #EFEDF6 !important;
+    --fc-background: #F6F5FA !important;
+    --fc-border: #DDDDE8 !important;
+    --fc-sidebar-detalle: #69658E !important;
+    background: #F6F5FA !important;
 }
 
 .panel-visual {
     position: relative;
     isolation: isolate;
     overflow: hidden;
-    background: var(--fc-primary) !important;
+    background: linear-gradient(145deg, #294E82 0%, #41476F 48%, #594475 100%) !important;
     color: #FFFFFF !important;
 }
 
@@ -2224,7 +2054,6 @@ a:focus-visible {
     color: #FFFFFF !important;
 }
 
-.panel-visual .etiqueta,
 .panel-visual .control-animacion {
     color: #FFFFFF;
     background: rgba(255, 255, 255, .12);
@@ -2245,8 +2074,61 @@ a:focus-visible {
 }
 
 .boton-ingresar {
-    min-height: 56px;
     font-size: 16px;
+    background: linear-gradient(110deg, #294E82, #594475) !important;
+    border-radius: 12px;
+    min-height: 56px;
+    color: #FFFFFF !important;
 }
+
+.entornos-institucionales {
+    display: grid;
+    gap: 10px;
+    margin-top: 25px;
+    max-width: 340px;
+}
+
+.entorno-institucional {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 15px;
+    background: rgba(255,255,255,.10);
+    border: 1px solid rgba(255,255,255,.18);
+    border-radius: 10px;
+    color: #FFFFFF;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.entorno-institucional svg {
+    width: 23px;
+    height: 23px;
+    flex-shrink: 0;
+}
+
+.entorno-institucional.privada svg {
+    color: #DCEBFA;
+}
+
+.entorno-institucional.cesfam svg {
+    color: #EDE5F7;
+}
+
+.acceso-seguro {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin: 20px 0 0;
+    font-size: 12px;
+    color: #64748B;
+}
+
+.acceso-seguro svg {
+    width: 15px;
+    height: 15px;
+}
+
 
 </style>

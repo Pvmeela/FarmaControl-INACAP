@@ -104,11 +104,11 @@ defineEmits(['update:modelValue', 'limpiar'])
     min-height: 42px;
     padding: 10px 14px 10px 42px;
     border: 1px solid var(--fc-border);
-    border-radius: 9px;
     background: white;
     color: #334155;
     font: inherit;
     font-size: 13px;
+    border-radius: 14px !important;
 }
 .fc-filtros-buscador input::placeholder {
     color: #94a3b8;

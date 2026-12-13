@@ -888,8 +888,8 @@ function seleccionarDestino(nombre) {
             <!-- DISTRIBUCIÓN INTERNA -->
 
             <section class="fc-card tr-flow-card">
-                <header class="tr-panel-header">
-                    <div class="tr-header-icon">
+                <header class="tr-panel-header fc-panel-header">
+                    <div class="tr-header-icon fc-panel-header-icon">
                         <svg class="tr-icono" viewBox="0 0 24 24">
                             <path :d="iconos.seguridad" />
                         </svg>
@@ -968,8 +968,8 @@ function seleccionarDestino(nombre) {
             <!-- HISTORIAL -->
 
             <section class="fc-card tr-history">
-                <header class="tr-panel-header tr-gradient">
-                    <div class="tr-header-icon">
+                <header class="tr-panel-header tr-gradient fc-panel-header">
+                    <div class="tr-header-icon fc-panel-header-icon">
                         <svg class="tr-icono" viewBox="0 0 24 24">
                             <path :d="iconos.historial" />
                         </svg>
@@ -1306,16 +1306,17 @@ function seleccionarDestino(nombre) {
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 18px 20px;
-    border-bottom: 1px solid var(--fc-border);
+    padding: 20px 24px !important;
+    background: var(--fc-light) !important;
+    background-image: none !important;
+    border-radius: 17px 17px 0 0 !important;
+    color: #111827 !important;
+    border-bottom: 1px solid var(--fc-border) !important;
 }
 
 .tr-gradient {
-    background: linear-gradient(
-        110deg,
-        var(--fc-light),
-        var(--fc-white)
-    );
+    background: var(--fc-light) !important;
+    background-image: none !important;
 }
 
 .tr-header-icon {
@@ -1324,14 +1325,18 @@ function seleccionarDestino(nombre) {
     width: 40px;
     height: 40px;
     flex-shrink: 0;
-    color: var(--fc-primary);
-    background: var(--fc-light);
     border: 1px solid var(--fc-border);
-    border-radius: 8px;
+    background: #FFFFFF !important;
+    background-image: none !important;
+    border-radius: 10px !important;
+    color: var(--fc-primary) !important;
 }
 
 .tr-gradient .tr-header-icon {
-    background: var(--fc-white);
+    background: #FFFFFF !important;
+    background-image: none !important;
+    border-radius: 10px !important;
+    color: var(--fc-primary) !important;
 }
 
 .tr-header-text {
@@ -1343,6 +1348,11 @@ function seleccionarDestino(nombre) {
 .tr-chart-header .fc-description {
     margin-top: 4px;
     font-size: 12px;
+    background: var(--fc-light) !important;
+    background-image: none !important;
+    border-radius: 17px 17px 0 0 !important;
+    color: #111827 !important;
+    border-bottom: 1px solid var(--fc-border) !important;
 }
 
 .tr-icon-button {
@@ -1614,13 +1624,11 @@ function seleccionarDestino(nombre) {
     gap: 14px;
     min-height: 100px;
     padding: 16px;
-    background: linear-gradient(
-        120deg,
-        var(--fc-light),
-        var(--fc-white)
-    );
-    border: 1px solid var(--fc-border);
-    border-radius: 9px;
+    background: #FFFFFF !important;
+    background-image: none !important;
+    border: 1px solid var(--fc-border) !important;
+    border-radius: 14px !important;
+    box-shadow: none !important;
 }
 
 .tr-location-icon {
@@ -1629,10 +1637,11 @@ function seleccionarDestino(nombre) {
     width: 48px;
     height: 48px;
     flex-shrink: 0;
-    border-radius: 8px;
-    background: var(--fc-white);
-    color: var(--fc-primary);
     border: 1px solid var(--fc-border);
+    background: var(--fc-light) !important;
+    background-image: none !important;
+    color: var(--fc-primary) !important;
+    border-radius: 12px !important;
 }
 
 .tr-location-icon .tr-icono {
@@ -2139,7 +2148,12 @@ function seleccionarDestino(nombre) {
     }
 
     .tr-panel-header {
-        padding: 16px;
+        padding: 20px 24px !important;
+        background: var(--fc-light) !important;
+        background-image: none !important;
+        border-radius: 17px 17px 0 0 !important;
+        color: #111827 !important;
+        border-bottom: 1px solid var(--fc-border) !important;
     }
 
     .tr-filters {
@@ -2184,5 +2198,12 @@ function seleccionarDestino(nombre) {
     .tr-desplegar-leave-active {
         transition: none;
     }
+}
+
+.tr-location :is(.tr-location-icon, .tr-location-icono, .tr-icon-box) {
+    background: var(--fc-light) !important;
+    background-image: none !important;
+    color: var(--fc-primary) !important;
+    border-radius: 12px !important;
 }
 </style>

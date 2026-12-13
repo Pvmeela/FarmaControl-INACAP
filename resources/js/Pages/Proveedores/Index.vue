@@ -844,9 +844,9 @@ function cambiarEstado(proveedor) {
 
             <section class="fc-card pv-list-card">
 
-                <div class="pv-list-header">
+                <div class="pv-list-header fc-panel-header">
                     <div class="pv-heading">
-                        <div class="pv-section-icon">
+                        <div class="pv-section-icon fc-panel-header-icon">
                             <svg viewBox="0 0 24 24">
                                 <path :d="iconos.listado" />
                             </svg>

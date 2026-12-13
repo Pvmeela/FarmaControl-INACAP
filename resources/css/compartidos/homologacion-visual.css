@@ -1,0 +1,132 @@
+/* FC-HOMOLOGACION-VISUAL */
+
+/* Tarjetas y paneles principales */
+
+:is(.tarjeta, .panel, .fc-card, .panel-filtros) {
+    background: #ffffff !important;
+    border: 1px solid var(--fc-border) !important;
+    border-radius: 18px !important;
+    box-shadow: var(--fc-shadow) !important;
+}
+
+/* Encabezados */
+
+h2 {
+    color: #111827 !important;
+    font-size: calc(18px * var(--fc-font-scale, 1));
+    font-weight: 700;
+    letter-spacing: -.2px;
+}
+
+h3 {
+    font-weight: 700;
+    letter-spacing: 0;
+}
+
+/* Indicadores */
+
+.indicadores {
+    gap: 14px !important;
+}
+
+/* Botones principales */
+
+:is(.boton-principal, .btn-primary, .fc-btn-primary) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 10px 18px;
+    background: var(--fc-accent) !important;
+    color: #ffffff !important;
+    border: 1px solid var(--fc-accent) !important;
+    border-radius: 5px !important;
+    font-weight: 700;
+    box-shadow: none !important;
+}
+
+:is(.boton-principal, .btn-primary, .fc-btn-primary):hover:not(:disabled) {
+    background: var(--fc-hover) !important;
+}
+
+/* Botones secundarios */
+
+:is(.boton-secundario, .btn-secondary, .fc-btn-secondary) {
+    min-height: 40px;
+    background: #ffffff;
+    border: 1px solid var(--fc-border);
+    border-radius: 5px !important;
+    color: var(--fc-primary);
+    box-shadow: none !important;
+}
+
+/* Formularios */
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="file"]),
+select,
+textarea {
+    font-family: inherit;
+    font-size: calc(13px * var(--fc-font-scale, 1));
+}
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="file"]),
+select {
+    min-height: 42px;
+}
+
+:is(input, select, textarea):focus-visible {
+    outline: 2px solid var(--fc-accent);
+    outline-offset: 1px;
+}
+
+label {
+    font-weight: 600;
+}
+
+/* Tablas */
+
+table {
+    border-collapse: collapse;
+    font-size: calc(13px * var(--fc-font-scale, 1));
+}
+
+thead th {
+    background: var(--fc-light) !important;
+    font-weight: 700;
+    padding: 13px 14px;
+    border-bottom: 1px solid var(--fc-border);
+    color: #111827 !important;
+}
+
+tbody td {
+    padding: 13px 14px;
+    border-bottom: 1px solid #edf1f5;
+}
+
+tbody tr:hover {
+    background-color: var(--fc-background);
+}
+
+/* Accesibilidad */
+
+button:disabled {
+    cursor: not-allowed;
+    opacity: .55;
+}
+
+button:focus-visible,
+a:focus-visible {
+    outline: 2px solid var(--fc-accent);
+    outline-offset: 3px;
+}
+
+@media (max-width: 768px) {
+    .indicadores {
+        gap: 10px !important;
+    }
+
+    :is(.boton-principal, .btn-primary, .fc-btn-primary) {
+        max-width: 100%;
+    }
+}
