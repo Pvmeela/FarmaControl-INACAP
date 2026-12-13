@@ -2,6 +2,13 @@
 import { computed, ref, nextTick, watch } from 'vue'
 import { Head, router, useForm, usePage } from '@inertiajs/vue3'
 import FarmaLayout from '../../Layouts/FarmaLayout.vue'
+import EncabezadoModulo from '@/Components/EncabezadoModulo.vue'
+import IndicadorModulo from '@/Components/IndicadorModulo.vue'
+import GraficoModulo from '@/Components/GraficoModulo.vue'
+import FormularioIntegrado from '@/Components/FormularioIntegrado.vue'
+import FormularioSeccion from '@/Components/FormularioSeccion.vue'
+import TablaModulo from '@/Components/TablaModulo.vue'
+import PaginacionModulo from '@/Components/PaginacionModulo.vue'
 
 // PROPIEDADES Y PERMISOS
 
@@ -90,13 +97,27 @@ const campos = [
         ejemplo: 'Ej: Comprimido',
         maximo: 100,
     },
-    {
-        nombre: 'presentacion',
-        etiqueta: 'Presentación',
-        ejemplo: 'Ej: Caja de 30 comprimidos',
-        maximo: 150,
-    },
+
 ]
+
+const opcionesForma = ['Comprimido', 'Comprimido recubierto', 'Cápsula', 'Jarabe', 'Suspensión', 'Solución oral', 'Solución inyectable', 'Solución tópica', 'Gotas', 'Crema', 'Gel', 'Ungüento', 'Polvo', 'Inhalador', 'Aerosol', 'Supositorio', 'Óvulo', 'Parche transdérmico']
+const opcionesPresentacion = ['Caja', 'Blíster', 'Frasco', 'Frasco gotario', 'Tubo', 'Ampolla', 'Vial', 'Bolsa', 'Sobre', 'Inhalador', 'Envase', 'Unidad']
+const sugerencias = {
+    Comprimido: ['Caja', 'comprimidos'], 'Comprimido recubierto': ['Caja', 'comprimidos'],
+    'Cápsula': ['Caja', 'capsulas'], Jarabe: ['Frasco', 'mL'], 'Suspensión': ['Frasco', 'mL'],
+    'Solución oral': ['Frasco', 'mL'], 'Solución inyectable': ['Ampolla', 'mL'],
+    'Solución tópica': ['Frasco', 'mL'], Gotas: ['Frasco gotario', 'mL'],
+    Crema: ['Tubo', 'g'], Gel: ['Tubo', 'g'], 'Ungüento': ['Tubo', 'g'],
+    Polvo: ['Sobre', 'g'], Inhalador: ['Inhalador', 'dosis'], Aerosol: ['Envase', 'dosis'],
+    Supositorio: ['Caja', 'unidades'], 'Óvulo': ['Caja', 'unidades'], 'Parche transdérmico': ['Caja', 'unidades'],
+}
+function sugerirContenido(forma) {
+    const sugerencia = sugerencias[forma]
+    if (!sugerencia) return
+    const actual = formularioActual.value
+    if (!actual.presentacion) actual.presentacion = sugerencia[0]
+    if (!actual.unidad_contenido) actual.unidad_contenido = sugerencia[1]
+}
 
 const unidadesContenido = [
     { valor: 'mL', etiqueta: 'Mililitros (mL)' },
@@ -810,46 +831,13 @@ const detallesMedicamento = computed(() => {
 
             <!-- ENCABEZADO -->
 
-            <section class="med-banner" style="position: relative; padding-top: 64px;">
-
-    <button
-        type="button"
-        class="med-boton med-boton-secundario"
-        style="position: absolute; top: 16px; right: 20px; min-height: 36px; padding: 8px 14px;"
-        @click="router.visit('/dashboard')"
-    >
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M19 12H5M12 5l-7 7 7 7" />
-        </svg>
-
-        Volver al menú
-    </button>
-
-                <div class="med-banner-contenido">
-
-                    <div class="med-entorno">
-                        <span class="med-punto"></span>
-                        {{ nombreEntorno }}
-                    </div>
-
-                    <div class="med-ruta">
-                        Gestión farmacéutica
-                        <span>/</span>
-                        Medicamentos
-                    </div>
-
-                    <h1>Medicamentos</h1>
-
-                    <p class="med-descripcion">
-                        Administra el catálogo de medicamentos,
-                        sus antecedentes farmacéuticos y sus
-                        condiciones de dispensación.
-                    </p>
-
-                    <button
+            <EncabezadoModulo titulo="Medicamentos"
+                descripcion="Administra el catálogo de medicamentos, sus antecedentes farmacéuticos y sus condiciones de dispensación."
+                seccion="Gestión farmacéutica" :icono="iconos.medicamento">
+                <button
                         v-if="puedeAdministrarMedicamentos"
                         type="button"
-                        class="med-boton med-boton-principal med-boton-registro"
+                        class="fc-btn fc-btn-primary fc-btn-accion-principal"
                         @click="alternarFormulario"
                     >
                         <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -867,280 +855,30 @@ const detallesMedicamento = computed(() => {
                                 : 'Registrar medicamento'
                         }}
                     </button>
-
-                </div>
-
-                <div
-                    class="med-banner-ilustracion"
-                    aria-hidden="true"
-                >
-                    <svg
-                        viewBox="0 0 200 180"
-                        width="170"
-                        height="153"
-                        fill="none"
-                    >
-                        <circle
-                            cx="100"
-                            cy="90"
-                            r="69"
-                            fill="white"
-                            opacity=".65"
-                        />
-
-                        <g transform="translate(73 72) rotate(-35)">
-                            <rect
-                                x="-23"
-                                y="-43"
-                                width="46"
-                                height="86"
-                                rx="23"
-                                fill="var(--fc-sidebar-active)"
-                                stroke="var(--fc-primary)"
-                                stroke-width="1.5"
-                            />
-
-                            <path
-                                d="M-23 0H23V20A23 23 0 0 1-23 20Z"
-                                fill="white"
-                                stroke="var(--fc-primary)"
-                                stroke-width="1.5"
-                            />
-
-                            <path
-                                d="M-13 -24V-10"
-                                stroke="white"
-                                stroke-width="4"
-                                stroke-linecap="round"
-                            />
-                        </g>
-
-                        <g transform="translate(132 112) rotate(35)">
-                            <rect
-                                x="-18"
-                                y="-34"
-                                width="36"
-                                height="68"
-                                rx="18"
-                                fill="var(--fc-decoracion)"
-                                stroke="var(--fc-primary)"
-                                stroke-width="1.5"
-                            />
-
-                            <path
-                                d="M-18 0H18V16A18 18 0 0 1-18 16Z"
-                                fill="white"
-                                stroke="var(--fc-primary)"
-                                stroke-width="1.5"
-                            />
-                        </g>
-
-                        <path
-                            d="M153 35v16m-8-8h16M34 122v12m-6-6h12"
-                            stroke="var(--fc-primary)"
-                            stroke-width="2"
-                            stroke-linecap="round"
-                            opacity=".5"
-                        />
-                    </svg>
-                </div>
-
-            </section>
+            </EncabezadoModulo>
 
             <!-- INDICADORES -->
 
-            <section class="med-indicadores">
-
-                <article
-                    v-for="(indicador, indice) in indicadores"
-                    :key="indicador.titulo"
-                    class="med-indicador med-indicador-interactivo"
-                    role="button"
-                    tabindex="0"
-                    @click="seleccionarIndicador(indice)"
-                    @keydown.enter.prevent="seleccionarIndicador(indice)"
-                    @keydown.space.prevent="seleccionarIndicador(indice)"
-                >
-                    <div
-                        class="med-indicador-icono"
-                        :class="`med-color-${indicador.color}`"
-                    >
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                            <path :d="iconos[indicador.icono]" />
-                        </svg>
-                    </div>
-
-                    <span class="med-indicador-titulo">
-                        {{ indicador.titulo }}
-                    </span>
-
-                    <strong class="med-indicador-numero">
-                        {{ indicador.cantidad }}
-                    </strong>
-
-                    <p>{{ indicador.descripcion }}</p>
-
-                </article>
-
-            </section>
-
-            
-            <!-- ANÁLISIS DEL CATÁLOGO -->
-
+            <div class="fc-stats-grid">
+                <IndicadorModulo v-for="(indicador, indice) in indicadores" :key="indicador.titulo"
+                    :titulo="indicador.titulo" :valor="indicador.cantidad" :descripcion="indicador.descripcion"
+                    :icono="iconos[indicador.icono]" :tipo="['primary', 'success', 'danger', 'warning'][indice]"
+                    :interactivo="true"
+                    :seleccionado="filtroClasificacion === 'todos' && (indice === 3 ? filtroStock === 'alertas' && filtroEstado === 'activos' : filtroStock === 'todos' && filtroEstado === ['todos', 'activos', 'inactivos'][indice])"
+                    @seleccionar="seleccionarIndicador(indice)" />
+            </div>
             <section class="med-analisis">
-
-                <article class="med-panel-analisis">
-
-                    <header class="med-analisis-encabezado">
-                        <div>
-                            <span class="med-etiqueta-analisis">
-                                ESTADO OPERATIVO
-                            </span>
-
-                            <h2>Composición del catálogo</h2>
-
-                            <p>Disponibilidad administrativa de medicamentos.</p>
-                        </div>
-
-                        <div class="med-icono-seccion">
-                            <svg viewBox="0 0 24 24">
-                                <circle cx="12" cy="12" r="9" />
-                                <path d="M12 3v9h9" />
-                            </svg>
-                        </div>
-                    </header>
-
-                    <div class="med-composicion">
-
-                        <div class="med-grafico-circular">
-
-                            <svg viewBox="0 0 160 160"
-                                 aria-hidden="true">
-
-                                <circle
-                                    cx="80"
-                                    cy="80"
-                                    r="62"
-                                    fill="none"
-                                    stroke="#E4EBEF"
-                                    stroke-width="17"
-                                />
-
-                                <circle
-                                    cx="80"
-                                    cy="80"
-                                    r="62"
-                                    fill="none"
-                                    stroke="var(--fc-accent)"
-                                    stroke-width="17"
-                                    pathLength="100"
-                                    :stroke-dasharray="
-                                        porcentajeActivos + ' 100'
-                                    "
-                                    transform="rotate(-90 80 80)"
-                                />
-
-                            </svg>
-
-                            <div class="med-grafico-centro">
-                                <strong>{{ porcentajeActivos }}%</strong>
-                                <span>Activos</span>
-                            </div>
-
-                        </div>
-
-                        <div class="med-leyenda">
-
-                            <button
-                                type="button"
-                                class="med-leyenda-fila"
-                                @click="seleccionarIndicador(1)"
-                            >
-                                <span class="med-leyenda-punto principal"></span>
-                                <span>Activos</span>
-                                <strong>{{ totalActivos }}</strong>
-                            </button>
-
-                            <button
-                                type="button"
-                                class="med-leyenda-fila"
-                                @click="seleccionarIndicador(2)"
-                            >
-                                <span class="med-leyenda-punto neutro"></span>
-                                <span>Inactivos</span>
-                                <strong>{{ totalInactivos }}</strong>
-                            </button>
-
-                            <div class="med-leyenda-total">
-                                <span>Total registrados</span>
-                                <strong>{{ totalMedicamentos }}</strong>
-                            </div>
-
-                        </div>
-
-                    </div>
-
-                </article>
-
-                <article class="med-panel-analisis">
-
-                    <header class="med-analisis-encabezado">
-                        <div>
-                            <span class="med-etiqueta-analisis">
-                                CONTROL FARMACÉUTICO
-                            </span>
-
-                            <h2>Clasificación farmacológica</h2>
-
-                            <p>Distribución según condiciones de dispensación.</p>
-                        </div>
-
-                        <div class="med-icono-seccion">
-                            <svg viewBox="0 0 24 24">
-                                <path d="M4 20V4M4 20h17M9 16v-5M14 16V7M19 16V3" />
-                            </svg>
-                        </div>
-                    </header>
-
-                    <div class="med-distribucion">
-
-                        <button
-                            v-for="grupo in distribucionFarmacologica"
-                            :key="grupo.filtro"
-                            type="button"
-                            class="med-distribucion-fila"
-                            @click="seleccionarClasificacion(grupo.filtro)"
-                        >
-                            <div class="med-distribucion-texto">
-                                <span>{{ grupo.titulo }}</span>
-
-                                <strong>{{ grupo.cantidad }}</strong>
-                            </div>
-
-                            <div class="med-barra-fondo">
-                                <div
-                                    class="med-barra-valor"
-                                    :class="'barra-' + grupo.color"
-                                    :style="{
-                                        width: porcentajeCatalogo(
-                                            grupo.cantidad
-                                        ) + '%'
-                                    }"
-                                ></div>
-                            </div>
-
-                            <small>
-                                {{ porcentajeCatalogo(grupo.cantidad).toFixed(1) }}%
-                                del catálogo
-                            </small>
-                        </button>
-
-                    </div>
-
-                </article>
-
+                <GraficoModulo titulo="Composición del catálogo" descripcion="Disponibilidad administrativa de medicamentos."
+                    tipo="dona" unidad="Medicamentos" :datos="[{ etiqueta: 'Activos', valor: totalActivos, clave: 'activos' }, { etiqueta: 'Inactivos', valor: totalInactivos, clave: 'inactivos' }]"
+                    :interactivo="true" :seleccionado="filtroEstado" @seleccionar="seleccionarIndicador($event === 'activos' ? 1 : 2)">
+                    <template #pie>Selecciona un estado para filtrar el catálogo.</template>
+                </GraficoModulo>
+                <GraficoModulo titulo="Clasificación farmacológica" descripcion="Distribución según condiciones de dispensación."
+                    tipo="barras" unidad="Medicamentos" :datos="distribucionFarmacologica.map(g => ({ etiqueta: g.titulo, valor: g.cantidad, clave: g.filtro }))"
+                    :interactivo="true" :seleccionado="filtroClasificacion" @seleccionar="seleccionarClasificacion">
+                    <template #pie>Selecciona una clasificación para consultar sus medicamentos.</template>
+                </GraficoModulo>
             </section>
-
 
             <!-- MENSAJES -->
 
@@ -1207,50 +945,12 @@ const detallesMedicamento = computed(() => {
                     (mostrarFormulario || mostrarEdicion)
                 "
                 ref="formularioRef"
-                class="med-tarjeta med-formulario-tarjeta"
+                class="med-form-anchor"
             >
-                <header class="med-tarjeta-encabezado">
-
-                    <div class="med-titulo-icono">
-
-                        <div class="med-icono-seccion">
-                            <svg viewBox="0 0 24 24">
-                                <path
-                                    :d="mostrarEdicion
-                                        ? iconos.editar
-                                        : iconos.agregar"
-                                />
-                            </svg>
-                        </div>
-
-                        <div>
-                            <h2>
-                                {{
-                                    mostrarEdicion
-                                        ? 'Editar medicamento'
-                                        : 'Registrar medicamento'
-                                }}
-                            </h2>
-
-                            <p>
-                                Completa los antecedentes del medicamento.
-                            </p>
-                        </div>
-
-                    </div>
-
-                    <button
-                        type="button"
-                        class="med-boton-icono"
-                        aria-label="Cerrar formulario"
-                        @click="cerrarFormulario"
-                    >
-                        <svg viewBox="0 0 24 24">
-                            <path :d="iconos.cerrar" />
-                        </svg>
-                    </button>
-
-                </header>
+                <FormularioIntegrado :titulo="mostrarEdicion ? 'Editar medicamento' : 'Registrar medicamento'"
+                    descripcion="Completa los antecedentes del medicamento."
+                    :icono="mostrarEdicion ? iconos.editar : iconos.medicamento"
+                    :procesando="formularioActual.processing" @cerrar="cerrarFormulario">
 
                 <form
                     class="med-formulario"
@@ -1259,27 +959,7 @@ const detallesMedicamento = computed(() => {
 
                     <!-- IDENTIFICACIÓN FARMACÉUTICA -->
 
-                    <div class="med-formulario-seccion">
-
-                        <div class="med-banner-seccion">
-
-                            <div class="med-banner-seccion-icono">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">
-                                    <path
-                                        d="M8 4a5 5 0 0 1 7 0l5 5a5 5 0 0 1-7 7l-5-5a5 5 0 0 1 0-7z"
-                                    />
-                                    <path d="M10 13l7-7" />
-                                </svg>
-                            </div>
-
-                            <div class="med-banner-seccion-texto">
-                                <h3>Identificación farmacéutica</h3>
-                                <p>
-                                    Información principal del medicamento.
-                                </p>
-                            </div>
-
-                        </div>
+                    <FormularioSeccion titulo="Identificación farmacéutica" descripcion="Información principal del medicamento." :icono="iconos.medicamento">
 
                         <div class="med-campos-grid">
 
@@ -1299,6 +979,8 @@ const detallesMedicamento = computed(() => {
                                     type="text"
                                     :placeholder="campo.ejemplo"
                                     :maxlength="campo.maximo"
+                                    :list="campo.nombre === 'forma_farmaceutica' ? 'med-formas' : undefined"
+                                    @change="campo.nombre === 'forma_farmaceutica' && sugerirContenido($event.target.value)"
                                     :aria-invalid="
                                         !!formularioActual.errors[campo.nombre]
                                     "
@@ -1313,6 +995,21 @@ const detallesMedicamento = computed(() => {
                                 </span>
                             </div>
 
+                        </div>
+                        <datalist id="med-formas">
+                            <option v-for="forma in opcionesForma" :key="forma" :value="forma" />
+                        </datalist>
+                    </FormularioSeccion>
+                    <FormularioSeccion titulo="Presentación y contenido" descripcion="Formato comercial y cantidad por envase." :icono="iconos.medicamento">
+                        <div class="med-campos-grid">
+                            <div class="med-campo">
+                                <label for="med-presentacion">Presentación <span class="med-obligatorio">*</span></label>
+                                <input id="med-presentacion" v-model="formularioActual.presentacion" list="med-presentaciones" placeholder="Ej: Frasco" maxlength="150" required :aria-invalid="!!formularioActual.errors.presentacion" />
+                                <datalist id="med-presentaciones">
+                                    <option v-for="opcion in opcionesPresentacion" :key="opcion" :value="opcion" />
+                                </datalist>
+                                <span v-if="formularioActual.errors.presentacion" class="med-error">{{ formularioActual.errors.presentacion }}</span>
+                            </div>
                             <div class="med-campo">
                                 <label for="med-cantidad">
                                     Cantidad de contenido
@@ -1324,7 +1021,7 @@ const detallesMedicamento = computed(() => {
                                     type="number"
                                     min="0.0001"
                                     step="0.0001"
-                                    placeholder="Ej: 30"
+                                    placeholder="Ej: 30 o 100"
                                 />
 
                                 <span
@@ -1367,33 +1064,11 @@ const detallesMedicamento = computed(() => {
 
                         </div>
 
-                    </div>
+                    </FormularioSeccion>
 
                     <!-- CONFIGURACIÓN DE INVENTARIO -->
 
-                    <div class="med-formulario-seccion">
-
-                        <div class="med-banner-seccion">
-
-                            <div class="med-banner-seccion-icono">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">
-                                    <path
-                                        d="M12 3L3 7.5v9L12 21l9-4.5v-9L12 3z"
-                                    />
-                                    <path d="M3 7.5l9 4.5 9-4.5" />
-                                    <path d="M12 12v9" />
-                                    <path d="M7.5 5.25l9 4.5" />
-                                </svg>
-                            </div>
-
-                            <div class="med-banner-seccion-texto">
-                                <h3>Configuración de inventario</h3>
-                                <p>
-                                    Define el umbral de stock y el precio de venta.
-                                </p>
-                            </div>
-
-                        </div>
+                    <FormularioSeccion titulo="Configuración de inventario" descripcion="Define el umbral de stock y el precio de venta." :icono="iconos.medicamento">
 
                         <div class="med-campos-grid med-campos-dos">
 
@@ -1452,42 +1127,11 @@ const detallesMedicamento = computed(() => {
 
                         </div>
 
-                    </div>
+                    </FormularioSeccion>
 
                     <!-- CLASIFICACIÓN FARMACOLÓGICA -->
 
-                    <div class="med-formulario-seccion">
-
-                        <div class="med-banner-seccion">
-
-                            <div class="med-banner-seccion-icono">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">
-                                    <rect
-                                        x="5"
-                                        y="5"
-                                        width="14"
-                                        height="16"
-                                        rx="2"
-                                    />
-                                    <rect
-                                        x="9"
-                                        y="3"
-                                        width="6"
-                                        height="4"
-                                        rx="1"
-                                    />
-                                    <path d="M9 11h6M9 15h6M9 18h4" />
-                                </svg>
-                            </div>
-
-                            <div class="med-banner-seccion-texto">
-                                <h3>Clasificación farmacológica</h3>
-                                <p>
-                                    Establece las condiciones de control y receta.
-                                </p>
-                            </div>
-
-                        </div>
+                    <FormularioSeccion titulo="Clasificación farmacológica" descripcion="Establece las condiciones de control y receta." :icono="iconos.medicamento">
 
                         <div class="med-clasificacion">
 
@@ -1649,7 +1293,7 @@ const detallesMedicamento = computed(() => {
 
                         </div>
 
-                    </div>
+                    </FormularioSeccion>
 
                     <!-- ERRORES DEL SERVIDOR -->
 
@@ -1716,6 +1360,7 @@ const detallesMedicamento = computed(() => {
                     </footer>
 
                 </form>
+                </FormularioIntegrado>
 
             </section>
 
@@ -1889,24 +1534,11 @@ const detallesMedicamento = computed(() => {
                         <span>{{ opcion.cantidad }}</span>
                     </button>
 
-                    <div class="med-cantidad-registros">
-                        <label for="med-registros">Mostrar</label>
-
-                        <select
-                            id="med-registros"
-                            v-model.number="registrosPorPagina"
-                        >
-                            <option :value="10">10</option>
-                            <option :value="25">25</option>
-                            <option :value="50">50</option>
-                        </select>
-                    </div>
+                    
 
                 </div>
 
-                <div class="med-tabla-contenedor">
-
-                    <table class="med-tabla med-tabla-compacta">
+                <TablaModulo etiqueta="Catálogo de medicamentos" ancho-minimo="1000px">
 
                         <thead>
                             <tr>
@@ -2144,52 +1776,17 @@ const detallesMedicamento = computed(() => {
 
                         </tbody>
 
-                    </table>
+                    </TablaModulo>
 
-                </div>
-
-                <footer class="med-paginacion">
-
-                    <span>
-                        Mostrando
-                        <strong>{{ primerRegistro }}–{{ ultimoRegistro }}</strong>
-                        de {{ medicamentosFiltrados.length }} resultados
-                    </span>
-
-                    <div class="med-paginas">
-
-                        <button
-                            type="button"
-                            aria-label="Página anterior"
-                            :disabled="paginaActual === 1"
-                            @click="cambiarPagina(paginaActual - 1)"
-                        >
-                            ‹
-                        </button>
-
-                        <button
-                            v-for="numero in paginasVisibles"
-                            :key="numero"
-                            type="button"
-                            :class="{ actual: paginaActual === numero }"
-                            :aria-current="paginaActual === numero ? 'page' : undefined"
-                            @click="cambiarPagina(numero)"
-                        >
-                            {{ numero }}
-                        </button>
-
-                        <button
-                            type="button"
-                            aria-label="Página siguiente"
-                            :disabled="paginaActual === totalPaginas"
-                            @click="cambiarPagina(paginaActual + 1)"
-                        >
-                            ›
-                        </button>
-
-                    </div>
-
-                </footer>
+                <PaginacionModulo
+                    v-model:registrosPorPagina="registrosPorPagina"
+                    :pagina-actual="paginaActual"
+                    :total-paginas="totalPaginas"
+                    :total-registros="medicamentosFiltrados.length"
+                    :primer-registro="primerRegistro"
+                    :ultimo-registro="ultimoRegistro"
+                    @cambiar-pagina="cambiarPagina"
+                />
 
 
 
@@ -2313,6 +1910,9 @@ const detallesMedicamento = computed(() => {
 </template>
 
 <style scoped>
+.med-form-anchor { scroll-margin-top: 24px; }
+.med-formulario { padding: 0; }
+
 /* ==================================================
    1. ESTRUCTURA GENERAL
    ================================================== */
@@ -2792,7 +2392,7 @@ const detallesMedicamento = computed(() => {
     height: 44px;
     flex-shrink: 0;
     border-radius: 9px;
-    background: var(--fc-sidebar-active);
+    background: var(--fc-sidebar-activo);
     color: var(--fc-primary);
 }
 
@@ -3725,7 +3325,7 @@ const detallesMedicamento = computed(() => {
     height: 58px;
     flex-shrink: 0;
     border-radius: 13px;
-    background: var(--fc-sidebar-active);
+    background: var(--fc-sidebar-activo);
     color: var(--fc-primary);
 }
 
