@@ -1,4 +1,10 @@
 <script setup>
+import IndicadorModulo from '@/Components/IndicadorModulo.vue'
+import AlertaModulo from '@/Components/AlertaModulo.vue'
+import FiltrosModulo from '@/Components/FiltrosModulo.vue'
+import TablaModulo from '@/Components/TablaModulo.vue'
+import EstadoModulo from '@/Components/EstadoModulo.vue'
+import FormularioIntegrado from '@/Components/FormularioIntegrado.vue'
 import EncabezadoModulo from '@/Components/EncabezadoModulo.vue'
 
 import { computed, ref, nextTick } from 'vue'
@@ -606,52 +612,9 @@ function claseAlergias(paciente) {
             </button>
 </EncabezadoModulo>
 <div class="fc-registro-integrado">
-<section
-                v-if="mostrarFormulario"
-                ref="formularioRef"
-                class="tarjeta fc-card formulario-tarjeta"
-            >
-                <div class="encabezado-tarjeta">
-                    <div class="titulo-con-icono">
-                        <div class="icono-seccion">
-                            <svg
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                stroke-width="1.8"
-                            >
-                                <path :d="iconos.documento" />
-                            </svg>
-                        </div>
-
-                        <div>
-                            <h2>Registrar receta simulada</h2>
-
-                            <p>
-                                Completa los datos de la prescripción.
-                            </p>
-                        </div>
-                    </div>
-
-                    <button
-                        type="button"
-                        class="boton-icono"
-                        aria-label="Cerrar formulario"
-                        :disabled="form.processing"
-                        @click="cancelarFormulario"
-                    >
-                        <svg
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="2"
-                        >
-                            <path :d="iconos.cerrar" />
-                        </svg>
-                    </button>
-                </div>
-
-                <form
+<div v-if="mostrarFormulario" ref="formularioRef">
+<FormularioIntegrado titulo="Registrar receta simulada" descripcion="Completa los datos de la prescripción." :icono="iconos.documento" :procesando="form.processing" mostrar-cerrar @cerrar="cancelarFormulario">
+<form
                     class="formulario"
                     @submit.prevent="registrarReceta"
                 >
@@ -1437,7 +1400,8 @@ function claseAlergias(paciente) {
 
                     </fieldset>
                 </form>
-            </section>
+</FormularioIntegrado>
+</div>
 </div>
 
 
@@ -1445,65 +1409,13 @@ function claseAlergias(paciente) {
 
             <!-- MENSAJE DE ÉXITO -->
 
-            <div
-                v-if="mensajeExito"
-                class="mensaje-exito"
-                role="status"
-            >
-                <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                >
-                    <path :d="iconos.check" />
-                </svg>
-
-                {{ mensajeExito }}
-            </div>
+            <AlertaModulo v-if="mensajeExito" tipo="success" :mensaje="mensajeExito" />
 
             <!-- INDICADORES INTERACTIVOS -->
 
             <section class="indicadores">
-                <button
-                    v-for="indicador in indicadores"
-                    :key="indicador.filtro"
-                    type="button"
-                    class="tarjeta-indicador"
-                    :class="{
-                        'indicador-activo':
-                            filtroVigencia === indicador.filtro
-                    }"
-                    :aria-pressed="
-                        filtroVigencia === indicador.filtro
-                    "
-                    @click="seleccionarFiltro(indicador.filtro)"
-                >
-                    <div class="indicador-superior">
-                        <span>{{ indicador.titulo }}</span>
-
-                        <div
-                            class="icono-indicador"
-                            :class="indicador.color"
-                        >
-                            <svg
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                stroke-width="1.7"
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                            >
-                                <path :d="iconos[indicador.icono]" />
-                            </svg>
-                        </div>
-                    </div>
-
-                    <strong>{{ indicador.valor }}</strong>
-
-                    <small>{{ indicador.descripcion }}</small>
-                </button>
-            </section>
+<IndicadorModulo v-for="indicador in indicadores" :key="indicador.filtro" :titulo="indicador.titulo" :valor="indicador.valor" :descripcion="indicador.descripcion" :icono="iconos[indicador.icono]" :tipo="({ principal: 'primary', verde: 'success', rojo: 'danger', azul: 'neutral' })[indicador.color]" interactivo :seleccionado="filtroVigencia === indicador.filtro" @seleccionar="seleccionarFiltro(indicador.filtro)" />
+</section>
 
             <!-- BANNER INFORMATIVO -->
 
@@ -1547,28 +1459,8 @@ function claseAlergias(paciente) {
 
                 <!-- BUSCADOR Y FILTROS -->
 
-                <div class="filtros">
-
-                    <div class="buscador">
-                        <svg
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="1.8"
-                            stroke-linecap="round"
-                        >
-                            <path :d="iconos.buscar" />
-                        </svg>
-
-                        <input class="fc-input"
-                            v-model="busqueda"
-                            type="search"
-                            aria-label="Buscar recetas"
-                            placeholder="Buscar receta, paciente, RUT o medicamento..."
-                        />
-                    </div>
-
-                    <select
+                <FiltrosModulo v-model="busqueda" placeholder="Buscar receta, paciente, RUT o medicamento..." :filtros-activos="!!busqueda || filtroVigencia !== 'todos'" @limpiar="limpiarFiltros">
+<select
                         v-model="filtroVigencia"
                         class="selector-filtro"
                         aria-label="Filtrar por vigencia"
@@ -1583,26 +1475,11 @@ function claseAlergias(paciente) {
                         <option value="anulada">Anuladas</option>
                         <option value="no_vigente">No vigentes</option>
                     </select>
-
-                    <button
-                        v-if="
-                            busqueda ||
-                            filtroVigencia !== 'todos'
-                        "
-                        type="button"
-                        class="boton-limpiar"
-                        @click="limpiarFiltros"
-                    >
-                        Limpiar filtros
-                    </button>
-
-                </div>
+</FiltrosModulo>
 
                 <!-- TABLA -->
 
-                <div class="tabla-contenedor">
-
-                    <table class="tabla-recetas fc-table">
+                <TablaModulo etiqueta="Historial de recetas" ancho-minimo="1150px">
 
                         <thead>
                             <tr>
@@ -1839,22 +1716,7 @@ function claseAlergias(paciente) {
                                 <!-- VIGENCIA -->
 
                                 <td>
-                                    <span
-                                        class="estado"
-                                        :class="
-                                            claseVigencia(
-                                                receta.vigencia_actual
-                                            )
-                                        "
-                                    >
-                                        <span class="punto-estado"></span>
-
-                                        {{
-                                            etiquetaVigencia(
-                                                receta.vigencia_actual
-                                            )
-                                        }}
-                                    </span>
+                                    <EstadoModulo :texto="etiquetaVigencia(receta.vigencia_actual)" :tipo="({ vigente: 'success', vencida: 'danger', utilizada: 'neutral', anulada: 'neutral', no_vigente: 'warning' })[receta.vigencia_actual] || 'neutral'" />
                                 </td>
 
                                 <!-- DOCUMENTOS PDF -->
@@ -1954,8 +1816,7 @@ function claseAlergias(paciente) {
                             </tr>
 
                         </tbody>
-                    </table>
-                </div>
+                    </TablaModulo>
 
                 <!-- PIE DE TABLA -->
 
@@ -4110,4 +3971,7 @@ tbody tr:hover {
 
 /* FIN FC-HOMOLOGACION-CONVENIOS */
 
+
+.historial :deep(.fc-filtros) { margin: 16px 0; }
+.historial :deep(.selector-filtro) { min-height:42px; border:1px solid var(--fc-border); border-radius:8px; padding:0 12px; background:white; color:var(--fc-primary); }
 </style>
