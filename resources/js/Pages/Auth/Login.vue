@@ -2350,10 +2350,10 @@ a:focus-visible {
 }
 
 .fc-login-footer[data-entorno="cesfam"] {
-    --fc-primary: #315F39;
-    --fc-accent: #427549;
-    --fc-light: #E4FDE1;
-    --fc-border: #DCEBDD;
+    --fc-primary: #594475;
+    --fc-accent: #70568F;
+    --fc-light: #EDE5F7;
+    --fc-border: #DED0F0;
 }
 
 </style>

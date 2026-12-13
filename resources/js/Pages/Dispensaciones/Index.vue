@@ -3487,14 +3487,14 @@ td small {
 /* FC-DISPENSACIONES-COMPACTO */
 
 .pagina {
-    --principal: var(--fc-primary, #315F39);
-    --hover: var(--fc-hover, #315F39);
-    --lavanda: var(--fc-light, #E4FDE1);
-    --fondo: var(--fc-background, #F7FBF6);
-    --borde: var(--fc-border, #DCEBDD);
+    --principal: var(--fc-primary, #594475);
+    --hover: var(--fc-hover, #594475);
+    --lavanda: var(--fc-light, #EDE5F7);
+    --fondo: var(--fc-background, #F8F6FC);
+    --borde: var(--fc-border, #DED0F0);
     --texto: #1E293B;
     --secundario: #64748B;
-    font-family: var(--fc-font, 'Lato', Arial, sans-serif);
+    font-family: var(--fc-font, "Lato", Arial, sans-serif);
 }
 
 .banner {
@@ -3548,7 +3548,7 @@ td small {
     min-width: 240px;
     padding: 14px 24px;
     font-weight: 800;
-    background: var(--fc-accent, #427549);
+    background: var(--fc-accent, #70568F);
 }
 
 .secundario {

@@ -26,9 +26,9 @@
     --color-privada-accent: #356B8C;
     --color-privada-light: #E2EFF7;
 
-    --color-cesfam-primary: #315F39;
-    --color-cesfam-accent: #427549;
-    --color-cesfam-light: #E4FDE1;
+    --color-cesfam-primary: #594475;
+    --color-cesfam-accent: #70568F;
+    --color-cesfam-light: #EDE5F7;
 }
 
 @theme inline {
@@ -111,19 +111,19 @@
 }
 
 [data-entorno="cesfam"] {
-    --fc-primary: #315F39;
-    --fc-accent: #427549;
-    --fc-hover: #294F30;
-    --fc-light: #E4FDE1;
-    --fc-background: #F7FBF6;
-    --fc-border: #DCEBDD;
+    --fc-primary: #594475;
+    --fc-accent: #70568F;
+    --fc-hover: #594475;
+    --fc-light: #EDE5F7;
+    --fc-background: #F8F6FC;
+    --fc-border: #DED0F0;
 
-    --fc-sidebar: #D5F5D2;
-    --fc-sidebar-activo: #A7DCA5;
-    --fc-sidebar-hover: #C6EDC3;
-    --fc-sidebar-texto: #315F39;
-    --fc-sidebar-detalle: #416747;
-    --fc-decoracion: #A7DCA5;
+    --fc-sidebar: #DED0F0;
+    --fc-sidebar-activo: #CBB8E6;
+    --fc-sidebar-hover: #D6C6EB;
+    --fc-sidebar-texto: #594475;
+    --fc-sidebar-detalle: #70568F;
+    --fc-decoracion: #A58BCB;
 }
 
 /* 02. Base y accesibilidad */

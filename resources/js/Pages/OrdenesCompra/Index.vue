@@ -976,7 +976,7 @@ function filtrarIndicador(clave) {
     display: grid;
     gap: 18px;
     min-width: 0;
-    font-family: 'Lato', sans-serif;
+    font-family: "Lato", sans-serif;
     color: #334155;
 }
 

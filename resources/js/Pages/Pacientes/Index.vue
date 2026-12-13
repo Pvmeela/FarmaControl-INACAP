@@ -2384,7 +2384,7 @@ button:disabled {
 /* FC-PACIENTES-COMPACTO */
 
 .modulo-pacientes {
-    font-family: var(--fc-font, 'Lato', Arial, sans-serif);
+    font-family: var(--fc-font, "Lato", Arial, sans-serif);
     gap: var(--fc-space-lg, 16px);
     color: #334155;
 }
@@ -2513,7 +2513,7 @@ button:disabled {
 }
 
 .boton-banner:hover {
-    background: var(--fc-sidebar-hover, #C6EDC3);
+    background: var(--fc-sidebar-hover, #D6C6EB);
 }
 
 /* Tarjetas y encabezados */

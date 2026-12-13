@@ -2,16 +2,18 @@
 defineProps({
     titulo: {
         type: String,
-        required: true,
+        required: true
     },
+
     descripcion: {
         type: String,
-        default: '',
+        default: ''
     },
+
     icono: {
         type: String,
-        default: 'M9 12h6M9 16h6M9 8h6M5 3h14v18H5z',
-    },
+        default: 'M9 12h6M9 16h6M9 8h6M5 3h14v18H5z'
+    }
 })
 </script>
 
@@ -21,6 +23,7 @@ defineProps({
         <header class="fc-seccion-banner">
 
             <div class="fc-seccion-icono">
+
                 <svg
                     viewBox="0 0 24 24"
                     fill="none"
@@ -30,29 +33,32 @@ defineProps({
                     stroke-linejoin="round"
                     aria-hidden="true"
                 >
-                    <path :d="icono" />
+                    <path :d="icono"/>
                 </svg>
+
             </div>
 
             <div class="fc-seccion-texto">
+
                 <h3>{{ titulo }}</h3>
 
                 <p v-if="descripcion">
                     {{ descripcion }}
                 </p>
+
             </div>
 
             <div
                 v-if="$slots.acciones"
                 class="fc-seccion-acciones"
             >
-                <slot name="acciones" />
+                <slot name="acciones"/>
             </div>
 
         </header>
 
         <div class="fc-seccion-contenido">
-            <slot />
+            <slot/>
         </div>
 
     </section>
@@ -62,44 +68,48 @@ defineProps({
 .fc-formulario-seccion {
     width: 100%;
     min-width: 0;
-    margin-bottom: 20px;
+    margin: 0 0 16px;
+    background: var(--fc-white);
     border: 1px solid var(--fc-border);
     border-radius: 9px;
-    background: #ffffff;
-    overflow: hidden;
     box-sizing: border-box;
-    box-shadow: 0 2px 6px rgba(15, 23, 42, .025);
+}
+
+.fc-formulario-seccion:last-child {
+    margin-bottom: 0;
 }
 
 .fc-seccion-banner {
     display: flex;
     align-items: center;
-    gap: 14px;
-    padding: 16px 20px;
+    gap: 11px;
+    padding: 12px 16px;
     background: linear-gradient(
         110deg,
         var(--fc-light),
-        #ffffff
+        var(--fc-white)
     );
     border-bottom: 1px solid var(--fc-border);
+    border-radius: 8px 8px 0 0;
 }
 
 .fc-seccion-icono {
-    width: 44px;
-    height: 44px;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
     flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: #ffffff;
-    color: var(--fc-accent);
+    background: var(--fc-white);
+    color: var(--fc-primary);
     border: 1px solid var(--fc-border);
     border-radius: 7px;
 }
 
 .fc-seccion-icono svg {
-    width: 23px;
-    height: 23px;
+    display: block;
+    width: 18px;
+    height: 18px;
 }
 
 .fc-seccion-texto {
@@ -110,20 +120,22 @@ defineProps({
 .fc-seccion-texto h3 {
     margin: 0;
     color: var(--fc-primary);
-    font-size: calc(15px * var(--fc-font-scale, 1));
-    font-weight: 700;
+    font-size: calc(14px * var(--fc-font-scale, 1));
+    font-weight: 800;
     line-height: 1.4;
 }
 
 .fc-seccion-texto p {
-    margin: 5px 0 0;
-    color: #64748b;
+    margin: 3px 0 0;
+    color: var(--fc-muted);
     font-size: calc(12px * var(--fc-font-scale, 1));
-    line-height: 1.6;
+    line-height: 1.5;
 }
 
 .fc-seccion-contenido {
-    padding: 22px;
+    min-width: 0;
+    padding: 18px;
+    box-sizing: border-box;
 }
 
 .fc-seccion-acciones {
@@ -135,23 +147,13 @@ defineProps({
 
 @media (max-width: 650px) {
     .fc-seccion-banner {
-        padding: 13px;
-        gap: 10px;
+        padding: 11px;
+        gap: 9px;
         flex-wrap: wrap;
     }
 
-    .fc-seccion-icono {
-        width: 36px;
-        height: 36px;
-    }
-
-    .fc-seccion-icono svg {
-        width: 20px;
-        height: 20px;
-    }
-
     .fc-seccion-contenido {
-        padding: 15px;
+        padding: 13px;
     }
 }
 </style>

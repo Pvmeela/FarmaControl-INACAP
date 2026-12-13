@@ -1,13 +1,9 @@
 <script setup>
-import EncabezadoModulo from '@/Components/EncabezadoModulo.vue'
-
-import GraficosMovimientos from '@/Components/GraficosMovimientos.vue'
-
-
-
-import { computed, ref, nextTick } from 'vue'
+import { computed, ref, watch, nextTick } from 'vue'
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3'
 import FarmaLayout from '../../Layouts/FarmaLayout.vue'
+
+// PROPIEDADES
 
 const props = defineProps({
     movimientos: {
@@ -22,13 +18,26 @@ const props = defineProps({
 
 const page = usePage()
 
+const nombreEntorno = computed(() =>
+    page.props.entorno === 'cesfam'
+        ? 'Farmacia asistencial · CESFAM'
+        : 'Farmacia privada'
+)
+
 // ESTADOS
 
 const busqueda = ref('')
 const filtroTipo = ref('todos')
 const mostrarFormulario = ref(false)
-const enviando = ref(false)
 const formularioRef = ref(null)
+const detalleMovimiento = ref(null)
+const paginaActual = ref(1)
+const registrosPorPagina = ref(10)
+const periodo = ref(7)
+
+const mensajeExito = computed(() =>
+    page.props.flash?.success ?? ''
+)
 
 // FORMULARIO
 
@@ -38,93 +47,43 @@ const form = useForm({
     motivo: '',
 })
 
-const mensajeExito = computed(() =>
-    page.props.flash?.success ?? ''
+const medicamentosDisponibles = computed(() =>
+    props.medicamentos.filter(m => m.nombre && m.codigo)
 )
 
-const medicamentosDisponibles = computed(() =>
-    props.medicamentos.filter(medicamento =>
-        medicamento.nombre && medicamento.codigo
+const medicamentoSeleccionado = computed(() =>
+    props.medicamentos.find(m =>
+        String(m.id) === String(form.medicamento_id)
     )
 )
 
 // ICONOS
 
 const iconos = {
-    movimientos: 'M3 7h17 M16 3l4 4-4 4 M21 17H4 M8 13l-4 4 4 4',
-    entrada: 'M12 3v14 M6 11l6 6 6-6 M4 17v4h16v-4',
-    salida: 'M12 17V3 M6 9l6-6 6 6 M4 17v4h16v-4',
-    agregar: 'M12 5v14 M5 12h14',
-    cerrar: 'M6 6l12 12 M18 6L6 18',
-    buscar: 'M16 16l5 5 M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0z',
+    movimientos: 'M3 7h17M16 3l4 4-4 4M21 17H4M8 13l-4 4 4 4',
+    entrada: 'M12 3v14M6 11l6 6 6-6M4 17v4h16v-4',
+    salida: 'M12 17V3M6 9l6-6 6 6M4 17v4h16v-4',
+    agregar: 'M12 5v14M5 12h14',
+    cerrar: 'M6 6l12 12M18 6L6 18',
+    buscar: 'M16 16l5 5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0z',
     check: 'M20 6L9 17l-5-5',
-    inventario: 'M3 7l9-4 9 4v10l-9 4-9-4z M3 7l9 4 9-4 M12 11v10',
-    medicamento: 'M8 4a5 5 0 0 1 7 0l5 5a5 5 0 0 1-7 7l-5-5a5 5 0 0 1 0-7z M10 13l7-7',
-    historial: 'M3 4v6h6 M3 10a9 9 0 1 1 1 8 M12 7v5l4 2',
-    usuario: 'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0z M4 21v-2a8 8 0 0 1 16 0v2',
-    informacion: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z M12 11v6 M12 7h.01',
-    calendario: 'M3 5h18v16H3z M7 3v4 M17 3v4 M3 10h18',
-    flecha: 'M4 12h16 M14 6l6 6-6 6',
+    inventario: 'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10',
+    medicamento: 'M8 4a5 5 0 0 1 7 0l5 5a5 5 0 0 1-7 7l-5-5a5 5 0 0 1 0-7zM10 13l7-7',
+    historial: 'M3 4v6h6M3 10a9 9 0 1 1 1 8M12 7v5l4 2',
+    informacion: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0zM12 11v6M12 7h.01',
+    volver: 'M20 12H4M10 6l-6 6 6 6',
+    grafico: 'M4 3v17h17M8 15v-5M13 15V6M18 15v-8',
+    documento: 'M5 3h14v18H5zM8 8h8M8 12h8M8 16h5',
+    detalle: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
 }
 
-// INDICADORES
+// FORMATO DE DATOS
 
-const totalMovimientos = computed(() =>
-    props.movimientos.length
-)
+const formatoNumero = new Intl.NumberFormat('es-CL')
 
-const totalSalidas = computed(() =>
-    props.movimientos
-        .filter(movimiento =>
-            movimiento.tipo === 'salida'
-        )
-        .reduce(
-            (total, movimiento) =>
-                total + Number(movimiento.cantidad || 0),
-            0
-        )
-)
-
-const totalEntradas = computed(() =>
-    props.movimientos
-        .filter(movimiento =>
-            movimiento.tipo === 'entrada'
-        )
-        .reduce(
-            (total, movimiento) =>
-                total + Number(movimiento.cantidad || 0),
-            0
-        )
-)
-
-const indicadores = computed(() => [
-    {
-        titulo: 'Movimientos registrados',
-        cantidad: totalMovimientos.value,
-        descripcion: 'Total de operaciones registradas',
-        icono: 'movimientos',
-        color: 'principal',
-        filtro: 'todos',
-    },
-    {
-        titulo: 'Unidades retiradas',
-        cantidad: totalSalidas.value,
-        descripcion: 'Salidas de inventario registradas',
-        icono: 'salida',
-        color: 'naranja',
-        filtro: 'salida',
-    },
-    {
-        titulo: 'Unidades ingresadas',
-        cantidad: totalEntradas.value,
-        descripcion: 'Según el historial de movimientos',
-        icono: 'entrada',
-        color: 'verde',
-        filtro: 'entrada',
-    },
-])
-
-// BÚSQUEDA Y FILTROS
+function numero(valor) {
+    return formatoNumero.format(Number(valor) || 0)
+}
 
 function textoContenido(medicamento) {
     if (
@@ -132,9 +91,7 @@ function textoContenido(medicamento) {
         medicamento.cantidad_contenido == null ||
         medicamento.cantidad_contenido === '' ||
         !medicamento.unidad_contenido
-    ) {
-        return ''
-    }
+    ) return ''
 
     const cantidad = new Intl.NumberFormat('es-CL', {
         maximumFractionDigits: 4,
@@ -155,13 +112,41 @@ function textoPresentacion(medicamento) {
     ].filter(Boolean).join(' · ')
 }
 
-const medicamentoSeleccionado = computed(() =>
-    props.medicamentos.find(
-        medicamento =>
-            String(medicamento.id) ===
-            String(form.medicamento_id)
-    )
-)
+function formatearFecha(fecha) {
+    if (!fecha) return 'Sin registro'
+
+    const valor = new Date(fecha)
+
+    if (Number.isNaN(valor.getTime())) return fecha
+
+    return valor.toLocaleString('es-CL', {
+        timeZone: 'America/Santiago',
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+    })
+}
+
+function textoTipo(tipo) {
+    if (tipo === 'entrada') return 'Entrada'
+    if (tipo === 'salida') return 'Salida'
+
+    return tipo || 'Sin tipo'
+}
+
+function claseTipo(tipo) {
+    if (tipo === 'entrada') {
+        return 'bg-[#E4F3E8] text-[#166534]'
+    }
+
+    if (tipo === 'salida') {
+        return 'bg-[#FFF1DC] text-[#92400E]'
+    }
+
+    return 'bg-slate-100 text-slate-600'
+}
 
 function normalizar(texto) {
     return String(texto ?? '')
@@ -171,12 +156,62 @@ function normalizar(texto) {
         .trim()
 }
 
+// INDICADORES
+
+const totalMovimientos = computed(() =>
+    props.movimientos.length
+)
+
+const totalEntradas = computed(() =>
+    props.movimientos
+        .filter(m => m.tipo === 'entrada')
+        .reduce((total, m) =>
+            total + Math.abs(Number(m.cantidad) || 0), 0
+        )
+)
+
+const totalSalidas = computed(() =>
+    props.movimientos
+        .filter(m => m.tipo === 'salida')
+        .reduce((total, m) =>
+            total + Math.abs(Number(m.cantidad) || 0), 0
+        )
+)
+
+const indicadores = computed(() => [
+    {
+        titulo: 'Movimientos registrados',
+        cantidad: totalMovimientos.value,
+        descripcion: 'Total de operaciones registradas',
+        icono: 'movimientos',
+        color: 'bg-[var(--fc-light)] text-[var(--fc-primary)]',
+        filtro: 'todos',
+    },
+    {
+        titulo: 'Unidades ingresadas',
+        cantidad: totalEntradas.value,
+        descripcion: 'Entradas de inventario registradas',
+        icono: 'entrada',
+        color: 'bg-[#E4F3E8] text-[#166534]',
+        filtro: 'entrada',
+    },
+    {
+        titulo: 'Unidades retiradas',
+        cantidad: totalSalidas.value,
+        descripcion: 'Salidas de inventario registradas',
+        icono: 'salida',
+        color: 'bg-[#FFF1DC] text-[#92400E]',
+        filtro: 'salida',
+    },
+])
+
+// FILTROS Y PAGINACIÓN
+
 const movimientosFiltrados = computed(() => {
     const texto = normalizar(busqueda.value)
 
     return props.movimientos.filter(movimiento => {
         const medicamento = movimiento.lote?.medicamento
-        const usuario = movimiento.usuario
 
         const coincideBusqueda = [
             movimiento.codigo_interno,
@@ -189,7 +224,7 @@ const movimientosFiltrados = computed(() => {
             movimiento.ubicacion?.codigo,
             movimiento.tipo,
             movimiento.motivo,
-            usuario?.name,
+            movimiento.usuario?.name,
         ].some(valor =>
             normalizar(valor).includes(texto)
         )
@@ -202,59 +237,192 @@ const movimientosFiltrados = computed(() => {
     })
 })
 
+const totalPaginas = computed(() =>
+    Math.max(
+        1,
+        Math.ceil(
+            movimientosFiltrados.value.length /
+            registrosPorPagina.value
+        )
+    )
+)
+
+const movimientosPaginados = computed(() => {
+    const inicio =
+        (paginaActual.value - 1) * registrosPorPagina.value
+
+    return movimientosFiltrados.value.slice(
+        inicio,
+        inicio + registrosPorPagina.value
+    )
+})
+
+watch(
+    [busqueda, filtroTipo, registrosPorPagina],
+    () => {
+        paginaActual.value = 1
+    }
+)
+
+watch(totalPaginas, valor => {
+    paginaActual.value = Math.min(paginaActual.value, valor)
+})
+
 function limpiarFiltros() {
     busqueda.value = ''
     filtroTipo.value = 'todos'
 }
 
-function filtrarDesdeIndicador(tipo) {
+async function filtrarDesdeIndicador(tipo) {
     busqueda.value = ''
     filtroTipo.value = tipo
+
+    await nextTick()
+
+    document.getElementById('historial-movimientos')
+        ?.scrollIntoView({
+            behavior: 'smooth',
+            block: 'start',
+        })
 }
 
-// FORMATO DE DATOS
+// ANÁLISIS DE MOVIMIENTOS
 
-function formatearFecha(fecha) {
-    if (!fecha) return 'Sin registro'
+const formatoFecha = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Santiago',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+})
 
-    const fechaObj = new Date(fecha)
+function claveFecha(fecha) {
+    const partes = formatoFecha.formatToParts(fecha)
 
-    if (Number.isNaN(fechaObj.getTime())) {
-        return fecha
+    return ['year', 'month', 'day']
+        .map(tipo =>
+            partes.find(p => p.type === tipo)?.value
+        )
+        .join('-')
+}
+
+const actividad = computed(() => {
+    const hoy = claveFecha(new Date())
+
+    const dias = Array.from(
+        { length: periodo.value },
+        (_, indice) => {
+            const fecha = new Date(`${hoy}T12:00:00Z`)
+
+            fecha.setUTCDate(
+                fecha.getUTCDate() -
+                (periodo.value - 1 - indice)
+            )
+
+            return {
+                clave: fecha.toISOString().slice(0, 10),
+                etiqueta: fecha.toLocaleDateString('es-CL', {
+                    timeZone: 'UTC',
+                    day: '2-digit',
+                    month: '2-digit',
+                }),
+                entradas: 0,
+                salidas: 0,
+                registrosEntrada: 0,
+                registrosSalida: 0,
+            }
+        }
+    )
+
+    const mapa = new Map(
+        dias.map(dia => [dia.clave, dia])
+    )
+
+    for (const movimiento of props.movimientos) {
+        if (!movimiento.created_at) continue
+
+        const fecha = new Date(movimiento.created_at)
+
+        if (Number.isNaN(fecha.getTime())) continue
+
+        const dia = mapa.get(claveFecha(fecha))
+
+        if (!dia) continue
+
+        const cantidad = Math.abs(
+            Number(movimiento.cantidad) || 0
+        )
+
+        if (movimiento.tipo === 'entrada') {
+            dia.entradas += cantidad
+            dia.registrosEntrada++
+        }
+
+        if (movimiento.tipo === 'salida') {
+            dia.salidas += cantidad
+            dia.registrosSalida++
+        }
     }
 
-    return fechaObj.toLocaleString('es-CL', {
-        timeZone: 'America/Santiago',
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-    })
+    return dias
+})
+
+const resumen = computed(() =>
+    actividad.value.reduce(
+        (total, dia) => {
+            total.entradas += dia.entradas
+            total.salidas += dia.salidas
+            total.registrosEntrada += dia.registrosEntrada
+            total.registrosSalida += dia.registrosSalida
+
+            return total
+        },
+        {
+            entradas: 0,
+            salidas: 0,
+            registrosEntrada: 0,
+            registrosSalida: 0,
+        }
+    )
+)
+
+const totalPeriodo = computed(() =>
+    resumen.value.registrosEntrada +
+    resumen.value.registrosSalida
+)
+
+const porcentajeEntrada = computed(() =>
+    totalPeriodo.value
+        ? Math.round(
+            resumen.value.registrosEntrada /
+            totalPeriodo.value * 100
+        )
+        : 0
+)
+
+const porcentajeSalida = computed(() =>
+    totalPeriodo.value
+        ? 100 - porcentajeEntrada.value
+        : 0
+)
+
+const maximoActividad = computed(() =>
+    Math.max(
+        1,
+        ...actividad.value.flatMap(dia => [
+            dia.entradas,
+            dia.salidas,
+        ])
+    )
+)
+
+function alturaBarra(valor) {
+    return `${valor / maximoActividad.value * 100}%`
 }
 
-function formatearNumero(numero) {
-    return Number(numero || 0).toLocaleString('es-CL')
-}
-
-function textoTipo(tipo) {
-    if (tipo === 'entrada') return 'Entrada'
-    if (tipo === 'salida') return 'Salida'
-
-    return tipo || 'Sin tipo'
-}
-
-function claseTipo(tipo) {
-    if (tipo === 'entrada') return 'estado-verde'
-    if (tipo === 'salida') return 'estado-naranja'
-
-    return 'estado-gris'
-}
-
-// FORMULARIO DESPLEGABLE
+// REGISTRO DE SALIDAS
 
 async function alternarFormulario() {
-    if (enviando.value || form.processing) return
+    if (form.processing) return
 
     mostrarFormulario.value = !mostrarFormulario.value
 
@@ -271,19 +439,17 @@ async function alternarFormulario() {
 }
 
 function cerrarFormulario() {
-    if (enviando.value || form.processing) return
+    if (form.processing) return
 
     mostrarFormulario.value = false
     form.clearErrors()
 }
 
-// REGISTRAR SALIDA
-
 function registrarSalida() {
-    if (enviando.value || form.processing) return
-    if (medicamentosDisponibles.value.length === 0) return
-
-    enviando.value = true
+    if (
+        form.processing ||
+        medicamentosDisponibles.value.length === 0
+    ) return
 
     form.post('/movimientos', {
         preserveScroll: true,
@@ -292,115 +458,10 @@ function registrarSalida() {
             form.reset()
             mostrarFormulario.value = false
         },
-
-        onFinish: () => {
-            enviando.value = false
-        },
     })
 }
 
-// FC-MOVIMIENTOS-ANALITICA
-
-const detalleMovimiento = ref(null)
-
-const registrosEntrada = computed(() =>
-    props.movimientos.filter(m => m.tipo === 'entrada').length
-)
-
-const registrosSalida = computed(() =>
-    props.movimientos.filter(m => m.tipo === 'salida').length
-)
-
-const porcentajeEntradas = computed(() => {
-    const total = registrosEntrada.value + registrosSalida.value
-
-    return total
-        ? Math.round(registrosEntrada.value / total * 100)
-        : 0
-})
-
-const porcentajeSalidas = computed(() =>
-    registrosEntrada.value + registrosSalida.value
-        ? 100 - porcentajeEntradas.value
-        : 0
-)
-
-const actividadSemanal = computed(() => {
-    const zona = 'America/Santiago'
-
-    const formato = new Intl.DateTimeFormat('en-CA', {
-        timeZone: zona,
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-    })
-
-    function claveFecha(fecha) {
-        const partes = formato.formatToParts(fecha)
-
-        return ['year', 'month', 'day']
-            .map(tipo =>
-                partes.find(p => p.type === tipo)?.value
-            )
-            .join('-')
-    }
-
-    const hoy = claveFecha(new Date())
-
-    const dias = Array.from({ length: 7 }, (_, i) => {
-        const fecha = new Date(hoy + 'T12:00:00Z')
-
-        fecha.setUTCDate(fecha.getUTCDate() - (6 - i))
-
-        return {
-            fecha: fecha.toISOString().slice(0, 10),
-            etiqueta: fecha.toLocaleDateString('es-CL', {
-                timeZone: 'UTC',
-                day: '2-digit',
-                month: '2-digit',
-            }),
-            entradas: 0,
-            salidas: 0,
-        }
-    })
-
-    for (const movimiento of props.movimientos) {
-        if (!movimiento.created_at) continue
-
-        const fecha = new Date(movimiento.created_at)
-
-        if (Number.isNaN(fecha.getTime())) continue
-
-        const dia = dias.find(d =>
-            d.fecha === claveFecha(fecha)
-        )
-
-        if (!dia) continue
-
-        if (movimiento.tipo === 'entrada') {
-            dia.entradas += Number(movimiento.cantidad || 0)
-        }
-
-        if (movimiento.tipo === 'salida') {
-            dia.salidas += Number(movimiento.cantidad || 0)
-        }
-    }
-
-    return dias
-})
-
-const maximoActividad = computed(() =>
-    Math.max(
-        1,
-        ...actividadSemanal.value.flatMap(dia =>
-            [dia.entradas, dia.salidas]
-        )
-    )
-)
-
-function alturaBarra(valor) {
-    return valor / maximoActividad.value * 120
-}
+// DETALLE DEL MOVIMIENTO
 
 async function verDetalleMovimiento(movimiento) {
     detalleMovimiento.value =
@@ -411,7 +472,7 @@ async function verDetalleMovimiento(movimiento) {
     if (detalleMovimiento.value) {
         await nextTick()
 
-        document.getElementById('mov-detalle')
+        document.getElementById('detalle-movimiento')
             ?.scrollIntoView({
                 behavior: 'smooth',
                 block: 'nearest',
@@ -419,767 +480,1286 @@ async function verDetalleMovimiento(movimiento) {
     }
 }
 
+const camposDetalle = computed(() => {
+    const movimiento = detalleMovimiento.value
+
+    if (!movimiento) return []
+
+    return [
+        {
+            etiqueta: 'Código del movimiento',
+            valor: movimiento.codigo_interno,
+        },
+        {
+            etiqueta: 'Fecha y hora',
+            valor: formatearFecha(movimiento.created_at),
+        },
+        {
+            etiqueta: 'Medicamento',
+            valor: movimiento.lote?.medicamento?.nombre,
+        },
+        {
+            etiqueta: 'Presentación',
+            valor: textoPresentacion(
+                movimiento.lote?.medicamento
+            ),
+        },
+        {
+            etiqueta: 'Número de lote',
+            valor: movimiento.lote?.numero_lote,
+        },
+        {
+            etiqueta: 'Código interno del lote',
+            valor: movimiento.lote?.codigo_interno,
+        },
+        {
+            etiqueta: 'Tipo de movimiento',
+            valor: textoTipo(movimiento.tipo),
+        },
+        {
+            etiqueta: 'Cantidad',
+            valor: numero(movimiento.cantidad),
+        },
+        {
+            etiqueta: 'Ubicación',
+            valor: movimiento.ubicacion?.nombre,
+        },
+        {
+            etiqueta: 'Responsable',
+            valor: movimiento.usuario?.name,
+        },
+        {
+            etiqueta: 'Motivo',
+            valor: movimiento.motivo,
+        },
+    ]
+})
 </script>
 
 <template>
     <Head title="Movimientos de inventario | FarmaControl" />
 
-    <FarmaLayout v-slot="{ modulos }" :ocultar-encabezado="true"
+    <FarmaLayout
+        :ocultar-encabezado="true"
         titulo="Movimientos"
-        subtitulo="Control de entradas, salidas y trazabilidad de medicamentos por lote."
     >
+        <main class="fc-page grid min-w-0 gap-[18px]">
 
+            <!-- BANNER PRINCIPAL -->
 
-        <div class="modulo-movimientos">
-
-
-
-<EncabezadoModulo
-    titulo="Movimientos"
-    descripcion="Gestiona y consulta las entradas y salidas de medicamentos. Permite registrar retiros mediante el método FEFO, verificar las variaciones de existencias por lote y ubicación, e identificar los responsables de cada operación."
-    icono="M3 7h18l-4-4M21 7l-4 4M21 17H3l4-4M3 17l4 4"
-    seccion="Logística e inventario"
-    :modulos="modulos"
-    :rutas="['/lotes', '/movimientos', '/transferencias', '/reposicion-stock']"
->
-    <button
-                type="button"
-                class="boton-principal"
-                :disabled="enviando || form.processing"
-                @click="alternarFormulario"
+            <section
+                class="relative grid items-center gap-6
+                    rounded-[14px] border border-[var(--fc-border)]
+                    bg-gradient-to-br from-[var(--fc-light)] to-white
+                    px-7 pb-7 pt-16
+                    md:grid-cols-[minmax(0,1fr)_170px]"
             >
-                <svg viewBox="0 0 24 24">
-                    <path
-                        :d="mostrarFormulario
-                            ? iconos.cerrar
-                            : iconos.agregar"
-                    />
-                </svg>
-
-                {{
-                    mostrarFormulario
-                        ? 'Cerrar formulario'
-                        : 'Registrar salida'
-                }}
-            </button>
-</EncabezadoModulo>
-<div class="fc-registro-integrado">
-<Transition name="mov-desplegar">
-
-    <section
-        v-if="mostrarFormulario"
-        class="tarjeta mov-formulario-integrado"
-    >
-
-        <header class="mov-formulario-header">
-
-            <div class="mov-banner-icono">
-                <svg viewBox="0 0 24 24">
-                    <path :d="iconos.salida"/>
-                </svg>
-            </div>
-
-            <div class="mov-formulario-titulo">
-                <h2>Registrar salida de inventario</h2>
-                <p>
-                    Selecciona el medicamento y especifica
-                    las unidades a retirar.
-                </p>
-            </div>
-
-            <button
-                type="button"
-                class="mov-cerrar"
-                aria-label="Cerrar formulario"
-                :disabled="enviando || form.processing"
-                @click="cerrarFormulario"
-            >
-                <svg viewBox="0 0 24 24">
-                    <path d="M6 15l6-6 6 6"/>
-                </svg>
-            </button>
-
-        </header>
-
-
-        <div
-            ref="formularioRef"
-            class="modulo-movimientos mov-modal-interior"
-        >
-            <form
-                        class="formulario"
-                        @submit.prevent="registrarSalida"
-                    >
-                        <h3 class="titulo-grupo"><svg class="fc-icono-tematico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM8 8h8M8 12h8M8 16h5"/></svg>
-                            Información de la salida
-                        </h3>
-
-                        <div class="campos-grid">
-
-                            <!-- MEDICAMENTO -->
-
-                            <div class="campo">
-                                <label for="medicamento">
-                                    Medicamento
-                                    <span class="obligatorio">*</span>
-                                </label>
-
-                                <select
-                                    id="medicamento"
-                                    v-model="form.medicamento_id"
-                                    required
-                                    :class="{
-                                        'input-error':
-                                            form.errors.medicamento_id
-                                    }"
-                                >
-                                    <option value="">
-                                        Selecciona un medicamento
-                                    </option>
-
-                                    <option
-                                        v-for="medicamento in medicamentosDisponibles"
-                                        :key="medicamento.id"
-                                        :value="medicamento.id"
-                                    >
-                                        {{ medicamento.nombre }}
-                                        {{ textoPresentacion(medicamento)
-                                            ? ' · ' + textoPresentacion(medicamento)
-                                            : '' }}
-                                        —
-                                        {{ medicamento.codigo }}
-                                    </option>
-                                </select>
-
-                                <div
-                                    v-if="medicamentoSeleccionado"
-                                    class="detalle-medicamento"
-                                >
-                                    <strong>
-                                        {{ medicamentoSeleccionado.nombre }}
-                                    </strong>
-
-                                    <span>
-                                        {{ textoPresentacion(medicamentoSeleccionado) }}
-                                    </span>
-                                </div>
-
-                                <small>
-                                    Medicamento que será retirado
-                                    del inventario.
-                                </small>
-
-                                <p
-                                    v-if="form.errors.medicamento_id"
-                                    class="error"
-                                >
-                                    {{ form.errors.medicamento_id }}
-                                </p>
-                            </div>
-
-                            <!-- CANTIDAD -->
-
-                            <div class="campo">
-                                <label for="cantidad">
-                                    Cantidad a retirar
-                                    <span class="obligatorio">*</span>
-                                </label>
-
-                                <input
-                                    id="cantidad"
-                                    v-model="form.cantidad"
-                                    type="number"
-                                    min="1"
-                                    step="1"
-                                    required
-                                    placeholder="Ej: 5"
-                                    :class="{
-                                        'input-error':
-                                            form.errors.cantidad
-                                    }"
-                                />
-
-                                <small>
-                                    Ingresa una cantidad entera
-                                    mayor que cero.
-
-                                    <template
-                                        v-if="textoContenido(medicamentoSeleccionado)"
-                                    >
-                                        Contenido por unidad:
-                                        {{ textoContenido(medicamentoSeleccionado) }}.
-                                    </template>
-                                </small>
-
-                                <p
-                                    v-if="form.errors.cantidad"
-                                    class="error"
-                                >
-                                    {{ form.errors.cantidad }}
-                                </p>
-                            </div>
-
-                            <!-- MOTIVO -->
-
-                            <div class="campo campo-completo">
-                                <label for="motivo">
-                                    Motivo de la salida
-                                    <span class="obligatorio">*</span>
-                                </label>
-
-                                <textarea
-                                    id="motivo"
-                                    v-model="form.motivo"
-                                    maxlength="255"
-                                    rows="3"
-                                    required
-                                    placeholder="Ej: Salida de prueba académica"
-                                    :class="{
-                                        'input-error':
-                                            form.errors.motivo
-                                    }"
-                                ></textarea>
-
-                                <div class="detalle-campo">
-                                    <small>
-                                        Describe el motivo del retiro
-                                        para mantener la trazabilidad.
-                                    </small>
-
-                                    <small>
-                                        {{ form.motivo.length }}/255
-                                    </small>
-                                </div>
-
-                                <p
-                                    v-if="form.errors.motivo"
-                                    class="error"
-                                >
-                                    {{ form.errors.motivo }}
-                                </p>
-                            </div>
-                        </div>
-
-                        <!-- INFORMACIÓN FEFO -->
-
-                        <div class="aviso-formulario">
-                            <svg viewBox="0 0 24 24">
-                                <path :d="iconos.informacion" />
-                            </svg>
-
-                            <div>
-                                <strong>Validación automática de stock</strong>
-
-                                <p>
-                                    No se retirarán unidades de lotes
-                                    vencidos. Si la cantidad solicitada
-                                    supera el stock utilizable,
-                                    la operación será rechazada.
-                                </p>
-                            </div>
-                        </div>
-
-                        <div
-                            v-if="medicamentosDisponibles.length === 0"
-                            class="aviso-sin-medicamentos"
-                        >
-                            No hay medicamentos disponibles
-                            para registrar una salida.
-                        </div>
-
-                        <div class="formulario-inferior">
-                            <span>* Campos obligatorios</span>
-
-                            <div class="acciones-formulario">
-                                <button
-                                    type="button"
-                                    class="boton-secundario"
-                                    :disabled="enviando || form.processing"
-                                    @click="cerrarFormulario"
-                                >
-                                    Cancelar
-                                </button>
-
-                                <button
-                                    type="submit"
-                                    class="boton-principal"
-                                    :disabled="
-                                        form.processing ||
-                                        enviando ||
-                                        medicamentosDisponibles.length === 0
-                                    "
-                                >
-                                    <svg viewBox="0 0 24 24">
-                                        <path :d="iconos.salida" />
-                                    </svg>
-
-                                    {{
-                                        form.processing || enviando
-                                            ? 'Registrando salida...'
-                                            : 'Registrar salida'
-                                    }}
-                                </button>
-                            </div>
-                        </div>
-                    </form>
-        </div>
-
-
-    </section>
-
-</Transition>
-</div>
-
-
-
-
-
-
-
-            <!-- MENSAJE DE ÉXITO -->
-
-            <Transition>
-                <div
-                    v-if="mensajeExito"
-                    class="mensaje-exito"
-                    role="status"
+                <Link
+                    href="/dashboard"
+                    class="fc-btn fc-btn-secondary absolute right-5 top-4"
                 >
                     <svg viewBox="0 0 24 24">
-                        <path :d="iconos.check" />
+                        <path :d="iconos.volver" />
                     </svg>
 
-                    <span>{{ mensajeExito }}</span>
+                    Volver al menú
+                </Link>
+
+                <div class="grid min-w-0 gap-3">
+
+                    <span
+                        class="flex items-center gap-2 text-[11px]
+                            font-bold uppercase tracking-wide
+                            text-[var(--fc-primary)]"
+                    >
+                        <i
+                            class="size-[7px] rounded-full
+                                bg-[var(--fc-accent)]"
+                        ></i>
+
+                        {{ nombreEntorno }}
+                    </span>
+
+                    <p class="text-xs text-[var(--fc-muted)]">
+                        Logística e inventario / Movimientos
+                    </p>
+
+                    <h1
+                        class="text-[30px] font-black
+                            text-[var(--fc-primary)]"
+                    >
+                        Movimientos de inventario
+                    </h1>
+
+                    <p
+                        class="max-w-[650px] text-sm leading-relaxed
+                            text-[var(--fc-muted)]"
+                    >
+                        Gestiona las entradas y salidas de medicamentos,
+                        consulta la trazabilidad por lote y registra
+                        retiros de inventario mediante el método FEFO.
+                    </p>
+
+                    <button
+                        type="button"
+                        class="fc-btn fc-btn-primary
+                            fc-btn-accion-principal mt-2
+                            w-[280px] max-w-full"
+                        :disabled="form.processing"
+                        @click="alternarFormulario"
+                    >
+                        <svg viewBox="0 0 24 24">
+                            <path
+                                :d="mostrarFormulario
+                                    ? iconos.cerrar
+                                    : iconos.agregar"
+                            />
+                        </svg>
+
+                        {{
+                            mostrarFormulario
+                                ? 'Cerrar formulario'
+                                : 'Registrar salida'
+                        }}
+                    </button>
                 </div>
-            </Transition>
+
+                <!-- ILUSTRACIÓN FARMACÉUTICA -->
+
+                <svg
+                    viewBox="0 0 180 160"
+                    class="hidden h-[153px] w-[170px] md:block"
+                    aria-hidden="true"
+                >
+                    <circle
+                        cx="90"
+                        cy="80"
+                        r="70"
+                        fill="white"
+                        opacity=".65"
+                    />
+
+                    <g
+                        stroke="var(--fc-primary)"
+                        stroke-width="1.8"
+                        stroke-linejoin="round"
+                    >
+                        <path
+                            d="M48 58L90 38L132 58L90 80Z"
+                            fill="var(--fc-light)"
+                        />
+
+                        <path
+                            d="M48 58V108L90 130V80Z"
+                            fill="var(--fc-sidebar-activo)"
+                        />
+
+                        <path
+                            d="M90 80V130L132 108V58Z"
+                            fill="var(--fc-decoracion)"
+                        />
+
+                        <path
+                            d="M69 48L111 69"
+                            fill="none"
+                        />
+                    </g>
+
+                    <g
+                        fill="none"
+                        stroke="var(--fc-accent)"
+                        stroke-width="4"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    >
+                        <path d="M25 35H65M55 25L65 35L55 45" />
+
+                        <path
+                            d="M155 132H115M125 122L115 132L125 142"
+                        />
+                    </g>
+                </svg>
+            </section>
+
+            <!-- MENSAJE DE CONFIRMACIÓN -->
+
+            <div
+                v-if="mensajeExito"
+                role="status"
+                class="flex items-center gap-3 rounded-[10px]
+                    border border-[#C6E3CE] bg-[#E4F3E8]
+                    p-4 text-sm text-[#166534]"
+            >
+                <svg
+                    viewBox="0 0 24 24"
+                    class="size-5 shrink-0"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                >
+                    <path :d="iconos.check" />
+                </svg>
+
+                {{ mensajeExito }}
+            </div>
 
             <!-- INDICADORES -->
 
-            <section class="indicadores">
+            <section class="grid gap-3.5 sm:grid-cols-3">
+
                 <button
                     v-for="indicador in indicadores"
-                    :key="indicador.titulo"
+                    :key="indicador.filtro"
                     type="button"
-                    class="tarjeta-indicador"
-                    :class="{
-                        seleccionado:
-                            filtroTipo === indicador.filtro &&
-                            indicador.filtro !== 'todos'
-                    }"
-                    :aria-pressed="filtroTipo === indicador.filtro"
+                    class="fc-card relative grid min-h-[140px]
+                        gap-3 p-[18px] text-left
+                        transition-colors
+                        hover:border-[var(--fc-accent)]"
                     @click="filtrarDesdeIndicador(indicador.filtro)"
                 >
-                    <div class="indicador-superior">
-                        <span>{{ indicador.titulo }}</span>
-
-                        <div
-                            class="icono-indicador"
-                            :class="indicador.color"
-                        >
-                            <svg viewBox="0 0 24 24">
-                                <path :d="iconos[indicador.icono]" />
-                            </svg>
-                        </div>
-                    </div>
-
-                    <strong
-                        class="cantidad"
+                    <span
+                        class="absolute right-3.5 top-3.5
+                            grid size-[34px] place-items-center
+                            rounded-lg"
                         :class="indicador.color"
                     >
-                        {{ formatearNumero(indicador.cantidad) }}
+                        <svg
+                            viewBox="0 0 24 24"
+                            class="size-5"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.7"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                        >
+                            <path :d="iconos[indicador.icono]" />
+                        </svg>
+                    </span>
+
+                    <span
+                        class="pr-10 text-[13px] font-bold
+                            text-[var(--fc-muted)]"
+                    >
+                        {{ indicador.titulo }}
+                    </span>
+
+                    <strong
+                        class="text-[32px] font-black leading-none
+                            text-[var(--fc-heading)]"
+                    >
+                        {{ numero(indicador.cantidad) }}
                     </strong>
 
-                    <p>{{ indicador.descripcion }}</p>
-
-                    <div class="indicador-inferior">
-                        <span>Consultar movimientos</span>
-
-                        <svg viewBox="0 0 24 24">
-                            <path :d="iconos.flecha" />
-                        </svg>
-                    </div>
+                    <span
+                        class="text-xs leading-relaxed
+                            text-[var(--fc-muted)]"
+                    >
+                        {{ indicador.descripcion }}
+                    </span>
                 </button>
             </section>
 
+            <!-- FORMULARIO DE REGISTRO -->
 
-<GraficosMovimientos :movimientos="props.movimientos" />
+            <section
+                v-if="mostrarFormulario"
+                ref="formularioRef"
+                class="fc-card scroll-mt-24 overflow-hidden"
+            >
+                <header
+                    class="flex items-center gap-4
+                        border-b border-[var(--fc-border)]
+                        bg-gradient-to-r
+                        from-[var(--fc-light)] to-white p-5"
+                >
+                    <span
+                        class="grid size-11 shrink-0
+                            place-items-center rounded-lg
+                            bg-[var(--fc-sidebar-activo)]
+                            text-[var(--fc-primary)]"
+                    >
+                        <svg
+                            viewBox="0 0 24 24"
+                            class="size-6"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.7"
+                        >
+                            <path :d="iconos.salida" />
+                        </svg>
+                    </span>
 
-<!-- PANEL FEFO -->
+                    <div class="min-w-0 flex-1">
+                        <h2 class="fc-section-title">
+                            Registrar salida de inventario
+                        </h2>
 
-    <section class="panel-fefo mov-panel-fefo">
-        <div class="fefo-icono">
-            <svg viewBox="0 0 24 24">
-                <path :d="iconos.inventario"/>
-            </svg>
-        </div>
+                        <p class="fc-description">
+                            Completa los datos del medicamento
+                            que será retirado.
+                        </p>
+                    </div>
 
-        <div class="fefo-texto">
-            <h2>Control de salidas mediante FEFO</h2>
-            <p>
-                El sistema prioriza los lotes vigentes con fecha
-                de vencimiento más próxima para realizar las salidas
-                de inventario.
-            </p>
-        </div>
+                    <button
+                        type="button"
+                        class="fc-btn fc-btn-secondary"
+                        aria-label="Cerrar formulario"
+                        :disabled="form.processing"
+                        @click="cerrarFormulario"
+                    >
+                        <svg viewBox="0 0 24 24">
+                            <path :d="iconos.cerrar" />
+                        </svg>
+                    </button>
+                </header>
 
-        <Link href="/lotes" class="boton-fefo">
-            Consultar inventario
-            <svg viewBox="0 0 24 24">
-                <path d="M5 12h14M13 6l6 6-6 6"/>
-            </svg>
-        </Link>
-    </section>
-
-
-
-
-            <!-- FORMULARIO -->
-
-
-
-
-
-            <!-- HISTORIAL -->
-
-            <section class="tarjeta">
-                <div class="tarjeta-encabezado">
-                    <div class="titulo-con-icono">
-                        <div class="icono-seccion">
-                            <svg viewBox="0 0 24 24">
-                                <path :d="iconos.historial" />
+                <form
+                    class="grid gap-6 p-6"
+                    @submit.prevent="registrarSalida"
+                >
+                    <div
+                        class="flex items-center gap-3.5
+                            rounded-xl border
+                            border-[var(--fc-border)]
+                            bg-gradient-to-r
+                            from-[var(--fc-light)] to-white p-4"
+                    >
+                        <span
+                            class="grid size-11 shrink-0
+                                place-items-center rounded-lg
+                                bg-[var(--fc-sidebar-activo)]
+                                text-[var(--fc-primary)]"
+                        >
+                            <svg
+                                viewBox="0 0 24 24"
+                                class="size-6"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.7"
+                            >
+                                <path :d="iconos.documento" />
                             </svg>
-                        </div>
+                        </span>
 
                         <div>
-                            <h2>Historial de movimientos</h2>
+                            <h3
+                                class="text-[15px] font-bold
+                                    text-[var(--fc-primary)]"
+                            >
+                                Información de la salida
+                            </h3>
 
-                            <p>
-                                Consulta las operaciones realizadas, identifica los lotes,
-                                ubicaciones y responsables, y verifica
-                                las variaciones de existencias.
+                            <p class="fc-description">
+                                Identificación y cantidad del medicamento.
                             </p>
                         </div>
                     </div>
 
-                    <span class="contador">
-                        {{ totalMovimientos }} registros
-                    </span>
+                    <div class="grid gap-5 md:grid-cols-2">
+
+                        <!-- MEDICAMENTO -->
+
+                        <div class="grid content-start gap-2">
+                            <label
+                                for="medicamento"
+                                class="fc-label"
+                            >
+                                Medicamento
+                                <span class="text-red-700">*</span>
+                            </label>
+
+                            <select
+                                id="medicamento"
+                                v-model="form.medicamento_id"
+                                class="fc-input"
+                                required
+                            >
+                                <option value="">
+                                    Selecciona un medicamento
+                                </option>
+
+                                <option
+                                    v-for="medicamento in medicamentosDisponibles"
+                                    :key="medicamento.id"
+                                    :value="medicamento.id"
+                                >
+                                    {{ medicamento.nombre }}
+                                    · {{ textoPresentacion(medicamento) }}
+                                    — {{ medicamento.codigo }}
+                                </option>
+                            </select>
+
+                            <div
+                                v-if="medicamentoSeleccionado"
+                                class="grid gap-1 rounded-lg
+                                    border border-[var(--fc-border)]
+                                    bg-[var(--fc-background)] p-3"
+                            >
+                                <strong
+                                    class="text-sm
+                                        text-[var(--fc-primary)]"
+                                >
+                                    {{ medicamentoSeleccionado.nombre }}
+                                </strong>
+
+                                <small class="text-[var(--fc-muted)]">
+                                    {{
+                                        textoPresentacion(
+                                            medicamentoSeleccionado
+                                        )
+                                    }}
+                                </small>
+                            </div>
+
+                            <p
+                                v-if="form.errors.medicamento_id"
+                                class="fc-error"
+                            >
+                                {{ form.errors.medicamento_id }}
+                            </p>
+                        </div>
+
+                        <!-- CANTIDAD -->
+
+                        <div class="grid content-start gap-2">
+                            <label
+                                for="cantidad"
+                                class="fc-label"
+                            >
+                                Cantidad a retirar
+                                <span class="text-red-700">*</span>
+                            </label>
+
+                            <input
+                                id="cantidad"
+                                v-model="form.cantidad"
+                                class="fc-input"
+                                type="number"
+                                min="1"
+                                step="1"
+                                required
+                                placeholder="Ej: 5"
+                            />
+
+                            <small class="text-[var(--fc-muted)]">
+                                Ingresa una cantidad entera mayor que cero.
+
+                                <template
+                                    v-if="textoContenido(medicamentoSeleccionado)"
+                                >
+                                    Contenido por unidad:
+                                    {{
+                                        textoContenido(
+                                            medicamentoSeleccionado
+                                        )
+                                    }}.
+                                </template>
+                            </small>
+
+                            <p
+                                v-if="form.errors.cantidad"
+                                class="fc-error"
+                            >
+                                {{ form.errors.cantidad }}
+                            </p>
+                        </div>
+
+                        <!-- MOTIVO -->
+
+                        <div class="grid gap-2 md:col-span-2">
+                            <label
+                                for="motivo"
+                                class="fc-label"
+                            >
+                                Motivo de la salida
+                                <span class="text-red-700">*</span>
+                            </label>
+
+                            <textarea
+                                id="motivo"
+                                v-model="form.motivo"
+                                class="fc-input resize-y"
+                                rows="3"
+                                maxlength="255"
+                                required
+                                placeholder="Ej: Salida de prueba académica"
+                            ></textarea>
+
+                            <div
+                                class="flex flex-wrap justify-between
+                                    gap-2 text-xs
+                                    text-[var(--fc-muted)]"
+                            >
+                                <span>
+                                    Describe el motivo para mantener
+                                    la trazabilidad.
+                                </span>
+
+                                <span>
+                                    {{ form.motivo.length }}/255
+                                </span>
+                            </div>
+
+                            <p
+                                v-if="form.errors.motivo"
+                                class="fc-error"
+                            >
+                                {{ form.errors.motivo }}
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- INFORMACIÓN FEFO -->
+
+                    <div
+                        class="flex items-start gap-3 rounded-xl
+                            border border-[#C6E3CE]
+                            bg-[#E4F3E8] p-4 text-[#166534]"
+                    >
+                        <svg
+                            viewBox="0 0 24 24"
+                            class="size-6 shrink-0"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.7"
+                        >
+                            <path :d="iconos.informacion" />
+                        </svg>
+
+                        <div class="grid gap-1">
+                            <strong class="text-sm">
+                                Método FEFO
+                            </strong>
+
+                            <p class="text-xs leading-relaxed">
+                                El sistema prioriza los lotes utilizables
+                                con fecha de vencimiento más próxima,
+                                de acuerdo con las reglas de inventario.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div
+                        v-if="medicamentosDisponibles.length === 0"
+                        class="rounded-lg bg-[#FFF1DC]
+                            p-4 text-sm text-[#92400E]"
+                    >
+                        No hay medicamentos disponibles para seleccionar.
+                    </div>
+
+                    <div
+                        v-if="Object.keys(form.errors).length"
+                        role="alert"
+                        class="rounded-lg border border-[#F2C7C7]
+                            bg-[#FCE8E8] p-4 text-sm text-[#B91C1C]"
+                    >
+                        <strong>
+                            No fue posible registrar la salida.
+                        </strong>
+
+                        <ul class="mt-2 list-disc pl-5">
+                            <li
+                                v-for="(error, campo) in form.errors"
+                                :key="campo"
+                            >
+                                {{ error }}
+                            </li>
+                        </ul>
+                    </div>
+
+                    <!-- ACCIONES -->
+
+                    <footer
+                        class="flex flex-wrap items-center
+                            justify-between gap-4 border-t
+                            border-[var(--fc-border)] pt-5"
+                    >
+                        <small class="text-[var(--fc-muted)]">
+                            * Campos obligatorios
+                        </small>
+
+                        <div class="flex flex-wrap gap-3">
+                            <button
+                                type="button"
+                                class="fc-btn fc-btn-secondary"
+                                :disabled="form.processing"
+                                @click="cerrarFormulario"
+                            >
+                                Cancelar
+                            </button>
+
+                            <button
+                                type="submit"
+                                class="fc-btn fc-btn-primary"
+                                :disabled="
+                                    form.processing ||
+                                    medicamentosDisponibles.length === 0
+                                "
+                            >
+                                {{
+                                    form.processing
+                                        ? 'Registrando...'
+                                        : 'Registrar salida'
+                                }}
+                            </button>
+                        </div>
+                    </footer>
+                </form>
+            </section>
+
+            <!-- ENCABEZADO DE ANÁLISIS -->
+
+            <section
+                class="flex flex-wrap items-center
+                    justify-between gap-4"
+            >
+                <div>
+                    <h2 class="fc-section-title">
+                        Análisis de movimientos
+                    </h2>
+
+                    <p class="fc-description">
+                        Actividad y distribución de operaciones
+                        de inventario.
+                    </p>
                 </div>
 
-                <!-- FILTROS -->
+                <div class="grid gap-1.5">
+                    <label
+                        for="periodo-movimientos"
+                        class="fc-label"
+                    >
+                        Período de consulta
+                    </label>
 
-                <div class="filtros">
-                    <div class="buscador">
-                        <svg viewBox="0 0 24 24">
+                    <select
+                        id="periodo-movimientos"
+                        v-model.number="periodo"
+                        class="fc-input min-w-[180px]"
+                    >
+                        <option :value="7">
+                            Últimos 7 días
+                        </option>
+
+                        <option :value="15">
+                            Últimos 15 días
+                        </option>
+
+                        <option :value="30">
+                            Últimos 30 días
+                        </option>
+                    </select>
+                </div>
+            </section>
+
+            <!-- GRÁFICOS -->
+
+            <section
+                class="grid gap-4
+                    xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]"
+            >
+                <!-- ACTIVIDAD -->
+
+                <article class="fc-card grid min-w-0 gap-5 p-5">
+                    <header
+                        class="flex items-start
+                            justify-between gap-3"
+                    >
+                        <div>
+                            <h3 class="fc-section-title">
+                                Actividad de inventario
+                            </h3>
+
+                            <p class="fc-description">
+                                Unidades ingresadas y retiradas por día.
+                            </p>
+                        </div>
+
+                        <span
+                            class="grid size-9 shrink-0
+                                place-items-center rounded-lg
+                                bg-[var(--fc-light)]
+                                text-[var(--fc-primary)]"
+                        >
+                            <svg
+                                viewBox="0 0 24 24"
+                                class="size-5"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.7"
+                            >
+                                <path :d="iconos.grafico" />
+                            </svg>
+                        </span>
+                    </header>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div
+                            class="grid gap-2 rounded-lg
+                                bg-[var(--fc-background)] p-3"
+                        >
+                            <span
+                                class="flex items-center gap-2
+                                    text-xs text-[var(--fc-muted)]"
+                            >
+                                <i
+                                    class="size-2.5 rounded-sm
+                                        bg-[var(--fc-accent)]"
+                                ></i>
+
+                                Unidades ingresadas
+                            </span>
+
+                            <strong
+                                class="text-[26px] font-black
+                                    text-[var(--fc-heading)]"
+                            >
+                                {{ numero(resumen.entradas) }}
+                            </strong>
+                        </div>
+
+                        <div
+                            class="grid gap-2 rounded-lg
+                                bg-[var(--fc-background)] p-3"
+                        >
+                            <span
+                                class="flex items-center gap-2
+                                    text-xs text-[var(--fc-muted)]"
+                            >
+                                <i
+                                    class="size-2.5 rounded-sm
+                                        bg-[var(--fc-decoracion)]"
+                                ></i>
+
+                                Unidades retiradas
+                            </span>
+
+                            <strong
+                                class="text-[26px] font-black
+                                    text-[var(--fc-heading)]"
+                            >
+                                {{ numero(resumen.salidas) }}
+                            </strong>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <div
+                            class="flex items-end gap-2"
+                            :style="{
+                                minWidth: `${periodo * 24}px`
+                            }"
+                        >
+                            <div
+                                v-for="dia in actividad"
+                                :key="dia.clave"
+                                class="grid min-w-0 flex-1 gap-2"
+                            >
+                                <div
+                                    class="flex h-[145px] items-end
+                                        justify-center gap-1 border-b
+                                        border-[var(--fc-border)]"
+                                >
+                                    <div
+                                        class="w-[42%] max-w-5
+                                            rounded-t
+                                            bg-[var(--fc-accent)]"
+                                        :style="{
+                                            height: alturaBarra(dia.entradas)
+                                        }"
+                                        :title="
+                                            `${dia.etiqueta}: ${numero(dia.entradas)} unidades ingresadas`
+                                        "
+                                    ></div>
+
+                                    <div
+                                        class="w-[42%] max-w-5
+                                            rounded-t
+                                            bg-[var(--fc-decoracion)]"
+                                        :style="{
+                                            height: alturaBarra(dia.salidas)
+                                        }"
+                                        :title="
+                                            `${dia.etiqueta}: ${numero(dia.salidas)} unidades retiradas`
+                                        "
+                                    ></div>
+                                </div>
+
+                                <span
+                                    class="text-center text-[10px]
+                                        text-[var(--fc-muted)]"
+                                >
+                                    {{ dia.etiqueta }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <p
+                        v-if="totalPeriodo === 0"
+                        class="rounded-lg bg-[var(--fc-background)]
+                            p-3 text-center text-xs
+                            text-[var(--fc-muted)]"
+                    >
+                        No existen movimientos durante
+                        el período seleccionado.
+                    </p>
+                </article>
+
+                <!-- DISTRIBUCIÓN -->
+
+                <article class="fc-card grid min-w-0 gap-5 p-5">
+                    <header>
+                        <h3 class="fc-section-title">
+                            Distribución de movimientos
+                        </h3>
+
+                        <p class="fc-description">
+                            Proporción de registros de entrada y salida.
+                        </p>
+                    </header>
+
+                    <div
+                        class="flex flex-wrap items-center
+                            justify-center gap-7 py-3"
+                    >
+                        <div class="relative size-[170px] shrink-0">
+                            <svg
+                                viewBox="0 0 120 120"
+                                class="size-full -rotate-90"
+                                role="img"
+                                :aria-label="
+                                    `${porcentajeEntrada}% entradas y ${porcentajeSalida}% salidas`
+                                "
+                            >
+                                <circle
+                                    cx="60"
+                                    cy="60"
+                                    r="49"
+                                    fill="none"
+                                    stroke="#E8EEF2"
+                                    stroke-width="13"
+                                />
+
+                                <template v-if="totalPeriodo">
+                                    <circle
+                                        cx="60"
+                                        cy="60"
+                                        r="49"
+                                        fill="none"
+                                        stroke="var(--fc-decoracion)"
+                                        stroke-width="13"
+                                    />
+
+                                    <circle
+                                        cx="60"
+                                        cy="60"
+                                        r="49"
+                                        fill="none"
+                                        stroke="var(--fc-accent)"
+                                        stroke-width="13"
+                                        pathLength="100"
+                                        :stroke-dasharray="
+                                            `${porcentajeEntrada} 100`
+                                        "
+                                    />
+                                </template>
+                            </svg>
+
+                            <div
+                                class="absolute inset-0 flex
+                                    flex-col items-center
+                                    justify-center gap-1"
+                            >
+                                <strong
+                                    class="text-[30px] font-black
+                                        text-[var(--fc-heading)]"
+                                >
+                                    {{ numero(totalPeriodo) }}
+                                </strong>
+
+                                <span
+                                    class="text-xs
+                                        text-[var(--fc-muted)]"
+                                >
+                                    Movimientos
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="grid gap-5">
+                            <div class="grid gap-1">
+                                <span
+                                    class="flex items-center gap-2
+                                        text-xs text-[var(--fc-muted)]"
+                                >
+                                    <i
+                                        class="size-2.5 rounded-sm
+                                            bg-[var(--fc-accent)]"
+                                    ></i>
+
+                                    Entradas
+                                </span>
+
+                                <strong
+                                    class="text-2xl font-black
+                                        text-[var(--fc-primary)]"
+                                >
+                                    {{ porcentajeEntrada }}%
+                                </strong>
+
+                                <small class="text-[var(--fc-muted)]">
+                                    {{
+                                        numero(resumen.registrosEntrada)
+                                    }}
+                                    registros
+                                </small>
+                            </div>
+
+                            <div class="grid gap-1">
+                                <span
+                                    class="flex items-center gap-2
+                                        text-xs text-[var(--fc-muted)]"
+                                >
+                                    <i
+                                        class="size-2.5 rounded-sm
+                                            bg-[var(--fc-decoracion)]"
+                                    ></i>
+
+                                    Salidas
+                                </span>
+
+                                <strong
+                                    class="text-2xl font-black
+                                        text-[var(--fc-primary)]"
+                                >
+                                    {{ porcentajeSalida }}%
+                                </strong>
+
+                                <small class="text-[var(--fc-muted)]">
+                                    {{
+                                        numero(resumen.registrosSalida)
+                                    }}
+                                    registros
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <footer
+                        class="flex items-center justify-between
+                            gap-3 border-t
+                            border-[var(--fc-border)] pt-4"
+                    >
+                        <span class="text-xs text-[var(--fc-muted)]">
+                            Total de operaciones del período
+                        </span>
+
+                        <strong class="text-[var(--fc-primary)]">
+                            {{ numero(totalPeriodo) }}
+                        </strong>
+                    </footer>
+                </article>
+            </section>
+
+            <!-- HISTORIAL -->
+
+            <section
+                id="historial-movimientos"
+                class="fc-card scroll-mt-24 overflow-hidden"
+            >
+                <header
+                    class="flex flex-wrap items-center
+                        justify-between gap-4 p-5"
+                >
+                    <div class="flex items-center gap-3">
+                        <span
+                            class="grid size-11 shrink-0
+                                place-items-center rounded-lg
+                                bg-[var(--fc-light)]
+                                text-[var(--fc-primary)]"
+                        >
+                            <svg
+                                viewBox="0 0 24 24"
+                                class="size-6"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.7"
+                            >
+                                <path :d="iconos.historial" />
+                            </svg>
+                        </span>
+
+                        <div>
+                            <h2 class="fc-section-title">
+                                Historial de movimientos
+                            </h2>
+
+                            <p class="fc-description">
+                                Consulta la trazabilidad del inventario.
+                            </p>
+                        </div>
+                    </div>
+
+                    <span
+                        class="rounded-lg bg-[var(--fc-light)]
+                            px-3 py-2 text-xs font-bold
+                            text-[var(--fc-primary)]"
+                    >
+                        {{ numero(totalMovimientos) }} registros
+                    </span>
+                </header>
+
+                <!-- BÚSQUEDA -->
+
+                <div
+                    class="grid gap-3 px-5 pb-4
+                        md:grid-cols-[minmax(0,1fr)_auto]"
+                >
+                    <div class="relative">
+                        <svg
+                            viewBox="0 0 24 24"
+                            class="pointer-events-none absolute
+                                left-3 top-3 size-5
+                                text-[var(--fc-muted)]"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.7"
+                        >
                             <path :d="iconos.buscar" />
                         </svg>
 
                         <input
                             v-model="busqueda"
                             type="search"
+                            class="fc-input w-full"
+style="padding-left: 2.75rem;"
+                            placeholder="Buscar medicamento, lote, código o responsable..."
                             aria-label="Buscar movimientos"
-                            placeholder="Buscar código, medicamento, lote..."
                         />
                     </div>
 
-                    <select
-                        v-model="filtroTipo"
-                        aria-label="Filtrar tipo de movimiento"
-                    >
-                        <option value="todos">
-                            Todos los movimientos
-                        </option>
-
-                        <option value="entrada">
-                            Entradas de inventario
-                        </option>
-
-                        <option value="salida">
-                            Salidas de inventario
-                        </option>
-                    </select>
-
                     <button
                         type="button"
-                        class="boton-limpiar"
+                        class="fc-btn fc-btn-secondary"
                         @click="limpiarFiltros"
                     >
                         Limpiar filtros
                     </button>
                 </div>
 
+                <!-- FILTROS RÁPIDOS -->
+
+                <div class="flex flex-wrap gap-2 px-5 pb-5">
+                    <button
+                        v-for="filtro in [
+                            { valor: 'todos', nombre: 'Todos' },
+                            { valor: 'entrada', nombre: 'Entradas' },
+                            { valor: 'salida', nombre: 'Salidas' },
+                        ]"
+                        :key="filtro.valor"
+                        type="button"
+                        class="rounded-lg border px-4 py-2
+                            text-xs font-bold transition-colors"
+                        :class="
+                            filtroTipo === filtro.valor
+                                ? 'border-[var(--fc-accent)] bg-[var(--fc-light)] text-[var(--fc-primary)]'
+                                : 'border-[var(--fc-border)] bg-white text-[var(--fc-muted)]'
+                        "
+                        :aria-pressed="filtroTipo === filtro.valor"
+                        @click="filtroTipo = filtro.valor"
+                    >
+                        {{ filtro.nombre }}
+                    </button>
+                </div>
+
                 <!-- TABLA -->
 
-                <div class="tabla-contenedor">
-                    <table class="tabla">
+                <div class="fc-table-container overflow-x-auto">
+                    <table class="fc-table w-full">
                         <thead>
                             <tr>
-                                <th>Código</th>
-                                <th>Fecha y hora</th>
+                                <th>Movimiento</th>
                                 <th>Medicamento</th>
-                                <th>Número de lote</th>
-                                <th>Ubicación</th>
                                 <th>Tipo</th>
                                 <th>Cantidad</th>
-                                <th>Stock anterior</th>
-                                <th>Stock posterior</th>
+                                <th>Lote y ubicación</th>
                                 <th>Responsable</th>
-                                <th>Motivo</th>
-<th>Acciones</th>
+                                <th>Acciones</th>
                             </tr>
                         </thead>
 
                         <tbody>
                             <tr
-                                v-for="movimiento in movimientosFiltrados"
+                                v-for="movimiento in movimientosPaginados"
                                 :key="movimiento.id"
                             >
-                                <!-- CODIGO AUTOMATICO -->
-
                                 <td>
-                                    <span class="codigo-interno">
-                                        {{ movimiento.codigo_interno }}
-                                    </span>
-                                </td>
+                                    <div class="grid gap-1">
+                                        <strong
+                                            class="text-[var(--fc-primary)]"
+                                        >
+                                            {{
+                                                movimiento.codigo_interno
+                                                || 'Sin código'
+                                            }}
+                                        </strong>
 
-                                <!-- FECHA -->
-
-                                <td>
-                                    <div class="fecha">
-                                        <svg viewBox="0 0 24 24">
-                                            <path :d="iconos.calendario" />
-                                        </svg>
-
-                                        {{
-                                            formatearFecha(
-                                                movimiento.created_at
-                                            )
-                                        }}
+                                        <small
+                                            class="text-[var(--fc-muted)]"
+                                        >
+                                            {{
+                                                formatearFecha(
+                                                    movimiento.created_at
+                                                )
+                                            }}
+                                        </small>
                                     </div>
                                 </td>
 
-                                <!-- MEDICAMENTO -->
-
                                 <td>
-                                    <div class="medicamento-nombre">
-                                        <div class="medicamento-icono">
-                                            <svg viewBox="0 0 24 24">
-                                                <path :d="iconos.medicamento" />
+                                    <div class="flex items-center gap-3">
+                                        <span
+                                            class="grid size-9 shrink-0
+                                                place-items-center rounded-lg
+                                                bg-[var(--fc-light)]
+                                                text-[var(--fc-primary)]"
+                                        >
+                                            <svg
+                                                viewBox="0 0 24 24"
+                                                class="size-5"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                stroke-width="1.7"
+                                            >
+                                                <path
+                                                    :d="iconos.medicamento"
+                                                />
                                             </svg>
-                                        </div>
+                                        </span>
 
-                                        <div>
+                                        <div class="grid gap-1">
                                             <strong>
                                                 {{
                                                     movimiento.lote
                                                         ?.medicamento
                                                         ?.nombre
-                                                        ?? 'Sin medicamento'
+                                                    || 'Sin medicamento'
                                                 }}
                                             </strong>
 
                                             <small
-                                                v-if="textoPresentacion(movimiento.lote?.medicamento)"
-                                                class="contenido-medicamento"
+                                                class="text-[var(--fc-muted)]"
                                             >
-                                                {{ textoPresentacion(movimiento.lote?.medicamento) }}
-                                            </small>
-
-                                            <small>
                                                 {{
-                                                    movimiento.lote
-                                                        ?.medicamento
-                                                        ?.codigo
-                                                        ?? '—'
+                                                    textoPresentacion(
+                                                        movimiento.lote
+                                                            ?.medicamento
+                                                    )
                                                 }}
                                             </small>
                                         </div>
                                     </div>
                                 </td>
 
-                                <!-- LOTE -->
-
-                                <td>
-                                    <small
-                                        v-if="movimiento.lote?.codigo_interno"
-                                        class="codigo-lote"
-                                    >
-                                        {{ movimiento.lote.codigo_interno }}
-                                    </small>
-
-                                    <span class="numero-lote">
-                                        {{
-                                            movimiento.lote?.numero_lote
-                                                ?? '—'
-                                        }}
-                                    </span>
-                                </td>
-
-                                <!-- UBICACION -->
-
-                                <td>
-                                    <div class="ubicacion-movimiento">
-                                        <strong>
-                                            {{ movimiento.ubicacion?.nombre
-                                                ?? 'Sin ubicación registrada' }}
-                                        </strong>
-
-                                        <small>
-                                            {{ movimiento.ubicacion?.codigo }}
-                                        </small>
-                                    </div>
-                                </td>
-
-                                <!-- TIPO -->
-
                                 <td>
                                     <span
-                                        class="estado"
+                                        class="inline-flex items-center
+                                            gap-1.5 rounded-md px-2.5
+                                            py-1.5 text-[11px] font-bold"
                                         :class="claseTipo(movimiento.tipo)"
                                     >
-                                        <svg
-                                            v-if="
-                                                movimiento.tipo === 'entrada' ||
-                                                movimiento.tipo === 'salida'
-                                            "
-                                            viewBox="0 0 24 24"
-                                        >
-                                            <path
-                                                :d="movimiento.tipo === 'entrada'
-                                                    ? iconos.entrada
-                                                    : iconos.salida"
-                                            />
-                                        </svg>
+                                        <i
+                                            class="size-1.5 rounded-full
+                                                bg-current"
+                                        ></i>
 
                                         {{ textoTipo(movimiento.tipo) }}
                                     </span>
                                 </td>
 
-                                <!-- CANTIDAD -->
-
                                 <td>
-                                    <strong
-                                        class="cantidad-movimiento"
-                                        :class="{
-                                            'texto-verde':
-                                                movimiento.tipo === 'entrada',
-                                            'texto-naranja':
-                                                movimiento.tipo === 'salida'
-                                        }"
-                                    >
-                                        {{
-                                            movimiento.tipo === 'entrada'
-                                                ? '+'
-                                                : movimiento.tipo === 'salida'
-                                                    ? '−'
-                                                    : ''
-                                        }}{{
-                                            formatearNumero(
-                                                movimiento.cantidad
-                                            )
-                                        }}
-                                    </strong>
-
-                                    <small class="unidad">
-                                        unidades
-                                    </small>
-                                </td>
-
-                                <!-- STOCK ANTERIOR -->
-
-                                <td>
-                                    <span class="stock-anterior">
-                                        {{
-                                            formatearNumero(
-                                                movimiento.stock_anterior
-                                            )
-                                        }}
-                                    </span>
-                                </td>
-
-                                <!-- STOCK POSTERIOR -->
-
-                                <td>
-                                    <strong class="stock-posterior">
-                                        {{
-                                            formatearNumero(
-                                                movimiento.stock_posterior
-                                            )
-                                        }}
+                                    <strong class="text-[15px]">
+                                        {{ numero(movimiento.cantidad) }}
                                     </strong>
                                 </td>
 
-                                <!-- RESPONSABLE -->
-
                                 <td>
-                                    <div class="responsable">
-                                        <div class="usuario-icono">
-                                            <svg viewBox="0 0 24 24">
-                                                <path :d="iconos.usuario" />
-                                            </svg>
-                                        </div>
-
-                                        <span>
-                                            {{
-                                                movimiento.usuario?.name
-                                                    ?? 'Sin usuario'
-                                            }}
-                                        </span>
-                                    </div>
-                                </td>
-
-                                <!-- MOTIVO -->
-
-                                <td class="motivo">
-                                    {{ movimiento.motivo }}
-                                </td>
-        <td>
-            <button
-                type="button"
-                class="mov-ver-detalle"
-                @click="verDetalleMovimiento(movimiento)"
-                :aria-expanded="detalleMovimiento?.id === movimiento.id"
-                aria-controls="mov-detalle"
-            >
-                <svg viewBox="0 0 24 24">
-                    <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/>
-                </svg>
-                Ver detalle
-            </button>
-        </td>
-
-                            </tr>
-
-                            <!-- SIN RESULTADOS -->
-
-                            <tr v-if="movimientosFiltrados.length === 0">
-                                <td colspan="12">
-                                    <div class="sin-resultados">
-                                        <div class="icono-vacio">
-                                            <svg viewBox="0 0 24 24">
-                                                <path :d="iconos.historial" />
-                                            </svg>
-                                        </div>
-
+                                    <div class="grid gap-1">
                                         <strong>
                                             {{
-                                                totalMovimientos === 0
-                                                    ? 'No hay movimientos registrados'
-                                                    : 'No se encontraron resultados'
+                                                movimiento.lote?.numero_lote
+                                                || 'Sin lote'
                                             }}
                                         </strong>
 
-                                        <p>
+                                        <small
+                                            class="text-[var(--fc-muted)]"
+                                        >
                                             {{
-                                                totalMovimientos === 0
-                                                    ? 'El historial todavía está vacío.'
-                                                    : 'Intenta modificar los filtros de búsqueda.'
+                                                movimiento.ubicacion?.nombre
+                                                || 'Sin ubicación'
                                             }}
+                                        </small>
+                                    </div>
+                                </td>
+
+                                <td>
+                                    {{
+                                        movimiento.usuario?.name
+                                        || 'Sin registro'
+                                    }}
+                                </td>
+
+                                <td>
+                                    <button
+                                        type="button"
+                                        class="fc-btn fc-btn-secondary"
+                                        @click="
+                                            verDetalleMovimiento(movimiento)
+                                        "
+                                    >
+                                        <svg viewBox="0 0 24 24">
+                                            <path :d="iconos.detalle" />
+                                        </svg>
+
+                                        Ver
+                                    </button>
+                                </td>
+                            </tr>
+
+                            <tr v-if="!movimientosPaginados.length">
+                                <td colspan="7">
+                                    <div
+                                        class="grid justify-items-center
+                                            gap-3 py-10 text-center"
+                                    >
+                                        <svg
+                                            viewBox="0 0 24 24"
+                                            class="size-10
+                                                text-[var(--fc-decoracion)]"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            stroke-width="1.5"
+                                        >
+                                            <path :d="iconos.historial" />
+                                        </svg>
+
+                                        <strong>
+                                            No se encontraron movimientos
+                                        </strong>
+
+                                        <p
+                                            class="text-xs
+                                                text-[var(--fc-muted)]"
+                                        >
+                                            Prueba con otra búsqueda
+                                            o modifica los filtros.
                                         </p>
 
                                         <button
-                                            v-if="totalMovimientos > 0"
                                             type="button"
-                                            class="boton-secundario"
+                                            class="fc-btn fc-btn-secondary"
                                             @click="limpiarFiltros"
                                         >
                                             Limpiar filtros
@@ -1191,2925 +1771,130 @@ async function verDetalleMovimiento(movimiento) {
                     </table>
                 </div>
 
-                <div class="tabla-inferior">
-                    Mostrando {{ movimientosFiltrados.length }}
-                    de {{ totalMovimientos }} movimientos
-                </div>
+                <!-- PAGINACIÓN -->
+
+                <footer
+                    class="flex flex-wrap items-center
+                        justify-between gap-4 border-t
+                        border-[var(--fc-border)] p-5"
+                >
+                    <span class="text-xs text-[var(--fc-muted)]">
+                        Mostrando {{ movimientosPaginados.length }}
+                        de {{ movimientosFiltrados.length }} registros
+                    </span>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select
+                            v-model.number="registrosPorPagina"
+                            class="fc-input w-auto"
+                            aria-label="Registros por página"
+                        >
+                            <option :value="10">
+                                10 por página
+                            </option>
+
+                            <option :value="20">
+                                20 por página
+                            </option>
+
+                            <option :value="50">
+                                50 por página
+                            </option>
+                        </select>
+
+                        <button
+                            type="button"
+                            class="fc-btn fc-btn-secondary"
+                            :disabled="paginaActual <= 1"
+                            @click="paginaActual--"
+                        >
+                            Anterior
+                        </button>
+
+                        <span
+                            class="px-2 text-xs font-bold
+                                text-[var(--fc-primary)]"
+                        >
+                            {{ paginaActual }} / {{ totalPaginas }}
+                        </span>
+
+                        <button
+                            type="button"
+                            class="fc-btn fc-btn-secondary"
+                            :disabled="paginaActual >= totalPaginas"
+                            @click="paginaActual++"
+                        >
+                            Siguiente
+                        </button>
+                    </div>
+                </footer>
             </section>
 
+            <!-- FICHA DE DETALLE -->
 
-<Transition name="mov-desplegar">
-
-    <section
-        v-if="detalleMovimiento"
-        id="mov-detalle"
-        class="tarjeta mov-detalle"
-    >
-
-        <header class="mov-formulario-header">
-
-            <div class="mov-banner-icono">
-                <svg viewBox="0 0 24 24">
-                    <path d="M5 3h14v18H5zM8 8h8M8 12h8M8 16h5"/>
-                </svg>
-            </div>
-
-            <div class="mov-formulario-titulo">
-                <h2>Detalle del movimiento</h2>
-                <p>{{ detalleMovimiento.codigo_interno }}</p>
-            </div>
-
-            <button
-                type="button"
-                class="mov-cerrar"
-                aria-label="Cerrar detalle"
-                @click="detalleMovimiento = null"
+            <section
+                v-if="detalleMovimiento"
+                id="detalle-movimiento"
+                class="fc-card scroll-mt-24 overflow-hidden"
             >
-                <svg viewBox="0 0 24 24">
-                    <path d="M6 6l12 12M18 6L6 18"/>
-                </svg>
-            </button>
+                <header
+                    class="flex items-center justify-between
+                        gap-4 border-b border-[var(--fc-border)]
+                        bg-gradient-to-r
+                        from-[var(--fc-light)] to-white p-5"
+                >
+                    <div>
+                        <h2 class="fc-section-title">
+                            Detalle del movimiento
+                        </h2>
 
-        </header>
+                        <p class="fc-description">
+                            Información de trazabilidad de la operación.
+                        </p>
+                    </div>
 
-        <div class="mov-detalle-grid">
+                    <button
+                        type="button"
+                        class="fc-btn fc-btn-secondary"
+                        aria-label="Cerrar detalle"
+                        @click="detalleMovimiento = null"
+                    >
+                        <svg viewBox="0 0 24 24">
+                            <path :d="iconos.cerrar" />
+                        </svg>
+                    </button>
+                </header>
 
-            <div>
-                <span>Medicamento</span>
-                <strong>
-                    {{ detalleMovimiento.lote?.medicamento?.nombre ?? 'Sin registro' }}
-                </strong>
-                <small>
-                    {{ textoPresentacion(detalleMovimiento.lote?.medicamento) }}
-                </small>
-            </div>
+                <div class="grid gap-4 p-6 sm:grid-cols-2 lg:grid-cols-3">
+                    <div
+                        v-for="campo in camposDetalle"
+                        :key="campo.etiqueta"
+                        class="grid content-start gap-2
+                            rounded-lg border
+                            border-[var(--fc-border)]
+                            bg-[var(--fc-background)] p-4"
+                        :class="{
+                            'sm:col-span-2 lg:col-span-3':
+                                campo.etiqueta === 'Motivo'
+                        }"
+                    >
+                        <span
+                            class="text-xs font-bold
+                                text-[var(--fc-muted)]"
+                        >
+                            {{ campo.etiqueta }}
+                        </span>
 
-            <div>
-                <span>Fecha y hora</span>
-                <strong>{{ formatearFecha(detalleMovimiento.created_at) }}</strong>
-            </div>
-
-            <div>
-                <span>Número de lote</span>
-                <strong>{{ detalleMovimiento.lote?.numero_lote ?? '—' }}</strong>
-            </div>
-
-            <div>
-                <span>Ubicación</span>
-                <strong>{{ detalleMovimiento.ubicacion?.nombre ?? 'Sin registro' }}</strong>
-            </div>
-
-            <div>
-                <span>Tipo de movimiento</span>
-                <strong>{{ textoTipo(detalleMovimiento.tipo) }}</strong>
-            </div>
-
-            <div>
-                <span>Cantidad</span>
-                <strong>{{ formatearNumero(detalleMovimiento.cantidad) }} unidades</strong>
-            </div>
-
-            <div>
-                <span>Stock anterior</span>
-                <strong>{{ formatearNumero(detalleMovimiento.stock_anterior) }}</strong>
-            </div>
-
-            <div>
-                <span>Stock posterior</span>
-                <strong>{{ formatearNumero(detalleMovimiento.stock_posterior) }}</strong>
-            </div>
-
-            <div>
-                <span>Responsable</span>
-                <strong>{{ detalleMovimiento.usuario?.name ?? 'Sin registro' }}</strong>
-            </div>
-
-            <div class="mov-detalle-motivo">
-                <span>Motivo del movimiento</span>
-                <strong>{{ detalleMovimiento.motivo || 'Sin motivo registrado' }}</strong>
-            </div>
-
-        </div>
-
-    </section>
-
-</Transition>
-
-<!-- INFORMACIÓN COMPLEMENTARIA -->
-
-            <section class="informacion-movimientos">
-                <div class="icono-seccion">
-                    <svg viewBox="0 0 24 24">
-                        <path :d="iconos.informacion" />
-                    </svg>
-                </div>
-
-                <div>
-                    <h3>Información sobre la trazabilidad</h3>
-
-                    <p>
-                        Cada movimiento permite identificar el
-                        medicamento, el lote, la cantidad,
-                        el responsable y la variación del stock.
-                    </p>
-
-                    <p>
-                        El indicador de unidades ingresadas
-                        considera únicamente las entradas
-                        registradas en el historial. No incluye
-                        los lotes registrados anteriormente
-                        que no tengan un movimiento asociado.
-                    </p>
+                        <strong
+                            class="break-words text-sm
+                                text-[var(--fc-heading)]"
+                        >
+                            {{ campo.valor || 'Sin registro' }}
+                        </strong>
+                    </div>
                 </div>
             </section>
 
-        </div>
+        </main>
     </FarmaLayout>
 </template>
-
-<style scoped>
-.modulo-movimientos {
-    display: flex;
-    flex-direction: column;
-    gap: 24px;
-    min-width: 0;
-}
-
-svg {
-    width: 20px;
-    height: 20px;
-    flex-shrink: 0;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.7;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
-
-button {
-    cursor: pointer;
-    transition: all 0.2s ease;
-}
-
-button:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-}
-
-/* BOTONES */
-
-.boton-principal {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 9px;
-    padding: 12px 18px;
-    border-radius: 9px;
-    background: var(--fc-accent);
-    color: white;
-    font-size: calc(13px * var(--fc-font-scale, 1));
-    font-weight: 600;
-}
-
-.boton-principal:hover:not(:disabled) {
-    background: var(--fc-hover);
-    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
-}
-
-.boton-secundario {
-    padding: 11px 18px;
-    border: 1px solid #e2e8f0;
-    border-radius: 9px;
-    background: white;
-    color: #475569;
-    font-size: calc(13px * var(--fc-font-scale, 1));
-    font-weight: 600;
-}
-
-.boton-secundario:hover:not(:disabled) {
-    background: var(--fc-light);
-    border-color: var(--fc-border);
-}
-
-/* MENSAJES */
-
-.mensaje-exito {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 16px;
-    border: 1px solid #bbf7d0;
-    border-radius: 10px;
-    background: #ecfdf5;
-    color: #166534;
-    font-size: calc(13px * var(--fc-font-scale, 1));
-}
-
-/* INDICADORES */
-
-.indicadores {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 16px;
-}
-
-.tarjeta-indicador {
-    min-width: 0;
-    padding: 21px;
-    border: 1px solid var(--fc-border);
-    border-radius: 14px;
-    background: white;
-    text-align: left;
-    box-shadow: 0 3px 15px rgba(15, 23, 42, 0.03);
-}
-
-.tarjeta-indicador:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 8px 22px rgba(15, 23, 42, 0.07);
-    border-color: var(--fc-accent);
-}
-
-.tarjeta-indicador.seleccionado {
-    border-color: var(--fc-accent);
-    box-shadow: 0 0 0 2px var(--fc-light);
-}
-
-.indicador-superior {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-}
-
-.indicador-superior > span {
-    color: #64748b;
-    font-size: calc(12px * var(--fc-font-scale, 1));
-    font-weight: 600;
-    line-height: 1.5;
-}
-
-.icono-indicador {
-    display: grid;
-    place-items: center;
-    width: 42px;
-    height: 42px;
-    flex-shrink: 0;
-    border-radius: 11px;
-}
-
-.icono-indicador.principal {
-    background: var(--fc-light);
-    color: var(--fc-accent);
-}
-
-.icono-indicador.verde {
-    background: #ecfdf5;
-    color: #059669;
-}
-
-.icono-indicador.naranja {
-    background: #fff7ed;
-    color: #ea580c;
-}
-
-.cantidad {
-    display: block;
-    margin: 14px 0 5px;
-    color: var(--fc-primary);
-    font-size: calc(34px * var(--fc-font-scale, 1));
-    font-weight: 750;
-    letter-spacing: -1px;
-    overflow-wrap: anywhere;
-}
-
-.cantidad.verde {
-    color: #047857;
-}
-
-.cantidad.naranja {
-    color: #c2410c;
-}
-
-.tarjeta-indicador p {
-    color: #64748b;
-    font-size: calc(11px * var(--fc-font-scale, 1));
-    line-height: 1.6;
-}
-
-.indicador-inferior {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    margin-top: 18px;
-    padding-top: 12px;
-    border-top: 1px solid #edf0f5;
-    color: var(--fc-accent);
-    font-size: calc(11px * var(--fc-font-scale, 1));
-    font-weight: 600;
-}
-
-.indicador-inferior svg {
-    width: 15px;
-    height: 15px;
-}
-
-/* PANEL FEFO */
-
-.panel-fefo {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 20px;
-    padding: 25px;
-    overflow: hidden;
-    border-radius: 15px;
-    background: linear-gradient(
-        115deg,
-        var(--fc-primary),
-        var(--fc-accent)
-    );
-    color: white;
-}
-
-.panel-fefo::after {
-    position: absolute;
-    top: -100px;
-    right: -45px;
-    width: 260px;
-    height: 260px;
-    border: 35px solid rgba(255, 255, 255, 0.06);
-    border-radius: 50%;
-    content: '';
-    pointer-events: none;
-}
-
-.fefo-icono {
-    display: grid;
-    place-items: center;
-    width: 65px;
-    height: 65px;
-    flex-shrink: 0;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: 16px;
-    background: rgba(255, 255, 255, 0.1);
-}
-
-.fefo-icono svg {
-    width: 32px;
-    height: 32px;
-}
-
-.fefo-texto {
-    position: relative;
-    z-index: 1;
-    flex: 1;
-}
-
-.etiqueta-fefo {
-    font-size: calc(9px * var(--fc-font-scale, 1));
-    font-weight: 600;
-    letter-spacing: 1.5px;
-    opacity: 0.8;
-}
-
-.fefo-texto h2 {
-    margin: 6px 0;
-    font-size: calc(19px * var(--fc-font-scale, 1));
-    font-weight: 700;
-}
-
-.fefo-texto p {
-    max-width: 650px;
-    color: rgba(255, 255, 255, 0.85);
-    font-size: calc(12px * var(--fc-font-scale, 1));
-    line-height: 1.8;
-}
-
-.boton-fefo {
-    position: relative;
-    z-index: 1;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    padding: 11px 15px;
-    flex-shrink: 0;
-    border: 1px solid rgba(255, 255, 255, 0.3);
-    border-radius: 9px;
-    background: rgba(255, 255, 255, 0.1);
-    color: white;
-    font-size: calc(12px * var(--fc-font-scale, 1));
-    font-weight: 600;
-    transition: background 0.2s;
-}
-
-.boton-fefo:hover {
-    background: rgba(255, 255, 255, 0.2);
-}
-
-/* TARJETAS */
-
-.tarjeta {
-    min-width: 0;
-    overflow: hidden;
-    border: 1px solid var(--fc-border);
-    border-radius: 14px;
-    background: white;
-    box-shadow: 0 3px 15px rgba(15, 23, 42, 0.03);
-}
-
-.tarjeta-encabezado {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 16px;
-    padding: 22px;
-    border-bottom: 1px solid #edf0f5;
-}
-
-.titulo-con-icono {
-    display: flex;
-    align-items: center;
-    gap: 13px;
-}
-
-.icono-seccion {
-    display: grid;
-    place-items: center;
-    width: 42px;
-    height: 42px;
-    flex-shrink: 0;
-    border-radius: 11px;
-    background: var(--fc-light);
-    color: var(--fc-accent);
-}
-
-.tarjeta-encabezado h2 {
-    color: var(--fc-primary);
-    font-size: calc(16px * var(--fc-font-scale, 1));
-    font-weight: 700;
-}
-
-.tarjeta-encabezado p {
-    margin-top: 4px;
-    color: #64748b;
-    font-size: calc(12px * var(--fc-font-scale, 1));
-}
-
-.contador {
-    padding: 7px 12px;
-    border-radius: 20px;
-    background: var(--fc-light);
-    color: var(--fc-primary);
-    font-size: calc(11px * var(--fc-font-scale, 1));
-    font-weight: 600;
-}
-
-.boton-icono {
-    display: grid;
-    place-items: center;
-    width: 34px;
-    height: 34px;
-    border-radius: 8px;
-    color: #64748b;
-}
-
-.boton-icono:hover:not(:disabled) {
-    background: #f1f5f9;
-}
-
-/* FORMULARIO */
-
-.formulario-tarjeta {
-    scroll-margin-top: 95px;
-}
-
-.formulario {
-    padding: 24px;
-}
-
-.titulo-grupo {
-    margin-bottom: 20px;
-    padding-bottom: 10px;
-    border-bottom: 1px solid #edf0f5;
-    color: var(--fc-primary);
-    font-size: calc(13px * var(--fc-font-scale, 1));
-    font-weight: 700;
-}
-
-.campos-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 20px;
-}
-
-.campo {
-    min-width: 0;
-}
-
-.campo-completo {
-    grid-column: 1 / -1;
-}
-
-.campo label {
-    display: block;
-    margin-bottom: 8px;
-    color: #475569;
-    font-size: calc(12px * var(--fc-font-scale, 1));
-    font-weight: 600;
-}
-
-.obligatorio {
-    color: #dc2626;
-}
-
-.campo input,
-.campo select,
-.campo textarea,
-.filtros select {
-    width: 100%;
-    min-height: 43px;
-    padding: 11px 13px;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    background: white;
-    color: #334155;
-    font-size: calc(13px * var(--fc-font-scale, 1));
-    outline: none;
-    transition: border-color 0.2s, box-shadow 0.2s;
-}
-
-.campo textarea {
-    min-height: 95px;
-    resize: vertical;
-}
-
-.campo input:focus,
-.campo select:focus,
-.campo textarea:focus,
-.filtros select:focus {
-    border-color: var(--fc-accent);
-    box-shadow: 0 0 0 3px var(--fc-light);
-}
-
-.campo input::placeholder,
-.campo textarea::placeholder {
-    color: #94a3b8;
-}
-
-.campo small {
-    display: block;
-    margin-top: 7px;
-    color: #64748b;
-    font-size: calc(11px * var(--fc-font-scale, 1));
-    line-height: 1.6;
-}
-
-.detalle-campo {
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-}
-
-.campo .input-error {
-    border-color: #ef4444;
-}
-
-.error {
-    margin-top: 6px;
-    color: #dc2626;
-    font-size: calc(12px * var(--fc-font-scale, 1));
-}
-
-.aviso-formulario {
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
-    margin-top: 24px;
-    padding: 16px;
-    border: 1px solid var(--fc-border);
-    border-radius: 9px;
-    background: var(--fc-light);
-    color: var(--fc-primary);
-    font-size: calc(12px * var(--fc-font-scale, 1));
-    line-height: 1.7;
-}
-
-.aviso-formulario strong {
-    display: block;
-    margin-bottom: 4px;
-}
-
-.aviso-sin-medicamentos {
-    margin-top: 15px;
-    padding: 14px;
-    border: 1px solid #fed7aa;
-    border-radius: 9px;
-    background: #fff7ed;
-    color: #9a3412;
-    font-size: calc(12px * var(--fc-font-scale, 1));
-}
-
-.formulario-inferior {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 15px;
-    margin-top: 28px;
-    padding-top: 22px;
-    border-top: 1px solid #edf0f5;
-}
-
-.formulario-inferior > span {
-    color: #64748b;
-    font-size: calc(11px * var(--fc-font-scale, 1));
-}
-
-.acciones-formulario {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-}
-
-/* FILTROS */
-
-.filtros {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 12px;
-    padding: 18px 22px;
-}
-
-.buscador {
-    display: flex;
-    align-items: center;
-    flex: 1;
-    min-width: 220px;
-    gap: 10px;
-    padding: 0 13px;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    background: white;
-    color: #94a3b8;
-}
-
-.buscador:focus-within {
-    border-color: var(--fc-accent);
-    box-shadow: 0 0 0 3px var(--fc-light);
-}
-
-.buscador svg {
-    width: 17px;
-    height: 17px;
-}
-
-.buscador input {
-    width: 100%;
-    min-width: 0;
-    min-height: 43px;
-    border: none;
-    outline: none;
-    color: #334155;
-    font-size: calc(12px * var(--fc-font-scale, 1));
-}
-
-.buscador input::placeholder {
-    color: #94a3b8;
-}
-
-.filtros select {
-    width: auto;
-    min-width: 185px;
-    font-size: calc(12px * var(--fc-font-scale, 1));
-    cursor: pointer;
-}
-
-.boton-limpiar {
-    padding: 10px;
-    color: var(--fc-accent);
-    font-size: calc(12px * var(--fc-font-scale, 1));
-    font-weight: 600;
-}
-
-.boton-limpiar:hover {
-    text-decoration: underline;
-}
-
-/* TABLA */
-
-.tabla-contenedor {
-    width: 100%;
-    overflow-x: auto;
-}
-
-.tabla {
-    width: 100%;
-    min-width: 1150px;
-    border-collapse: collapse;
-    text-align: left;
-    font-size: calc(12px * var(--fc-font-scale, 1));
-}
-
-.tabla thead {
-    background: var(--fc-light);
-    color: var(--fc-primary);
-}
-
-.tabla th {
-    padding: 15px 17px;
-    font-size: calc(11px * var(--fc-font-scale, 1));
-    font-weight: 700;
-    white-space: nowrap;
-}
-
-.tabla td {
-    padding: 17px;
-    border-bottom: 1px solid #edf0f5;
-    color: #475569;
-    vertical-align: middle;
-}
-
-.tabla tbody tr {
-    transition: background 0.2s;
-}
-
-.tabla tbody tr:hover {
-    background: var(--fc-background);
-}
-
-.fecha {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    color: #64748b;
-    font-size: calc(11px * var(--fc-font-scale, 1));
-    white-space: nowrap;
-}
-
-.fecha svg {
-    width: 15px;
-    height: 15px;
-}
-
-.medicamento-nombre {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-width: 155px;
-}
-
-.medicamento-icono {
-    display: grid;
-    place-items: center;
-    width: 34px;
-    height: 34px;
-    flex-shrink: 0;
-    border-radius: 9px;
-    background: var(--fc-light);
-    color: var(--fc-accent);
-}
-
-.medicamento-icono svg {
-    width: 18px;
-    height: 18px;
-}
-
-.medicamento-nombre strong {
-    display: block;
-    color: var(--fc-primary);
-    font-size: calc(12px * var(--fc-font-scale, 1));
-    font-weight: 650;
-}
-
-.medicamento-nombre small {
-    display: block;
-    margin-top: 4px;
-    color: #64748b;
-    font-size: calc(10px * var(--fc-font-scale, 1));
-}
-
-.numero-lote {
-    display: inline-block;
-    padding: 5px 8px;
-    border: 1px solid #e2e8f0;
-    border-radius: 6px;
-    background: #f8fafc;
-    color: #475569;
-    font-size: calc(11px * var(--fc-font-scale, 1));
-    font-weight: 600;
-    white-space: nowrap;
-}
-
-/* TIPOS DE MOVIMIENTO */
-
-.estado {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 10px;
-    border-radius: 20px;
-    font-size: calc(10px * var(--fc-font-scale, 1));
-    font-weight: 600;
-    white-space: nowrap;
-}
-
-.estado svg {
-    width: 13px;
-    height: 13px;
-}
-
-.estado-verde {
-    background: #ecfdf5;
-    color: #047857;
-}
-
-.estado-naranja {
-    background: #fff7ed;
-    color: #c2410c;
-}
-
-.estado-gris {
-    background: #f1f5f9;
-    color: #64748b;
-}
-
-.cantidad-movimiento {
-    font-size: calc(15px * var(--fc-font-scale, 1));
-    font-weight: 700;
-    white-space: nowrap;
-}
-
-.texto-verde {
-    color: #047857;
-}
-
-.texto-naranja {
-    color: #c2410c;
-}
-
-.unidad {
-    display: block;
-    margin-top: 3px;
-    color: #64748b;
-    font-size: calc(10px * var(--fc-font-scale, 1));
-}
-
-.stock-anterior {
-    color: #64748b;
-    font-size: calc(13px * var(--fc-font-scale, 1));
-}
-
-.stock-posterior {
-    display: inline-block;
-    min-width: 35px;
-    padding: 5px 9px;
-    border-radius: 7px;
-    background: var(--fc-light);
-    color: var(--fc-primary);
-    font-size: calc(13px * var(--fc-font-scale, 1));
-    font-weight: 700;
-    text-align: center;
-}
-
-/* RESPONSABLE */
-
-.responsable {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 125px;
-    font-size: calc(11px * var(--fc-font-scale, 1));
-}
-
-.usuario-icono {
-    display: grid;
-    place-items: center;
-    width: 28px;
-    height: 28px;
-    flex-shrink: 0;
-    border-radius: 50%;
-    background: #f1f5f9;
-    color: #64748b;
-}
-
-.usuario-icono svg {
-    width: 15px;
-    height: 15px;
-}
-
-.motivo {
-    min-width: 190px;
-    max-width: 300px;
-    line-height: 1.7;
-    overflow-wrap: anywhere;
-}
-
-.tabla-inferior {
-    padding: 16px 22px;
-    color: #64748b;
-    font-size: calc(11px * var(--fc-font-scale, 1));
-}
-
-/* SIN RESULTADOS */
-
-.sin-resultados {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 12px;
-    padding: 40px 20px;
-    text-align: center;
-}
-
-.icono-vacio {
-    display: grid;
-    place-items: center;
-    width: 55px;
-    height: 55px;
-    border-radius: 15px;
-    background: var(--fc-light);
-    color: var(--fc-accent);
-}
-
-.sin-resultados strong {
-    color: var(--fc-primary);
-    font-size: calc(15px * var(--fc-font-scale, 1));
-}
-
-.sin-resultados p {
-    color: #64748b;
-    font-size: calc(12px * var(--fc-font-scale, 1));
-}
-
-/* INFORMACIÓN COMPLEMENTARIA */
-
-.informacion-movimientos {
-    display: flex;
-    align-items: flex-start;
-    gap: 15px;
-    padding: 20px;
-    border: 1px solid var(--fc-border);
-    border-radius: 12px;
-    background: white;
-}
-
-.informacion-movimientos h3 {
-    margin-bottom: 8px;
-    color: var(--fc-primary);
-    font-size: calc(13px * var(--fc-font-scale, 1));
-    font-weight: 700;
-}
-
-.informacion-movimientos p {
-    color: #64748b;
-    font-size: calc(12px * var(--fc-font-scale, 1));
-    line-height: 1.8;
-}
-
-.informacion-movimientos p + p {
-    margin-top: 6px;
-}
-
-/* ANIMACIONES */
-
-.v-enter-active,
-.v-leave-active {
-    transition: opacity 0.25s, transform 0.25s;
-}
-
-.v-enter-from,
-.v-leave-to {
-    opacity: 0;
-    transform: translateY(-8px);
-}
-
-/* RESPONSIVE */
-
-@media (max-width: 1050px) {
-    .panel-fefo {
-        flex-wrap: wrap;
-    }
-
-    .boton-fefo {
-        margin-left: 85px;
-    }
-
-    .tarjeta-indicador {
-        padding: 16px;
-    }
-
-    .indicador-superior > span {
-        font-size: calc(11px * var(--fc-font-scale, 1));
-    }
-
-    .icono-indicador {
-        width: 34px;
-        height: 34px;
-    }
-}
-
-@media (max-width: 650px) {
-    .indicadores {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 10px;
-    }
-
-    .tarjeta-indicador:first-child {
-        grid-column: 1 / -1;
-    }
-
-    .cantidad {
-        font-size: calc(28px * var(--fc-font-scale, 1));
-    }
-
-    .panel-fefo {
-        padding: 18px;
-        gap: 13px;
-    }
-
-    .fefo-icono {
-        width: 45px;
-        height: 45px;
-    }
-
-    .fefo-icono svg {
-        width: 24px;
-        height: 24px;
-    }
-
-    .fefo-texto {
-        min-width: 180px;
-    }
-
-    .fefo-texto h2 {
-        font-size: calc(16px * var(--fc-font-scale, 1));
-    }
-
-    .boton-fefo {
-        width: 100%;
-        margin-left: 0;
-    }
-
-    .campos-grid {
-        grid-template-columns: 1fr;
-    }
-
-    .tarjeta-encabezado,
-    .formulario,
-    .filtros {
-        padding: 16px;
-    }
-
-    .buscador {
-        flex-basis: 100%;
-    }
-
-    .filtros select {
-        flex: 1;
-        min-width: 150px;
-    }
-
-    .acciones-formulario {
-        width: 100%;
-    }
-
-    .acciones-formulario button {
-        flex: 1;
-    }
-
-    .detalle-campo {
-        flex-wrap: wrap;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
-        transition: none !important;
-        animation: none !important;
-    }
-}
-
-/* FC-MOVIMIENTOS-COMPACTO */
-
-.modulo-movimientos {
-    gap: 16px;
-    container-type: inline-size;
-}
-
-.indicadores {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
-}
-
-.tarjeta-indicador {
-    grid-column: auto;
-    padding: 14px 16px;
-    border-radius: 11px;
-    background: white;
-    box-shadow: 0 2px 8px rgba(15, 23, 42, .025);
-}
-
-.tarjeta-indicador:first-child {
-    grid-column: auto;
-}
-
-.tarjeta-indicador:hover {
-    transform: none;
-    background: var(--fc-background);
-    border-color: var(--fc-accent);
-}
-
-.indicador-superior > span {
-    font-size: calc(12px * var(--fc-font-scale, 1));
-}
-
-.icono-indicador {
-    width: 34px;
-    height: 34px;
-    border-radius: 8px;
-}
-
-.icono-indicador svg {
-    width: 18px;
-    height: 18px;
-}
-
-.cantidad {
-    margin: 7px 0 3px;
-    font-size: calc(30px * var(--fc-font-scale, 1));
-    line-height: 1.2;
-}
-
-.indicador-inferior {
-    margin-top: 9px;
-    padding-top: 8px;
-    border-color: var(--fc-border);
-    font-size: calc(10px * var(--fc-font-scale, 1));
-}
-
-/* PANEL FEFO CLARO */
-
-.panel-fefo {
-    flex-wrap: wrap;
-    gap: 13px;
-    padding: 15px 18px;
-    border: 1px solid var(--fc-border);
-    border-radius: 10px;
-    background: var(--fc-light);
-    color: var(--fc-primary);
-}
-
-.panel-fefo::after {
-    display: none;
-    content: none;
-}
-
-.fefo-icono {
-    width: 42px;
-    height: 42px;
-    border: 1px solid var(--fc-border);
-    border-radius: 9px;
-    background: white;
-    color: var(--fc-accent);
-}
-
-.fefo-icono svg {
-    width: 23px;
-    height: 23px;
-}
-
-.fefo-texto {
-    min-width: 0;
-}
-
-.etiqueta-fefo {
-    font-size: calc(9px * var(--fc-font-scale, 1));
-    letter-spacing: .7px;
-}
-
-.fefo-texto h2 {
-    margin: 3px 0;
-    font-size: calc(15px * var(--fc-font-scale, 1));
-}
-
-.fefo-texto p {
-    color: #526174;
-    font-size: calc(11px * var(--fc-font-scale, 1));
-    line-height: 1.6;
-}
-
-.boton-fefo {
-    width: auto;
-    margin-left: 0;
-    padding: 9px 12px;
-    border: 1px solid var(--fc-border);
-    border-radius: 7px;
-    background: white;
-    color: var(--fc-primary);
-}
-
-.boton-fefo:hover {
-    background: var(--fc-background);
-}
-
-/* TARJETAS Y FORMULARIOS */
-
-.tarjeta {
-    border-radius: 11px;
-    box-shadow: 0 2px 8px rgba(15, 23, 42, .025);
-}
-
-.tarjeta-encabezado {
-    padding: 16px 18px;
-    gap: 12px;
-    border-color: var(--fc-border);
-}
-
-.icono-seccion {
-    width: 34px;
-    height: 34px;
-    border-radius: 8px;
-}
-
-.icono-seccion svg {
-    width: 18px;
-    height: 18px;
-}
-
-.formulario {
-    padding: 18px;
-}
-
-.titulo-grupo {
-    margin-bottom: 14px;
-    padding: 10px 12px;
-    border: none;
-    border-radius: 6px;
-    background: var(--fc-light);
-}
-
-.campos-grid {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-    gap: 15px;
-}
-
-.campo label {
-    margin-bottom: 6px;
-}
-
-.campo input,
-.campo select,
-.campo textarea,
-.filtros select {
-    min-height: 39px;
-    padding: 9px 12px;
-    border-color: var(--fc-border);
-    border-radius: 7px;
-}
-
-.campo textarea {
-    min-height: 78px;
-}
-
-.campo .input-error {
-    border-color: #ef4444;
-}
-
-.detalle-medicamento {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    margin-top: 8px;
-    padding: 10px 12px;
-    border: 1px solid var(--fc-border);
-    border-radius: 7px;
-    background: var(--fc-background);
-    font-size: calc(12px * var(--fc-font-scale, 1));
-}
-
-.detalle-medicamento strong {
-    color: var(--fc-primary);
-}
-
-.detalle-medicamento span {
-    color: #64748b;
-    line-height: 1.5;
-}
-
-.aviso-formulario {
-    margin-top: 16px;
-    padding: 12px;
-}
-
-.formulario-inferior {
-    margin-top: 16px;
-    padding-top: 14px;
-    border-color: var(--fc-border);
-}
-
-.boton-principal,
-.boton-secundario {
-    padding: 10px 15px;
-    border-radius: 7px;
-}
-
-/* FILTROS Y TABLA */
-
-.filtros {
-    padding: 13px 18px;
-    gap: 10px;
-}
-
-.buscador {
-    border-color: var(--fc-border);
-    border-radius: 7px;
-}
-
-.buscador input {
-    min-height: 39px;
-}
-
-.tabla {
-    min-width: 1280px;
-    font-size: calc(12px * var(--fc-font-scale, 1));
-}
-
-.tabla th {
-    padding: 11px 10px;
-}
-
-.tabla td {
-    padding: 11px 10px;
-}
-
-.codigo-interno {
-    display: inline-block;
-    padding: 5px 8px;
-    border-radius: 5px;
-    background: var(--fc-light);
-    color: var(--fc-primary);
-    font-size: calc(11px * var(--fc-font-scale, 1));
-    font-weight: 700;
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
-}
-
-.codigo-lote {
-    display: block;
-    margin-bottom: 5px;
-    color: var(--fc-accent);
-    font-size: calc(10px * var(--fc-font-scale, 1));
-    font-weight: 700;
-}
-
-.numero-lote {
-    border-color: var(--fc-border);
-    background: var(--fc-background);
-}
-
-.ubicacion-movimiento {
-    min-width: 115px;
-}
-
-.ubicacion-movimiento strong {
-    display: block;
-    color: var(--fc-primary);
-    font-size: calc(11px * var(--fc-font-scale, 1));
-}
-
-.ubicacion-movimiento small {
-    display: block;
-    margin-top: 4px;
-    color: #64748b;
-    font-size: calc(10px * var(--fc-font-scale, 1));
-}
-
-.medicamento-icono {
-    width: 28px;
-    height: 28px;
-    border-radius: 7px;
-}
-
-.medicamento-nombre {
-    gap: 7px;
-}
-
-.medicamento-nombre .contenido-medicamento {
-    color: var(--fc-accent);
-    font-weight: 600;
-    line-height: 1.5;
-}
-
-.motivo {
-    min-width: 150px;
-    max-width: 240px;
-    line-height: 1.5;
-}
-
-.tabla-inferior {
-    padding: 12px 18px;
-}
-
-.informacion-movimientos {
-    padding: 14px 16px;
-    gap: 12px;
-    border-radius: 10px;
-}
-
-@container (max-width: 700px) {
-    .indicadores {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .tarjeta-indicador:first-child {
-        grid-column: 1 / -1;
-    }
-
-    .campos-grid {
-        grid-template-columns: 1fr;
-    }
-
-    .boton-fefo {
-        width: 100%;
-    }
-}
-
-@container (max-width: 350px) {
-    .indicadores {
-        grid-template-columns: 1fr;
-    }
-
-    .buscador {
-        min-width: 0;
-        flex-basis: 100%;
-    }
-}
-
-/* FC-HOMOLOGACION-VISUAL */
-
-/* Tarjetas y paneles principales */
-
-:is(.tarjeta, .panel, .fc-card, .panel-filtros) {
-    background: #ffffff !important;
-    border: 1px solid var(--fc-border) !important;
-    border-radius: 8px !important;
-    box-shadow: 0 2px 5px rgba(15, 23, 42, .025) !important;
-}
-
-/* Encabezados */
-
-h2 {
-    color: var(--fc-primary);
-    font-size: calc(18px * var(--fc-font-scale, 1));
-    font-weight: 700;
-    letter-spacing: -.2px;
-}
-
-h3 {
-    font-weight: 700;
-    letter-spacing: 0;
-}
-
-/* Indicadores */
-
-.indicadores {
-    gap: 14px !important;
-}
-
-.indicadores > :is(article, .indicador, .tarjeta-indicador) {
-    background: #ffffff !important;
-    border: 1px solid var(--fc-border) !important;
-    border-radius: 8px !important;
-    box-shadow: none !important;
-}
-
-/* Botones principales */
-
-:is(.boton-principal, .btn-primary, .fc-btn-primary) {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    min-height: 44px;
-    padding: 10px 18px;
-    background: var(--fc-accent) !important;
-    color: #ffffff !important;
-    border: 1px solid var(--fc-accent) !important;
-    border-radius: 5px !important;
-    font-weight: 700;
-    box-shadow: none !important;
-}
-
-:is(.boton-principal, .btn-primary, .fc-btn-primary):hover:not(:disabled) {
-    background: var(--fc-hover) !important;
-}
-
-/* Botones secundarios */
-
-:is(.boton-secundario, .btn-secondary, .fc-btn-secondary) {
-    min-height: 40px;
-    background: #ffffff;
-    border: 1px solid var(--fc-border);
-    border-radius: 5px !important;
-    color: var(--fc-primary);
-    box-shadow: none !important;
-}
-
-/* Formularios */
-
-input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="file"]),
-select,
-textarea {
-    border-radius: 3px !important;
-    font-family: inherit;
-    font-size: calc(13px * var(--fc-font-scale, 1));
-}
-
-input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="file"]),
-select {
-    min-height: 42px;
-}
-
-:is(input, select, textarea):focus-visible {
-    outline: 2px solid var(--fc-accent);
-    outline-offset: 1px;
-}
-
-label {
-    font-weight: 600;
-}
-
-/* Tablas */
-
-table {
-    border-collapse: collapse;
-    font-size: calc(13px * var(--fc-font-scale, 1));
-}
-
-thead th {
-    background: var(--fc-light) !important;
-    color: var(--fc-primary) !important;
-    font-weight: 700;
-    padding: 13px 14px;
-    border-bottom: 1px solid var(--fc-border);
-}
-
-tbody td {
-    padding: 13px 14px;
-    border-bottom: 1px solid #edf1f5;
-}
-
-tbody tr:hover {
-    background-color: var(--fc-background);
-}
-
-/* Accesibilidad */
-
-button:disabled {
-    cursor: not-allowed;
-    opacity: .55;
-}
-
-button:focus-visible,
-a:focus-visible {
-    outline: 2px solid var(--fc-accent);
-    outline-offset: 3px;
-}
-
-@media (max-width: 768px) {
-    .indicadores {
-        gap: 10px !important;
-    }
-
-    :is(.boton-principal, .btn-primary, .fc-btn-primary) {
-        max-width: 100%;
-    }
-}
-
-
-/* FC-DISENO-UNIFICADO-FINAL */
-
-:is(.indicadores, .indicadores-grid, .resumen) {
-    display: grid !important;
-    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)) !important;
-    gap: 16px !important;
-    margin-bottom: 24px !important;
-    align-items: stretch !important;
-}
-
-:is(.indicadores, .indicadores-grid, .resumen)
-> :is(.tarjeta-indicador, .indicador-card, .indicador, article) {
-    background: #ffffff !important;
-    border: 1px solid var(--fc-border) !important;
-    border-radius: 8px !important;
-    padding: 18px !important;
-    min-height: 142px !important;
-    height: auto !important;
-    box-shadow: none !important;
-    text-align: left !important;
-    position: relative;
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 8px !important;
-    box-sizing: border-box;
-}
-
-.indicador-superior {
-    display: flex !important;
-    justify-content: space-between !important;
-    align-items: center !important;
-    gap: 10px !important;
-    min-height: 36px;
-    margin-bottom: 2px !important;
-}
-
-.indicador-superior > span,
-.indicador-titulo {
-    font-size: calc(13px * var(--fc-font-scale, 1)) !important;
-    font-weight: 600 !important;
-    color: #475569 !important;
-}
-
-:is(.icono-indicador, .indicador-icono) {
-    width: 36px !important;
-    height: 36px !important;
-    min-width: 36px !important;
-    border-radius: 7px !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-}
-
-:is(.icono-indicador, .indicador-icono) svg {
-    width: 20px !important;
-    height: 20px !important;
-}
-
-:is(.tarjeta-indicador, .indicador-card, .indicador)
-:is(strong, .cantidad, .valor-indicador, .indicador-numero) {
-    font-size: calc(28px * var(--fc-font-scale, 1)) !important;
-    font-weight: 700 !important;
-    line-height: 1.2 !important;
-    margin: 0 !important;
-}
-
-:is(.tarjeta-indicador, .indicador-card, .indicador)
-:is(small, .descripcion-indicador, .indicador-descripcion) {
-    font-size: calc(12px * var(--fc-font-scale, 1)) !important;
-    line-height: 1.5 !important;
-    color: #64748b !important;
-}
-
-.tarjeta-indicador > p {
-    font-size: calc(12px * var(--fc-font-scale, 1)) !important;
-    color: #64748b !important;
-    margin: 0 !important;
-    line-height: 1.5 !important;
-}
-
-:is(.indicadores, .indicadores-grid)
-> button:not(:disabled):hover {
-    border-color: var(--fc-accent) !important;
-    background: var(--fc-light) !important;
-}
-
-:is(.indicadores, .indicadores-grid)
-> :is(.seleccionado, .indicador-activo, [aria-pressed="true"]) {
-    border-color: var(--fc-accent) !important;
-    background: var(--fc-light) !important;
-}
-
-:is(.tarjeta, .panel, .fc-card, .panel-filtros) {
-    border-radius: 8px !important;
-    box-shadow: none !important;
-}
-
-:is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select, textarea) {
-    border-radius: 3px !important;
-    font-family: inherit !important;
-}
-
-:is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select) {
-    min-height: 42px;
-}
-
-table {
-    border-collapse: collapse !important;
-    font-size: calc(13px * var(--fc-font-scale, 1)) !important;
-}
-
-thead th {
-    background: var(--fc-light) !important;
-    color: var(--fc-primary) !important;
-    font-weight: 700 !important;
-    padding: 13px 14px !important;
-}
-
-tbody td {
-    padding: 13px 14px !important;
-    border-bottom: 1px solid var(--fc-border) !important;
-}
-
-@media (max-width: 650px) {
-    :is(.indicadores, .indicadores-grid, .resumen) {
-        grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)) !important;
-        gap: 10px !important;
-    }
-}
-
-
-/* FC-INTERFAZ-PREMIUM */
-
-:is(.titulo-seccion, .titulo-formulario,
-    .titulo-subseccion, .subtitulo-formulario, .titulo-grupo) {
-    display: flex !important;
-    align-items: center !important;
-    gap: 12px !important;
-    padding: 14px 17px !important;
-    margin-top: 14px !important;
-    margin-bottom: 16px !important;
-    background: linear-gradient(105deg, var(--fc-light), #fff) !important;
-    color: var(--fc-primary) !important;
-    border: 1px solid var(--fc-border) !important;
-    border-left: 4px solid var(--fc-accent) !important;
-    border-radius: 6px !important;
-    font-size: calc(14px * var(--fc-font-scale, 1)) !important;
-    font-weight: 800 !important;
-    grid-column: 1 / -1;
-    box-sizing: border-box;
-}
-
-:is(.titulo-seccion, .titulo-formulario,
-    .titulo-subseccion, .subtitulo-formulario, .titulo-grupo) svg {
-    width: 22px !important;
-    height: 22px !important;
-    min-width: 22px !important;
-    fill: none !important;
-    stroke: currentColor !important;
-    stroke-width: 1.7 !important;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
-
-:is(.tarjeta-encabezado, .encabezado-tarjeta,
-    .encabezado-panel, .panel-encabezado,
-    .encabezado-formulario, .modal-encabezado) {
-    background: linear-gradient(110deg, var(--fc-light), white) !important;
-    border-bottom: 1px solid var(--fc-border) !important;
-    padding: 20px 23px !important;
-    border-radius: 9px 9px 0 0;
-}
-
-:is(.tarjeta-encabezado, .encabezado-tarjeta,
-    .encabezado-panel, .panel-encabezado,
-    .encabezado-formulario, .modal-encabezado) h2 {
-    color: var(--fc-primary) !important;
-    font-weight: 800 !important;
-    font-size: calc(18px * var(--fc-font-scale, 1)) !important;
-}
-
-:is(.icono-seccion, .icono-formulario, .icono-panel) {
-    width: 43px !important;
-    height: 43px !important;
-    min-width: 43px !important;
-    background: white !important;
-    border: 1px solid var(--fc-border);
-    border-radius: 8px !important;
-    color: var(--fc-accent) !important;
-}
-
-:is(.tarjeta, .panel, .fc-card) {
-    box-shadow: 0 4px 16px #243b5309 !important;
-    border-radius: 10px !important;
-}
-
-:is(.tarjeta-indicador, .indicador-card, .indicador) {
-    border-top: 3px solid var(--fc-accent) !important;
-    box-shadow: 0 3px 12px #243b5309 !important;
-}
-
-:is(.icono-indicador, .indicador-icono) {
-    border: 1px solid var(--fc-border);
-}
-
-tbody tr:hover {
-    background: var(--fc-background);
-}
-
-:is(.boton-principal, .fc-btn-primary, .boton-principal-convenios) {
-    box-shadow: 0 3px 7px #243b5318;
-    font-weight: 700 !important;
-    border-radius: 6px !important;
-}
-
-@media (max-width: 650px) {
-    :is(.titulo-seccion, .titulo-formulario,
-        .titulo-subseccion, .subtitulo-formulario, .titulo-grupo) {
-        padding: 12px !important;
-    }
-}
-
-
-/* FC-MOVIMIENTOS-DEFINITIVO */
-
-.modulo-movimientos {
-    display: flex;
-    flex-direction: column;
-    gap: 22px;
-}
-
-/* Encabezado principal */
-
-.modulo-movimientos :deep(.fc-modulo-banner) {
-    margin-bottom: 0 !important;
-    padding: 25px 28px !important;
-    border: 1px solid var(--fc-border);
-    border-radius: 9px !important;
-    background: linear-gradient(
-        110deg, var(--fc-light), white
-    ) !important;
-    box-shadow: 0 3px 12px #243b5308;
-}
-
-.modulo-movimientos :deep(.fc-modulo-banner h2) {
-    font-size: calc(26px * var(--fc-font-scale, 1));
-    font-weight: 800;
-}
-
-/* Indicadores interactivos */
-
-.modulo-movimientos .indicadores {
-    display: grid;
-    grid-template-columns: repeat(
-        auto-fit, minmax(165px, 1fr)
-    ) !important;
-    gap: 16px !important;
-    margin: 0 !important;
-}
-
-.modulo-movimientos .tarjeta-indicador {
-    min-height: 155px !important;
-    padding: 20px !important;
-    background: white !important;
-    border: 1px solid var(--fc-border) !important;
-    border-radius: 10px !important;
-    box-shadow: 0 4px 14px #243b5309 !important;
-    text-align: left;
-    cursor: pointer;
-    transition: background .2s, border-color .2s;
-}
-
-/* Sin líneas superiores */
-
-.modulo-movimientos .tarjeta-indicador::before,
-.modulo-movimientos .tarjeta-indicador::after {
-    display: none !important;
-    content: none !important;
-}
-
-.modulo-movimientos .tarjeta-indicador:hover {
-    border-color: var(--fc-accent) !important;
-    background: var(--fc-background) !important;
-}
-
-.modulo-movimientos .tarjeta-indicador.seleccionado {
-    border-color: var(--fc-accent) !important;
-    background: var(--fc-light) !important;
-    box-shadow: 0 0 0 1px var(--fc-accent) !important;
-}
-
-.modulo-movimientos .tarjeta-indicador:focus-visible {
-    outline: 2px solid var(--fc-accent);
-    outline-offset: 3px;
-}
-
-.modulo-movimientos .indicador-superior {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    min-height: 43px;
-    gap: 10px;
-}
-
-.modulo-movimientos .indicador-superior > span {
-    color: #475569;
-    font-weight: 700;
-}
-
-.modulo-movimientos .icono-indicador {
-    width: 43px !important;
-    height: 43px !important;
-    min-width: 43px;
-    border-radius: 8px !important;
-}
-
-.modulo-movimientos .icono-indicador svg {
-    width: 23px;
-    height: 23px;
-}
-
-.modulo-movimientos .cantidad {
-    font-size: calc(32px * var(--fc-font-scale, 1)) !important;
-    line-height: 1.2;
-}
-
-.modulo-movimientos .tarjeta-indicador p {
-    font-size: calc(12px * var(--fc-font-scale, 1));
-    line-height: 1.5;
-}
-
-.modulo-movimientos .indicador-inferior {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding-top: 12px;
-    margin-top: 12px;
-    border-top: 1px solid var(--fc-border);
-    color: var(--fc-accent);
-    font-size: calc(11px * var(--fc-font-scale, 1));
-}
-
-.modulo-movimientos .indicador-inferior svg {
-    width: 17px;
-    height: 17px;
-}
-
-/* Panel FEFO */
-
-.modulo-movimientos .panel-fefo {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 18px;
-    padding: 20px 24px !important;
-    background: white !important;
-    border: 1px solid var(--fc-border) !important;
-    border-radius: 10px !important;
-    color: var(--fc-primary) !important;
-    box-shadow: 0 4px 14px #243b5309;
-}
-
-.modulo-movimientos .fefo-icono {
-    display: grid;
-    place-items: center;
-    flex-shrink: 0;
-    width: 48px;
-    height: 48px;
-    background: var(--fc-light) !important;
-    color: var(--fc-primary) !important;
-    border: 1px solid var(--fc-border);
-    border-radius: 8px;
-}
-
-.modulo-movimientos .fefo-texto {
-    flex: 1;
-    min-width: 180px;
-}
-
-.modulo-movimientos .fefo-texto h2 {
-    color: var(--fc-primary) !important;
-    font-size: calc(17px * var(--fc-font-scale, 1));
-    font-weight: 800;
-    margin: 0 0 6px;
-}
-
-.modulo-movimientos .fefo-texto p {
-    color: #64748b !important;
-    font-size: calc(13px * var(--fc-font-scale, 1));
-    line-height: 1.6;
-    margin: 0;
-}
-
-.modulo-movimientos .boton-fefo {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    min-height: 44px;
-    padding: 10px 16px;
-    background: var(--fc-light) !important;
-    border: 1px solid var(--fc-border);
-    border-radius: 6px;
-    color: var(--fc-primary) !important;
-    font-weight: 700;
-    text-decoration: none;
-}
-
-.modulo-movimientos .boton-fefo svg {
-    width: 18px;
-    height: 18px;
-}
-
-/* Historial de movimientos */
-
-.modulo-movimientos .tarjeta {
-    margin: 0 !important;
-    background: white;
-    border: 1px solid var(--fc-border) !important;
-    border-radius: 10px !important;
-    box-shadow: 0 4px 14px #243b5309 !important;
-    overflow: hidden;
-}
-
-.modulo-movimientos .tarjeta-encabezado {
-    padding: 20px 24px !important;
-    background: linear-gradient(
-        110deg, var(--fc-light), white
-    ) !important;
-    border-bottom: 1px solid var(--fc-border);
-}
-
-.modulo-movimientos .tarjeta-encabezado h2 {
-    color: var(--fc-primary);
-    font-size: calc(18px * var(--fc-font-scale, 1));
-    font-weight: 800;
-}
-
-.modulo-movimientos .icono-seccion {
-    width: 43px !important;
-    height: 43px !important;
-    background: white;
-    color: var(--fc-primary);
-    border: 1px solid var(--fc-border);
-    border-radius: 8px !important;
-}
-
-.modulo-movimientos .filtros {
-    padding: 20px 24px;
-    background: white;
-    border-bottom: 1px solid var(--fc-border);
-}
-
-.modulo-movimientos .filtros :is(input, select) {
-    min-height: 44px;
-    background: white;
-    border: 1px solid var(--fc-border);
-    border-radius: 5px !important;
-}
-
-.modulo-movimientos thead th {
-    padding: 15px !important;
-    background: var(--fc-light) !important;
-    color: var(--fc-primary) !important;
-    font-weight: 800;
-    white-space: nowrap;
-}
-
-.modulo-movimientos tbody td {
-    padding: 16px 15px !important;
-    vertical-align: middle;
-}
-
-.modulo-movimientos tbody tr:nth-child(even) {
-    background: var(--fc-background);
-}
-
-.modulo-movimientos tbody tr:hover {
-    background: var(--fc-light);
-}
-
-.modulo-movimientos .tabla-inferior {
-    padding: 15px 24px;
-    background: var(--fc-background);
-    border-top: 1px solid var(--fc-border);
-}
-
-/* Formulario emergente */
-
-.mov-modal-interior {
-    display: block !important;
-    width: 100%;
-    padding: 0 !important;
-    margin: 0 !important;
-    background: white;
-    box-sizing: border-box;
-}
-
-.mov-modal-interior .formulario {
-    padding: 24px !important;
-    margin: 0 !important;
-}
-
-.mov-seccion {
-    display: flex;
-    align-items: center;
-    gap: 13px;
-    padding: 14px 16px;
-    margin-bottom: 20px;
-    background: var(--fc-light);
-    border: 1px solid var(--fc-border);
-    border-radius: 6px;
-}
-
-.mov-seccion-icono {
-    display: grid;
-    place-items: center;
-    width: 38px;
-    height: 38px;
-    flex-shrink: 0;
-    background: white;
-    color: var(--fc-primary);
-    border: 1px solid var(--fc-border);
-    border-radius: 6px;
-}
-
-.mov-seccion-icono svg {
-    width: 22px;
-    height: 22px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.7;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
-
-.mov-seccion h3 {
-    margin: 0;
-    color: var(--fc-primary);
-    font-size: calc(14px * var(--fc-font-scale, 1));
-    font-weight: 800;
-}
-
-.mov-seccion p {
-    margin: 5px 0 0;
-    color: #64748b;
-    font-size: calc(12px * var(--fc-font-scale, 1));
-}
-
-.mov-modal-interior .campos-grid {
-    gap: 18px 20px;
-}
-
-.mov-modal-interior .campo label {
-    color: #334155;
-    font-weight: 700;
-    margin-bottom: 8px;
-}
-
-.mov-modal-interior .campo :is(input, select, textarea) {
-    min-height: 44px;
-    border: 1px solid #CBD5E1;
-    border-radius: 5px !important;
-    box-sizing: border-box;
-}
-
-.mov-modal-interior .campo :is(input, select, textarea):focus {
-    outline: none;
-    border-color: var(--fc-accent);
-    box-shadow: 0 0 0 3px var(--fc-light);
-}
-
-.mov-modal-interior .campo .input-error {
-    border-color: #DC2626 !important;
-}
-
-.mov-modal-interior .formulario-inferior {
-    border-top: 1px solid var(--fc-border);
-    padding-top: 18px;
-    margin-top: 22px;
-}
-
-.mov-modal-interior .acciones-formulario {
-    display: flex;
-    justify-content: flex-end;
-    gap: 12px;
-    flex-wrap: wrap;
-}
-
-@media (max-width: 650px) {
-    .mov-modal-interior .formulario {
-        padding: 15px !important;
-    }
-
-    .mov-modal-interior .campos-grid {
-        grid-template-columns: 1fr !important;
-    }
-
-    .modulo-movimientos .indicadores {
-        grid-template-columns: repeat(
-            auto-fit, minmax(140px, 1fr)
-        ) !important;
-    }
-}
-
-
-/* FC-MOVIMIENTOS-ANALITICA */
-
-.mov-banner {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-    padding: 24px 28px;
-    background: linear-gradient(
-        110deg,
-        var(--fc-light),
-        var(--fc-background)
-    );
-    border: 1px solid var(--fc-border);
-    border-radius: 10px;
-}
-
-.mov-banner-superior,
-.mov-banner-centro,
-.mov-banner-inferior,
-.mov-banner-titulo,
-.mov-banner-seguridad {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-}
-
-.mov-banner-superior,
-.mov-banner-centro,
-.mov-banner-inferior {
-    justify-content: space-between;
-}
-
-.mov-entorno {
-    background: white;
-    color: var(--fc-primary);
-    border: 1px solid var(--fc-border);
-    border-radius: 5px;
-    padding: 9px 12px;
-    font-size: 11px;
-    font-weight: 800;
-    letter-spacing: .3px;
-}
-
-.mov-entorno::before {
-    content: '';
-    display: inline-block;
-    width: 6px;
-    height: 6px;
-    background: var(--fc-accent);
-    margin-right: 7px;
-}
-
-.mov-categoria {
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: .7px;
-    color: var(--fc-primary);
-}
-
-.mov-banner-texto {
-    flex: 1;
-    min-width: 0;
-}
-
-.mov-banner-titulo h1 {
-    margin: 0;
-    font-size: calc(27px * var(--fc-font-scale, 1));
-    font-weight: 800;
-    color: var(--fc-primary);
-}
-
-.mov-banner-texto p {
-    margin: 13px 0 0;
-    color: #526779;
-    line-height: 1.6;
-}
-
-.mov-banner-icono,
-.mov-grafico-icono {
-    display: grid;
-    place-items: center;
-    width: 48px;
-    height: 48px;
-    flex-shrink: 0;
-    background: white;
-    border: 1px solid var(--fc-border);
-    border-radius: 8px;
-    color: var(--fc-primary);
-}
-
-.mov-banner-icono svg,
-.mov-grafico-icono svg,
-.mov-banner-seguridad svg,
-.mov-cerrar svg,
-.mov-ver-detalle svg {
-    width: 22px;
-    height: 22px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.7;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
-
-.mov-ilustracion {
-    width: 145px;
-    height: 106px;
-    flex-shrink: 0;
-    color: var(--fc-accent);
-}
-
-.mov-banner-inferior {
-    padding-top: 18px;
-    border-top: 1px solid var(--fc-border);
-}
-
-.mov-banner-seguridad {
-    color: var(--fc-primary);
-    font-size: 12px;
-    font-weight: 700;
-    gap: 8px;
-}
-
-.mov-banner-inferior .boton-principal {
-    min-height: 46px;
-    min-width: 175px;
-}
-
-/* Indicadores sin líneas superiores */
-
-.modulo-movimientos .indicadores {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-}
-
-.modulo-movimientos .indicadores > .tarjeta-indicador {
-    border-top: 1px solid var(--fc-border) !important;
-    min-height: 155px !important;
-}
-
-.modulo-movimientos .indicadores > .tarjeta-indicador[aria-pressed="true"] {
-    border-color: var(--fc-accent) !important;
-}
-
-/* Formulario desplegable */
-
-.mov-formulario-integrado {
-    scroll-margin-top: 100px;
-}
-
-.mov-formulario-header {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    padding: 20px 24px;
-    background: linear-gradient(
-        110deg,
-        var(--fc-light),
-        var(--fc-background)
-    );
-    border-bottom: 1px solid var(--fc-border);
-}
-
-.mov-formulario-titulo {
-    flex: 1;
-    min-width: 0;
-}
-
-.mov-formulario-titulo h2 {
-    margin: 0;
-    font-size: calc(19px * var(--fc-font-scale, 1));
-    font-weight: 800;
-    color: var(--fc-primary);
-}
-
-.mov-formulario-titulo p {
-    margin: 6px 0 0;
-    color: #64748b;
-    font-size: 13px;
-}
-
-.mov-cerrar {
-    display: grid;
-    place-items: center;
-    width: 36px;
-    height: 36px;
-    background: white;
-    border: 1px solid var(--fc-border);
-    border-radius: 6px;
-    color: var(--fc-primary);
-    cursor: pointer;
-}
-
-.mov-formulario-integrado .formulario-inferior {
-    position: static !important;
-}
-
-.mov-formulario-integrado .titulo-grupo {
-    margin-top: 0 !important;
-    border-left: 1px solid var(--fc-border) !important;
-}
-
-/* Gráficos */
-
-.mov-graficos {
-    display: grid;
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-    gap: 18px;
-}
-
-.mov-grafico {
-    background: white;
-    border: 1px solid var(--fc-border);
-    border-radius: 10px;
-    box-shadow: 0 3px 12px #243b5309;
-    overflow: hidden;
-    min-width: 0;
-}
-
-.mov-grafico-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 19px 22px;
-    border-bottom: 1px solid var(--fc-border);
-}
-
-.mov-grafico-header h2 {
-    margin: 0;
-    font-size: calc(16px * var(--fc-font-scale, 1));
-    color: var(--fc-primary);
-    font-weight: 800;
-}
-
-.mov-grafico-header p {
-    margin: 6px 0 0;
-    font-size: 12px;
-    color: #64748b;
-}
-
-.mov-grafico-icono {
-    width: 38px;
-    height: 38px;
-    background: var(--fc-light);
-}
-
-.mov-grafico-cuerpo {
-    padding: 18px 22px;
-}
-
-.mov-barras {
-    display: block;
-    width: 100%;
-    height: auto;
-}
-
-.mov-eje {
-    fill: #64748b;
-    font-size: 10px;
-}
-
-.mov-leyenda {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 22px;
-    font-size: 12px;
-    color: #64748b;
-}
-
-.mov-leyenda span,
-.mov-distribucion-item > span {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.mov-punto-entrada,
-.mov-punto-salida {
-    display: inline-block;
-    width: 10px;
-    height: 10px;
-    border-radius: 3px;
-    flex-shrink: 0;
-}
-
-.mov-punto-entrada {
-    background: var(--fc-accent);
-}
-
-.mov-punto-salida {
-    background: var(--fc-decoracion, #91C0DA);
-}
-
-.mov-distribucion {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 22px;
-    padding: 22px;
-    min-height: 220px;
-}
-
-.mov-dona {
-    width: 52%;
-    max-width: 200px;
-}
-
-.mov-dona-total {
-    fill: var(--fc-primary);
-    font-size: 27px;
-    font-weight: 800;
-    text-anchor: middle;
-}
-
-.mov-dona-texto {
-    fill: #64748b;
-    font-size: 11px;
-    text-anchor: middle;
-}
-
-.mov-distribucion-datos {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-}
-
-.mov-distribucion-item {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-}
-
-.mov-distribucion-item span {
-    color: #475569;
-    font-size: 13px;
-}
-
-.mov-distribucion-item strong {
-    color: var(--fc-primary);
-    font-size: 25px;
-    font-weight: 800;
-}
-
-.mov-distribucion-item small {
-    color: #64748b;
-    font-size: 11px;
-}
-
-/* Consulta de detalles */
-
-.mov-ver-detalle {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-    padding: 8px 12px;
-    background: var(--fc-light);
-    color: var(--fc-primary);
-    border: 1px solid var(--fc-border);
-    border-radius: 5px;
-    font-family: inherit;
-    font-size: 12px;
-    font-weight: 700;
-    white-space: nowrap;
-    cursor: pointer;
-}
-
-.mov-ver-detalle svg {
-    width: 17px;
-    height: 17px;
-}
-
-.mov-ver-detalle:hover {
-    border-color: var(--fc-accent);
-}
-
-.mov-detalle {
-    scroll-margin-top: 100px;
-}
-
-.mov-detalle-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 15px;
-    padding: 24px;
-}
-
-.mov-detalle-grid > div {
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
-    padding: 16px;
-    border: 1px solid var(--fc-border);
-    background: var(--fc-background);
-    border-radius: 7px;
-    overflow-wrap: anywhere;
-}
-
-.mov-detalle-grid span,
-.mov-detalle-grid small {
-    color: #64748b;
-    font-size: 12px;
-}
-
-.mov-detalle-grid strong {
-    color: var(--fc-primary);
-    font-size: 14px;
-}
-
-.mov-detalle-motivo {
-    grid-column: 1 / -1;
-}
-
-/* Transiciones */
-
-.mov-desplegar-enter-active,
-.mov-desplegar-leave-active {
-    transition: opacity .2s ease, transform .2s ease;
-}
-
-.mov-desplegar-enter-from,
-.mov-desplegar-leave-to {
-    opacity: 0;
-    transform: translateY(-6px);
-}
-
-@media (max-width: 950px) {
-    .mov-graficos {
-        grid-template-columns: 1fr;
-    }
-
-    .mov-detalle-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}
-
-@media (max-width: 650px) {
-    .mov-banner {
-        padding: 18px;
-    }
-
-    .mov-categoria,
-    .mov-ilustracion {
-        display: none;
-    }
-
-    .mov-banner-inferior {
-        flex-wrap: wrap;
-    }
-
-    .modulo-movimientos .indicadores {
-        grid-template-columns: 1fr !important;
-    }
-
-    .mov-detalle-grid {
-        grid-template-columns: 1fr;
-        padding: 16px;
-    }
-
-    .mov-formulario-header {
-        padding: 16px;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .mov-desplegar-enter-active,
-    .mov-desplegar-leave-active {
-        transition: none;
-    }
-}
-
-
-/* FC-NAVEGACION-MOVIMIENTOS */
-
-.mov-banner {
-    overflow: visible !important;
-    position: relative;
-    z-index: 10;
-}
-
-.mov-banner .fc-navegacion-modulo {
-    margin-top: -5px;
-    margin-bottom: -5px;
-}
-
-
-/* FC-BANNER-MOVIMIENTOS-LIMPIO */
-
-.mov-banner .mov-banner-texto {
-    width: 100%;
-    max-width: none;
-}
-
-.mov-banner .mov-banner-texto p {
-    max-width: none !important;
-    width: 100%;
-    margin: 14px 0 0;
-    font-size: calc(14px * var(--fc-font-scale, 1));
-    line-height: 1.7;
-    color: #526779;
-}
-
-.mov-banner .mov-banner-centro {
-    display: block;
-}
-
-.mov-banner .mov-ilustracion {
-    display: none !important;
-}
-
-
-/* FC-BOTON-ANCHO-COMPLETO */
-
-.mov-banner .mov-banner-inferior {
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: stretch !important;
-    gap: 16px;
-    width: 100%;
-}
-
-.mov-banner .mov-banner-seguridad {
-    justify-content: flex-start;
-}
-
-.mov-banner .mov-banner-inferior button {
-    display: flex !important;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    width: 100% !important;
-    max-width: none !important;
-    min-height: 52px !important;
-    box-sizing: border-box;
-    font-size: calc(15px * var(--fc-font-scale, 1));
-    font-weight: 700;
-    border-radius: 6px;
-    margin: 0 !important;
-}
-
-.mov-banner .mov-banner-inferior button svg {
-    width: 21px;
-    height: 21px;
-}
-
-
-
-/* FC-HOMOLOGACION-CONVENIOS */
-
-.indicadores,
-.indicadores-grid {
-    gap: 16px !important;
-    margin-bottom: 24px;
-}
-
-.indicadores > :is(article, button, .indicador),
-.indicadores-grid > :is(article, button, .indicador),
-.tarjeta-indicador,
-.indicador-card {
-    background: #FFFFFF !important;
-    border: 1px solid var(--fc-border) !important;
-    border-radius: 9px !important;
-    box-shadow: 0 3px 12px #243b5308 !important;
-    box-sizing: border-box;
-}
-
-:is(.tarjeta-indicador, .indicador-card, .indicador)::before {
-    content: none !important;
-    display: none !important;
-}
-
-.indicadores > button:hover,
-.indicadores-grid > button:hover {
-    background: var(--fc-light) !important;
-    border-color: var(--fc-accent) !important;
-}
-
-.indicadores > button[aria-pressed="true"],
-.indicadores > .indicador-activo,
-.indicadores > .seleccionado,
-.indicadores > .indicador-seleccionado {
-    background: var(--fc-light) !important;
-    border-color: var(--fc-accent) !important;
-}
-
-:is(.icono-indicador, .indicador-icono) {
-    border-radius: 8px !important;
-}
-
-:is(.tarjeta, .panel, .fc-card) {
-    border-radius: 9px !important;
-    box-shadow: 0 3px 12px #243b5308 !important;
-}
-
-:is(
-    .tarjeta-encabezado,
-    .encabezado-tarjeta,
-    .encabezado-panel,
-    .panel-encabezado,
-    .encabezado-formulario,
-    .tr-desplegable-header
-) {
-    background: linear-gradient(
-        110deg,
-        var(--fc-light),
-        #FFFFFF
-    ) !important;
-    border-bottom: 1px solid var(--fc-border) !important;
-    border-radius: 9px 9px 0 0;
-    padding: 20px 23px !important;
-}
-
-:is(
-    .tarjeta-encabezado,
-    .encabezado-tarjeta,
-    .encabezado-panel,
-    .panel-encabezado,
-    .encabezado-formulario,
-    .tr-desplegable-header
-) h2 {
-    color: var(--fc-primary) !important;
-    font-weight: 800 !important;
-    font-size: calc(18px * var(--fc-font-scale, 1)) !important;
-}
-
-:is(
-    .icono-seccion,
-    .icono-formulario,
-    .icono-panel
-) {
-    width: 43px !important;
-    height: 43px !important;
-    min-width: 43px !important;
-    background: #FFFFFF !important;
-    border: 1px solid var(--fc-border);
-    border-radius: 8px !important;
-    color: var(--fc-accent) !important;
-}
-
-:is(
-    .titulo-seccion,
-    .titulo-formulario,
-    .titulo-subseccion,
-    .subtitulo-formulario,
-    .titulo-grupo
-) {
-    color: var(--fc-primary) !important;
-    border-radius: 6px !important;
-}
-
-form input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="file"]),
-form select,
-form textarea {
-    border-radius: 5px !important;
-    box-sizing: border-box;
-    font-family: inherit;
-}
-
-form input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="file"]),
-form select {
-    min-height: 44px;
-}
-
-form :is(input, select, textarea):focus-visible {
-    outline: 2px solid var(--fc-accent);
-    outline-offset: 1px;
-}
-
-form label {
-    font-weight: 700;
-}
-
-:is(
-    .boton-principal,
-    .fc-btn-primary,
-    .boton-guardar
-) {
-    border-radius: 6px !important;
-    font-weight: 700 !important;
-}
-
-thead th {
-    background: var(--fc-light) !important;
-    color: var(--fc-primary) !important;
-    font-weight: 700 !important;
-}
-
-tbody tr:hover {
-    background: var(--fc-background);
-}
-
-@media (max-width: 650px) {
-    :is(
-        .tarjeta-encabezado,
-        .encabezado-tarjeta,
-        .encabezado-panel,
-        .panel-encabezado,
-        .encabezado-formulario,
-        .tr-desplegable-header
-    ) {
-        padding: 16px !important;
-    }
-
-    .indicadores,
-    .indicadores-grid {
-        gap: 12px !important;
-    }
-}
-
-/* FIN FC-HOMOLOGACION-CONVENIOS */
-
-</style>

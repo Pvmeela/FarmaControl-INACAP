@@ -570,7 +570,7 @@ function accesosDashboard(modulos, administrador) {
 
 .fc-aviso-correcto {
     background: #F5FBF6;
-    border-color: #DCEBDD;
+    border-color: #DED0F0;
     border-left-color: #15803D;
     color: #166534;
 }

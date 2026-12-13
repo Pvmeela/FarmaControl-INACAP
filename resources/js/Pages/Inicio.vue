@@ -227,12 +227,12 @@ const entornos = [
 
                             <circle
                                 cx="120" cy="90" r="76"
-                                fill="#D5F5D2"
+                                fill="#DED0F0"
                             />
 
                             <circle
                                 cx="120" cy="90" r="63"
-                                stroke="#A7DCA5"
+                                stroke="#A58BCB"
                                 stroke-dasharray="4 6"
                             />
 
@@ -252,24 +252,24 @@ const entornos = [
                                 <path
                                     d="M114 42H126V54H138V66
                                        H126V78H114V66H102V54H114Z"
-                                    fill="#A7DCA5"
+                                    fill="#A58BCB"
                                 />
 
                                 <rect
                                     x="85" y="91"
                                     width="24" height="23"
-                                    rx="3" fill="#D5F5D2"
+                                    rx="3" fill="#DED0F0"
                                 />
 
                                 <rect
                                     x="131" y="91"
                                     width="24" height="23"
-                                    rx="3" fill="#D5F5D2"
+                                    rx="3" fill="#DED0F0"
                                 />
 
                                 <path
                                     d="M102 160V129H138V160"
-                                    fill="#E4FDE1"
+                                    fill="#EDE5F7"
                                 />
 
                                 <path d="M120 129V160"/>
@@ -280,13 +280,13 @@ const entornos = [
                                     <rect
                                         x="180" y="115"
                                         width="29" height="41"
-                                        rx="6" fill="#E4FDE1"
+                                        rx="6" fill="#EDE5F7"
                                     />
 
                                     <rect
                                         x="185" y="106"
                                         width="19" height="10"
-                                        rx="2" fill="#A7DCA5"
+                                        rx="2" fill="#A58BCB"
                                     />
 
                                     <path d="M194 125V144M185 134H203"/>
@@ -453,7 +453,7 @@ const entornos = [
     background: #FFFFFF;
     color: var(--inicio-texto);
 
-    font-family: 'Lato', Arial, sans-serif;
+    font-family: "Lato", Arial, sans-serif;
     -webkit-font-smoothing: antialiased;
 }
 
@@ -595,10 +595,10 @@ const entornos = [
 }
 
 .inicio-tarjeta.cesfam {
-    --tarjeta-color: #315F39;
-    --tarjeta-acento: #427549;
-    --tarjeta-fondo: #E4FDE1;
-    --tarjeta-borde: #DCEBDD;
+    --tarjeta-color: #594475;
+    --tarjeta-acento: #70568F;
+    --tarjeta-fondo: #EDE5F7;
+    --tarjeta-borde: #DED0F0;
 }
 
 .inicio-tarjeta {

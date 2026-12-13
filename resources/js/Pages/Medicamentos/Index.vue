@@ -1,11 +1,9 @@
 <script setup>
-import EncabezadoModulo from '@/Components/EncabezadoModulo.vue'
-
-import FormularioIntegrado from '@/Components/FormularioIntegrado.vue'
-
-import { computed, ref, nextTick } from 'vue'
+import { computed, ref, nextTick, watch } from 'vue'
 import { Head, router, useForm, usePage } from '@inertiajs/vue3'
 import FarmaLayout from '../../Layouts/FarmaLayout.vue'
+
+// PROPIEDADES Y PERMISOS
 
 const props = defineProps({
     medicamentos: {
@@ -16,20 +14,19 @@ const props = defineProps({
 
 const page = usePage()
 
-// PERMISOS
-
-const rolUsuario = computed(() =>
-    page.props.auth?.user?.rol ?? ''
-)
+const rolUsuario = computed(() => page.props.auth?.user?.rol ?? '')
 
 const puedeAdministrarMedicamentos = computed(() =>
-    [
-        'Administrador',
-        'Quimico Farmaceutico',
-    ].includes(rolUsuario.value)
+    ['Administrador', 'Quimico Farmaceutico'].includes(rolUsuario.value)
 )
 
-// ESTADOS
+const nombreEntorno = computed(() =>
+    page.props.entorno === 'cesfam'
+        ? 'Farmacia asistencial · CESFAM'
+        : 'Farmacia privada'
+)
+
+// ESTADOS DEL MÓDULO
 
 const mostrarFormulario = ref(false)
 const mostrarEdicion = ref(false)
@@ -117,33 +114,23 @@ const unidadesContenido = [
     { valor: 'UI', etiqueta: 'Unidades internacionales (UI)' },
 ]
 
+// ICONOS
 
-function textoContenido(medicamento) {
-    if (
-        medicamento.cantidad_contenido === null ||
-        medicamento.cantidad_contenido === undefined ||
-        medicamento.cantidad_contenido === '' ||
-        !medicamento.unidad_contenido
-    ) {
-        return ''
-    }
-
-    const cantidad = new Intl.NumberFormat('es-CL', {
-        maximumFractionDigits: 4,
-    }).format(Number(medicamento.cantidad_contenido))
-
-    const unidad = medicamento.unidad_contenido === 'capsulas'
-        ? 'cápsulas'
-        : medicamento.unidad_contenido
-
-    return `${cantidad} ${unidad}`
+const iconos = {
+    medicamento: 'M8 4a5 5 0 0 1 7 0l5 5a5 5 0 0 1-7 7l-5-5a5 5 0 0 1 0-7z M10 13l7-7',
+    check: 'M20 6L9 17l-5-5',
+    inactivo: 'M12 8v8 M8 12h8 M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z',
+    alerta: 'M12 3L2 21h20L12 3z M12 9v5 M12 17h.01',
+    buscar: 'M16 16l5 5 M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0z',
+    agregar: 'M12 5v14 M5 12h14',
+    editar: 'M13 6l5 5 M4 20l5-1L21 7l-5-5L4 14z',
+    cerrar: 'M6 6l12 12 M18 6L6 18',
+    lista: 'M8 6h13 M8 12h13 M8 18h13 M3 6h.01 M3 12h.01 M3 18h.01',
 }
 
 // INDICADORES
 
-const totalMedicamentos = computed(() =>
-    props.medicamentos.length
-)
+const totalMedicamentos = computed(() => props.medicamentos.length)
 
 const totalActivos = computed(() =>
     props.medicamentos.filter(m => m.activo).length
@@ -155,8 +142,7 @@ const totalInactivos = computed(() =>
 
 const totalAlertas = computed(() =>
     props.medicamentos.filter(m =>
-        m.activo &&
-        ['quiebre', 'bajo'].includes(m.estado_stock)
+        m.activo && ['quiebre', 'bajo'].includes(m.estado_stock)
     ).length
 )
 
@@ -179,7 +165,7 @@ const indicadores = computed(() => [
         titulo: 'Medicamentos inactivos',
         cantidad: totalInactivos.value,
         descripcion: 'Deshabilitados',
-        color: 'gris',
+        color: 'rojo',
         icono: 'inactivo',
     },
     {
@@ -191,21 +177,28 @@ const indicadores = computed(() => [
     },
 ])
 
-// ICONOS
+// FORMATO DE INFORMACIÓN
 
-const iconos = {
-    medicamento: 'M8 4a5 5 0 0 1 7 0l5 5a5 5 0 0 1-7 7l-5-5a5 5 0 0 1 0-7z M10 13l7-7',
-    check: 'M20 6L9 17l-5-5',
-    inactivo: 'M12 8v8 M8 12h8 M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z',
-    alerta: 'M12 3L2 21h20L12 3z M12 9v5 M12 17h.01',
-    buscar: 'M16 16l5 5 M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0z',
-    agregar: 'M12 5v14 M5 12h14',
-    editar: 'M13 6l5 5 M4 20l5-1L21 7l-5-5L4 14z',
-    cerrar: 'M6 6l12 12 M18 6L6 18',
-    lista: 'M8 6h13 M8 12h13 M8 18h13 M3 6h.01 M3 12h.01 M3 18h.01',
+function textoContenido(medicamento) {
+    if (
+        medicamento.cantidad_contenido === null ||
+        medicamento.cantidad_contenido === undefined ||
+        medicamento.cantidad_contenido === '' ||
+        !medicamento.unidad_contenido
+    ) {
+        return ''
+    }
+
+    const cantidad = new Intl.NumberFormat('es-CL', {
+        maximumFractionDigits: 4,
+    }).format(Number(medicamento.cantidad_contenido))
+
+    const unidad = medicamento.unidad_contenido === 'capsulas'
+        ? 'cápsulas'
+        : medicamento.unidad_contenido
+
+    return `${cantidad} ${unidad}`
 }
-
-// BÚSQUEDA Y FILTROS
 
 function normalizar(texto) {
     return String(texto ?? '')
@@ -241,11 +234,54 @@ function textoTipoReceta(tipo) {
     return tipos[tipo] ?? 'Sin tipo registrado'
 }
 
+function formatearPrecio(precio) {
+    if (
+        precio === null ||
+        precio === undefined ||
+        precio === ''
+    ) {
+        return 'Sin precio'
+    }
+
+    const valor = Number(precio)
+
+    if (!Number.isFinite(valor)) {
+        return 'Sin precio'
+    }
+
+    return new Intl.NumberFormat('es-CL', {
+        style: 'currency',
+        currency: 'CLP',
+        maximumFractionDigits: 0,
+    }).format(valor)
+}
+
+function textoStock(estado) {
+    const estados = {
+        quiebre: 'Quiebre de stock',
+        bajo: 'Stock bajo',
+        suficiente: 'Stock suficiente',
+    }
+
+    return estados[estado] ?? 'Umbral sin configurar'
+}
+
+function claseStock(estado) {
+    const clases = {
+        quiebre: 'estado-rojo',
+        bajo: 'estado-naranja',
+        suficiente: 'estado-verde',
+    }
+
+    return clases[estado] ?? 'estado-gris'
+}
+
+// BÚSQUEDA Y FILTROS
+
 const medicamentosFiltrados = computed(() => {
     const termino = normalizar(busqueda.value)
 
     return props.medicamentos.filter(medicamento => {
-
         const coincideBusqueda = [
             medicamento.nombre,
             medicamento.codigo,
@@ -273,10 +309,19 @@ const medicamentosFiltrados = computed(() => {
 
         const coincideStock =
             filtroStock.value === 'todos' ||
-            medicamento.estado_stock === filtroStock.value
+            medicamento.estado_stock === filtroStock.value ||
+            (
+                filtroStock.value === 'alertas' &&
+                ['quiebre', 'bajo'].includes(medicamento.estado_stock)
+            )
 
         const coincideClasificacion =
             filtroClasificacion.value === 'todos' ||
+            (
+                filtroClasificacion.value === 'receta_no_controlada' &&
+                !medicamento.es_controlado &&
+                medicamento.requiere_receta
+            ) ||
             (
                 filtroClasificacion.value === 'controlados' &&
                 medicamento.es_controlado
@@ -354,53 +399,8 @@ function cambiarCondicionReceta() {
         'tipo_receta'
     )
 }
-// FORMATO DE PRECIOS
 
-function formatearPrecio(precio) {
-    if (
-        precio === null ||
-        precio === undefined ||
-        precio === ''
-    ) {
-        return 'Sin precio'
-    }
-
-    const valor = Number(precio)
-
-    if (!Number.isFinite(valor)) {
-        return 'Sin precio'
-    }
-
-    return new Intl.NumberFormat('es-CL', {
-        style: 'currency',
-        currency: 'CLP',
-        maximumFractionDigits: 0,
-    }).format(valor)
-}
-
-// ALERTAS DE STOCK
-
-function textoStock(estado) {
-    const estados = {
-        quiebre: 'Quiebre de stock',
-        bajo: 'Stock bajo',
-        suficiente: 'Stock suficiente',
-    }
-
-    return estados[estado] ?? 'Umbral sin configurar'
-}
-
-function claseStock(estado) {
-    const clases = {
-        quiebre: 'estado-rojo',
-        bajo: 'estado-naranja',
-        suficiente: 'estado-verde',
-    }
-
-    return clases[estado] ?? 'estado-gris'
-}
-
-// FORMULARIO DE REGISTRO
+// REGISTRO
 
 async function alternarFormulario() {
     if (!puedeAdministrarMedicamentos.value) return
@@ -445,7 +445,6 @@ function guardarMedicamento() {
 // EDICIÓN
 
 async function editarMedicamento(medicamento) {
-
     if (!puedeAdministrarMedicamentos.value) return
 
     mostrarFormulario.value = false
@@ -538,7 +537,7 @@ function enviarFormulario() {
     }
 }
 
-// ACTIVAR Y DESACTIVAR
+// ACTIVACIÓN Y DESACTIVACIÓN
 
 function cambiarEstadoMedicamento(medicamento) {
     if (!puedeAdministrarMedicamentos.value) return
@@ -574,175 +573,776 @@ function cambiarEstadoMedicamento(medicamento) {
         }
     )
 }
+
+// ANÁLISIS DEL CATÁLOGO
+
+const porcentajeActivos = computed(() =>
+    totalMedicamentos.value
+        ? Math.round(totalActivos.value / totalMedicamentos.value * 100)
+        : 0
+)
+
+const distribucionFarmacologica = computed(() => [
+    {
+        titulo: 'Sin restricción registrada',
+        cantidad: props.medicamentos.filter(
+            m => !m.es_controlado && !m.requiere_receta
+        ).length,
+        color: 'principal',
+        filtro: 'sin_restriccion',
+    },
+    {
+        titulo: 'Con receta no controlados',
+        cantidad: props.medicamentos.filter(
+            m => !m.es_controlado && m.requiere_receta
+        ).length,
+        color: 'verde',
+        filtro: 'receta_no_controlada',
+    },
+    {
+        titulo: 'Medicamentos controlados',
+        cantidad: props.medicamentos.filter(
+            m => m.es_controlado
+        ).length,
+        color: 'naranja',
+        filtro: 'controlados',
+    },
+])
+
+function porcentajeCatalogo(cantidad) {
+    return totalMedicamentos.value
+        ? cantidad / totalMedicamentos.value * 100
+        : 0
+}
+
+function seleccionarIndicador(indice) {
+    limpiarFiltros()
+
+    if (indice === 1) filtroEstado.value = 'activos'
+    if (indice === 2) filtroEstado.value = 'inactivos'
+
+    if (indice === 3) {
+        filtroEstado.value = 'activos'
+        filtroStock.value = 'alertas'
+    }
+
+    irAlCatalogo()
+}
+
+function seleccionarClasificacion(filtro) {
+    limpiarFiltros()
+    filtroClasificacion.value = filtro
+    irAlCatalogo()
+}
+
+function irAlCatalogo() {
+    nextTick(() => {
+        document.getElementById('med-catalogo')?.scrollIntoView({
+            behavior: 'smooth',
+            block: 'start',
+        })
+    })
+}
+
+// PAGINACIÓN
+
+const paginaActual = ref(1)
+const registrosPorPagina = ref(10)
+
+const totalPaginas = computed(() =>
+    Math.max(
+        1,
+        Math.ceil(
+            medicamentosFiltrados.value.length /
+            registrosPorPagina.value
+        )
+    )
+)
+
+const medicamentosPaginados = computed(() => {
+    const inicio =
+        (paginaActual.value - 1) * registrosPorPagina.value
+
+    return medicamentosFiltrados.value.slice(
+        inicio,
+        inicio + registrosPorPagina.value
+    )
+})
+
+const primerRegistro = computed(() =>
+    medicamentosFiltrados.value.length
+        ? (paginaActual.value - 1) *
+          registrosPorPagina.value + 1
+        : 0
+)
+
+const ultimoRegistro = computed(() =>
+    Math.min(
+        paginaActual.value * registrosPorPagina.value,
+        medicamentosFiltrados.value.length
+    )
+)
+
+const paginasVisibles = computed(() => {
+    const inicio = Math.max(
+        1,
+        Math.min(
+            paginaActual.value - 2,
+            totalPaginas.value - 4
+        )
+    )
+
+    const fin = Math.min(
+        totalPaginas.value,
+        inicio + 4
+    )
+
+    return Array.from(
+        { length: fin - inicio + 1 },
+        (_, indice) => inicio + indice
+    )
+})
+
+function cambiarPagina(numero) {
+    if (numero >= 1 && numero <= totalPaginas.value) {
+        paginaActual.value = numero
+        menuAccionesId.value = null
+    }
+}
+
+watch(
+    [
+        busqueda,
+        filtroEstado,
+        filtroStock,
+        filtroClasificacion,
+        registrosPorPagina,
+    ],
+    () => {
+        paginaActual.value = 1
+        menuAccionesId.value = null
+    }
+)
+
+watch(totalPaginas, cantidad => {
+    if (paginaActual.value > cantidad) {
+        paginaActual.value = cantidad
+    }
+})
+
+// FICHA DE CONSULTA Y ACCIONES
+
+const medicamentoConsultado = ref(null)
+const menuAccionesId = ref(null)
+const fichaRef = ref(null)
+
+function abrirFicha(medicamento) {
+    medicamentoConsultado.value = medicamento
+    menuAccionesId.value = null
+
+    nextTick(() => {
+        fichaRef.value?.showModal()
+    })
+}
+
+function cerrarFicha() {
+    fichaRef.value?.close()
+    medicamentoConsultado.value = null
+}
+
+function alternarAcciones(id) {
+    menuAccionesId.value =
+        menuAccionesId.value === id ? null : id
+}
+
+function editarDesdeFicha(medicamento) {
+    cerrarFicha()
+    editarMedicamento(medicamento)
+}
+
+function editarDesdeMenu(medicamento) {
+    menuAccionesId.value = null
+    editarMedicamento(medicamento)
+}
+
+function cambiarEstadoDesdeMenu(medicamento) {
+    menuAccionesId.value = null
+    cambiarEstadoMedicamento(medicamento)
+}
+
+const detallesMedicamento = computed(() => {
+    const m = medicamentoConsultado.value
+
+    if (!m) return []
+
+    return [
+        { etiqueta: 'Código', valor: m.codigo },
+        { etiqueta: 'Nombre', valor: m.nombre },
+        { etiqueta: 'Principio activo', valor: m.principio_activo },
+        { etiqueta: 'Concentración', valor: m.concentracion },
+        { etiqueta: 'Forma farmacéutica', valor: m.forma_farmaceutica },
+        { etiqueta: 'Presentación', valor: m.presentacion },
+        { etiqueta: 'Contenido', valor: textoContenido(m) },
+        { etiqueta: 'Stock mínimo', valor: m.stock_minimo ?? 0 },
+        { etiqueta: 'Precio de venta', valor: formatearPrecio(m.precio_venta) },
+        { etiqueta: 'Clasificación', valor: textoClasificacion(m) },
+        {
+            etiqueta: 'Tipo de receta',
+            valor: m.requiere_receta
+                ? textoTipoReceta(m.tipo_receta)
+                : 'No requiere receta registrada',
+        },
+        { etiqueta: 'Estado de stock', valor: textoStock(m.estado_stock) },
+        { etiqueta: 'Estado', valor: m.activo ? 'Activo' : 'Inactivo' },
+    ]
+})
+
 </script>
 
 <template>
     <Head title="Medicamentos | FarmaControl" />
 
-    <FarmaLayout :ocultar-encabezado="true" v-slot="{ modulos }"
+    <FarmaLayout
+        :ocultar-encabezado="true"
         titulo="Medicamentos"
-        subtitulo="Consulta y administra el catálogo de medicamentos del sistema."
     >
+        <main class="med-pagina">
 
+            <!-- ENCABEZADO -->
 
-        <div class="modulo-medicamentos">
+            <section class="med-banner" style="position: relative; padding-top: 64px;">
 
-
-<EncabezadoModulo
-    titulo="Medicamentos"
-    descripcion="Administra el catálogo de medicamentos y sus antecedentes farmacéuticos. Permite registrar principios activos, concentraciones, formas farmacéuticas y presentaciones, además de controlar sus condiciones de dispensación."
-    icono="M10 4a5 5 0 0 1 7 0l3 3a5 5 0 0 1 0 7l-6 6a5 5 0 0 1-7 0l-3-3a5 5 0 0 1 0-7zM8 8l8 8"
-    seccion="Gestión farmacéutica"
-    :modulos="modulos"
-    :rutas="['/medicamentos']"
->
     <button
-                v-if="puedeAdministrarMedicamentos"
-                type="button"
-                class="boton-principal"
-                @click="alternarFormulario"
-            >
-                <svg viewBox="0 0 24 24">
-                    <path
-                        :d="mostrarFormulario
-                            ? iconos.cerrar
-                            : iconos.agregar"
-                    />
-                </svg>
-
-                {{
-                    mostrarFormulario
-                        ? 'Cancelar registro'
-                        : 'Registrar medicamento'
-                }}
-            </button>
-</EncabezadoModulo>
-<div class="fc-registro-integrado">
-<FormularioIntegrado
-        v-if="puedeAdministrarMedicamentos && (mostrarFormulario || mostrarEdicion)"
-        :titulo="mostrarEdicion ? 'Editar medicamento' : 'Registrar medicamento'"
-        descripcion="Completa los antecedentes farmacéuticos del producto."
-        :icono="mostrarEdicion ? iconos.editar : iconos.agregar"
-        :procesando="formularioActual.processing"
-        @cerrar="cerrarFormulario"
+        type="button"
+        class="med-boton med-boton-secundario"
+        style="position: absolute; top: 16px; right: 20px; min-height: 36px; padding: 8px 14px;"
+        @click="router.visit('/dashboard')"
     >
-        <div
-            ref="formularioRef"
-            class="modulo-medicamentos med-modal-interior"
-        >
-            <form
-                        class="formulario"
-                        @submit.prevent="enviarFormulario"
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M19 12H5M12 5l-7 7 7 7" />
+        </svg>
+
+        Volver al menú
+    </button>
+
+                <div class="med-banner-contenido">
+
+                    <div class="med-entorno">
+                        <span class="med-punto"></span>
+                        {{ nombreEntorno }}
+                    </div>
+
+                    <div class="med-ruta">
+                        Gestión farmacéutica
+                        <span>/</span>
+                        Medicamentos
+                    </div>
+
+                    <h1>Medicamentos</h1>
+
+                    <p class="med-descripcion">
+                        Administra el catálogo de medicamentos,
+                        sus antecedentes farmacéuticos y sus
+                        condiciones de dispensación.
+                    </p>
+
+                    <button
+                        v-if="puedeAdministrarMedicamentos"
+                        type="button"
+                        class="med-boton med-boton-principal med-boton-registro"
+                        @click="alternarFormulario"
                     >
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path
+                                :d="mostrarFormulario
+                                    ? iconos.cerrar
+                                    : iconos.agregar
+                                "
+                            />
+                        </svg>
 
-    <div class="med-seccion">
-        <div class="med-seccion-icono">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M8 3h8v4H8zM7 7h10l2 4v10H5V11zM12 12v6M9 15h6"/>
-            </svg>
-        </div>
-        <div>
-            <h3>Identificación del medicamento</h3>
-            <p>Completa los datos que identifican el producto farmacéutico.</p>
-        </div>
-    </div>
+                        {{
+                            mostrarFormulario
+                                ? 'Cancelar registro'
+                                : 'Registrar medicamento'
+                        }}
+                    </button>
 
+                </div>
 
-                        <div class="campos-grid">
-                            <div
-                                v-for="campo in campos"
-                                :key="campo.nombre"
-                                class="campo"
-                                :class="{ 'campo-presentacion': campo.nombre === 'presentacion' }"
-                            >
-                                <label :for="campo.nombre">
-                                    {{ campo.etiqueta }}
-                                    <span class="obligatorio">*</span>
-                                </label>
+                <div
+                    class="med-banner-ilustracion"
+                    aria-hidden="true"
+                >
+                    <svg
+                        viewBox="0 0 200 180"
+                        width="170"
+                        height="153"
+                        fill="none"
+                    >
+                        <circle
+                            cx="100"
+                            cy="90"
+                            r="69"
+                            fill="white"
+                            opacity=".65"
+                        />
 
-                                <input
-                                    :id="campo.nombre"
-                                    v-model="formularioActual[campo.nombre]"
-                                    type="text"
-                                    :maxlength="campo.maximo"
-                                    :placeholder="campo.ejemplo"
-                                    :class="{
-                                        'input-error':
-                                            formularioActual.errors[campo.nombre]
-                                    }"
-                                    required
+                        <g transform="translate(73 72) rotate(-35)">
+                            <rect
+                                x="-23"
+                                y="-43"
+                                width="46"
+                                height="86"
+                                rx="23"
+                                fill="var(--fc-sidebar-active)"
+                                stroke="var(--fc-primary)"
+                                stroke-width="1.5"
+                            />
+
+                            <path
+                                d="M-23 0H23V20A23 23 0 0 1-23 20Z"
+                                fill="white"
+                                stroke="var(--fc-primary)"
+                                stroke-width="1.5"
+                            />
+
+                            <path
+                                d="M-13 -24V-10"
+                                stroke="white"
+                                stroke-width="4"
+                                stroke-linecap="round"
+                            />
+                        </g>
+
+                        <g transform="translate(132 112) rotate(35)">
+                            <rect
+                                x="-18"
+                                y="-34"
+                                width="36"
+                                height="68"
+                                rx="18"
+                                fill="var(--fc-decoracion)"
+                                stroke="var(--fc-primary)"
+                                stroke-width="1.5"
+                            />
+
+                            <path
+                                d="M-18 0H18V16A18 18 0 0 1-18 16Z"
+                                fill="white"
+                                stroke="var(--fc-primary)"
+                                stroke-width="1.5"
+                            />
+                        </g>
+
+                        <path
+                            d="M153 35v16m-8-8h16M34 122v12m-6-6h12"
+                            stroke="var(--fc-primary)"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            opacity=".5"
+                        />
+                    </svg>
+                </div>
+
+            </section>
+
+            <!-- INDICADORES -->
+
+            <section class="med-indicadores">
+
+                <article
+                    v-for="(indicador, indice) in indicadores"
+                    :key="indicador.titulo"
+                    class="med-indicador med-indicador-interactivo"
+                    role="button"
+                    tabindex="0"
+                    @click="seleccionarIndicador(indice)"
+                    @keydown.enter.prevent="seleccionarIndicador(indice)"
+                    @keydown.space.prevent="seleccionarIndicador(indice)"
+                >
+                    <div
+                        class="med-indicador-icono"
+                        :class="`med-color-${indicador.color}`"
+                    >
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path :d="iconos[indicador.icono]" />
+                        </svg>
+                    </div>
+
+                    <span class="med-indicador-titulo">
+                        {{ indicador.titulo }}
+                    </span>
+
+                    <strong class="med-indicador-numero">
+                        {{ indicador.cantidad }}
+                    </strong>
+
+                    <p>{{ indicador.descripcion }}</p>
+
+                </article>
+
+            </section>
+
+            
+            <!-- ANÁLISIS DEL CATÁLOGO -->
+
+            <section class="med-analisis">
+
+                <article class="med-panel-analisis">
+
+                    <header class="med-analisis-encabezado">
+                        <div>
+                            <span class="med-etiqueta-analisis">
+                                ESTADO OPERATIVO
+                            </span>
+
+                            <h2>Composición del catálogo</h2>
+
+                            <p>Disponibilidad administrativa de medicamentos.</p>
+                        </div>
+
+                        <div class="med-icono-seccion">
+                            <svg viewBox="0 0 24 24">
+                                <circle cx="12" cy="12" r="9" />
+                                <path d="M12 3v9h9" />
+                            </svg>
+                        </div>
+                    </header>
+
+                    <div class="med-composicion">
+
+                        <div class="med-grafico-circular">
+
+                            <svg viewBox="0 0 160 160"
+                                 aria-hidden="true">
+
+                                <circle
+                                    cx="80"
+                                    cy="80"
+                                    r="62"
+                                    fill="none"
+                                    stroke="#E4EBEF"
+                                    stroke-width="17"
                                 />
 
-                                <p
-                                    v-if="formularioActual.errors[campo.nombre]"
-                                    class="error"
-                                >
-                                    {{ formularioActual.errors[campo.nombre] }}
+                                <circle
+                                    cx="80"
+                                    cy="80"
+                                    r="62"
+                                    fill="none"
+                                    stroke="var(--fc-accent)"
+                                    stroke-width="17"
+                                    pathLength="100"
+                                    :stroke-dasharray="
+                                        porcentajeActivos + ' 100'
+                                    "
+                                    transform="rotate(-90 80 80)"
+                                />
+
+                            </svg>
+
+                            <div class="med-grafico-centro">
+                                <strong>{{ porcentajeActivos }}%</strong>
+                                <span>Activos</span>
+                            </div>
+
+                        </div>
+
+                        <div class="med-leyenda">
+
+                            <button
+                                type="button"
+                                class="med-leyenda-fila"
+                                @click="seleccionarIndicador(1)"
+                            >
+                                <span class="med-leyenda-punto principal"></span>
+                                <span>Activos</span>
+                                <strong>{{ totalActivos }}</strong>
+                            </button>
+
+                            <button
+                                type="button"
+                                class="med-leyenda-fila"
+                                @click="seleccionarIndicador(2)"
+                            >
+                                <span class="med-leyenda-punto neutro"></span>
+                                <span>Inactivos</span>
+                                <strong>{{ totalInactivos }}</strong>
+                            </button>
+
+                            <div class="med-leyenda-total">
+                                <span>Total registrados</span>
+                                <strong>{{ totalMedicamentos }}</strong>
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </article>
+
+                <article class="med-panel-analisis">
+
+                    <header class="med-analisis-encabezado">
+                        <div>
+                            <span class="med-etiqueta-analisis">
+                                CONTROL FARMACÉUTICO
+                            </span>
+
+                            <h2>Clasificación farmacológica</h2>
+
+                            <p>Distribución según condiciones de dispensación.</p>
+                        </div>
+
+                        <div class="med-icono-seccion">
+                            <svg viewBox="0 0 24 24">
+                                <path d="M4 20V4M4 20h17M9 16v-5M14 16V7M19 16V3" />
+                            </svg>
+                        </div>
+                    </header>
+
+                    <div class="med-distribucion">
+
+                        <button
+                            v-for="grupo in distribucionFarmacologica"
+                            :key="grupo.filtro"
+                            type="button"
+                            class="med-distribucion-fila"
+                            @click="seleccionarClasificacion(grupo.filtro)"
+                        >
+                            <div class="med-distribucion-texto">
+                                <span>{{ grupo.titulo }}</span>
+
+                                <strong>{{ grupo.cantidad }}</strong>
+                            </div>
+
+                            <div class="med-barra-fondo">
+                                <div
+                                    class="med-barra-valor"
+                                    :class="'barra-' + grupo.color"
+                                    :style="{
+                                        width: porcentajeCatalogo(
+                                            grupo.cantidad
+                                        ) + '%'
+                                    }"
+                                ></div>
+                            </div>
+
+                            <small>
+                                {{ porcentajeCatalogo(grupo.cantidad).toFixed(1) }}%
+                                del catálogo
+                            </small>
+                        </button>
+
+                    </div>
+
+                </article>
+
+            </section>
+
+
+            <!-- MENSAJES -->
+
+            <div
+                v-if="mensajeExito"
+                class="med-alerta med-alerta-exito"
+                role="status"
+            >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path :d="iconos.check" />
+                </svg>
+
+                <span>{{ mensajeExito }}</span>
+
+                <button
+                    type="button"
+                    class="med-boton-icono"
+                    aria-label="Cerrar mensaje"
+                    @click="mensajeExito = ''"
+                >
+                    <svg viewBox="0 0 24 24">
+                        <path :d="iconos.cerrar" />
+                    </svg>
+                </button>
+            </div>
+
+            <div
+                v-if="totalAlertas > 0"
+                class="med-alerta med-alerta-advertencia"
+            >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path :d="iconos.alerta" />
+                </svg>
+
+                <div>
+                    <strong>Alertas de existencias</strong>
+
+                    <p>
+                        Hay {{ totalAlertas }} medicamentos activos
+                        con stock bajo o quiebre de stock.
+                    </p>
+                </div>
+            </div>
+
+            <div
+                v-if="!puedeAdministrarMedicamentos"
+                class="med-alerta med-alerta-informacion"
+            >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path :d="iconos.lista" />
+                </svg>
+
+                <span>
+                    Tu perfil dispone de acceso de consulta al
+                    catálogo de medicamentos.
+                </span>
+            </div>
+
+            <!-- FORMULARIO INTEGRADO -->
+
+            <section
+                v-if="
+                    puedeAdministrarMedicamentos &&
+                    (mostrarFormulario || mostrarEdicion)
+                "
+                ref="formularioRef"
+                class="med-tarjeta med-formulario-tarjeta"
+            >
+                <header class="med-tarjeta-encabezado">
+
+                    <div class="med-titulo-icono">
+
+                        <div class="med-icono-seccion">
+                            <svg viewBox="0 0 24 24">
+                                <path
+                                    :d="mostrarEdicion
+                                        ? iconos.editar
+                                        : iconos.agregar"
+                                />
+                            </svg>
+                        </div>
+
+                        <div>
+                            <h2>
+                                {{
+                                    mostrarEdicion
+                                        ? 'Editar medicamento'
+                                        : 'Registrar medicamento'
+                                }}
+                            </h2>
+
+                            <p>
+                                Completa los antecedentes del medicamento.
+                            </p>
+                        </div>
+
+                    </div>
+
+                    <button
+                        type="button"
+                        class="med-boton-icono"
+                        aria-label="Cerrar formulario"
+                        @click="cerrarFormulario"
+                    >
+                        <svg viewBox="0 0 24 24">
+                            <path :d="iconos.cerrar" />
+                        </svg>
+                    </button>
+
+                </header>
+
+                <form
+                    class="med-formulario"
+                    @submit.prevent="enviarFormulario"
+                >
+
+                    <!-- IDENTIFICACIÓN FARMACÉUTICA -->
+
+                    <div class="med-formulario-seccion">
+
+                        <div class="med-banner-seccion">
+
+                            <div class="med-banner-seccion-icono">
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                    <path
+                                        d="M8 4a5 5 0 0 1 7 0l5 5a5 5 0 0 1-7 7l-5-5a5 5 0 0 1 0-7z"
+                                    />
+                                    <path d="M10 13l7-7" />
+                                </svg>
+                            </div>
+
+                            <div class="med-banner-seccion-texto">
+                                <h3>Identificación farmacéutica</h3>
+                                <p>
+                                    Información principal del medicamento.
                                 </p>
                             </div>
 
                         </div>
 
+                        <div class="med-campos-grid">
 
-    <div class="med-seccion">
-        <div class="med-seccion-icono">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/>
-            </svg>
-        </div>
-        <div>
-            <h3>Presentación y contenido</h3>
-            <p>Especifica la cantidad y unidad contenida en cada presentación.</p>
-        </div>
-    </div>
+                            <div
+                                v-for="campo in campos"
+                                :key="campo.nombre"
+                                class="med-campo"
+                            >
+                                <label :for="`med-${campo.nombre}`">
+                                    {{ campo.etiqueta }}
+                                    <span class="med-obligatorio">*</span>
+                                </label>
 
+                                <input
+                                    :id="`med-${campo.nombre}`"
+                                    v-model="formularioActual[campo.nombre]"
+                                    type="text"
+                                    :placeholder="campo.ejemplo"
+                                    :maxlength="campo.maximo"
+                                    :aria-invalid="
+                                        !!formularioActual.errors[campo.nombre]
+                                    "
+                                    required
+                                />
 
-                        <div class="campos-grid configuracion-grid">
-                            <div class="campo">
-                                <label for="cantidad-contenido">
+                                <span
+                                    v-if="formularioActual.errors[campo.nombre]"
+                                    class="med-error"
+                                >
+                                    {{ formularioActual.errors[campo.nombre] }}
+                                </span>
+                            </div>
+
+                            <div class="med-campo">
+                                <label for="med-cantidad">
                                     Cantidad de contenido
                                 </label>
 
                                 <input
-                                    id="cantidad-contenido"
+                                    id="med-cantidad"
                                     v-model="formularioActual.cantidad_contenido"
                                     type="number"
                                     min="0.0001"
-                                    max="99999999.9999"
                                     step="0.0001"
-                                    placeholder="Ej: 120"
-                                    :required="!!formularioActual.unidad_contenido"
-                                    :class="{
-                                        'input-error':
-                                            formularioActual.errors.cantidad_contenido
-                                    }"
+                                    placeholder="Ej: 30"
                                 />
 
-                                <small>
-                                    Cantidad contenida en cada presentación.
-                                </small>
-
-                                <p
+                                <span
                                     v-if="formularioActual.errors.cantidad_contenido"
-                                    class="error"
+                                    class="med-error"
                                 >
                                     {{ formularioActual.errors.cantidad_contenido }}
-                                </p>
+                                </span>
                             </div>
 
-                            <div class="campo">
-                                <label for="unidad-contenido">
-                                    Unidad de medida
+                            <div class="med-campo">
+                                <label for="med-unidad">
+                                    Unidad de contenido
                                 </label>
 
                                 <select
-                                    id="unidad-contenido"
+                                    id="med-unidad"
                                     v-model="formularioActual.unidad_contenido"
-                                    :required="formularioActual.cantidad_contenido !== ''"
-                                    :class="{
-                                        'input-error':
-                                            formularioActual.errors.unidad_contenido
-                                    }"
                                 >
                                     <option value="">
                                         Seleccionar unidad
@@ -757,454 +1357,377 @@ function cambiarEstadoMedicamento(medicamento) {
                                     </option>
                                 </select>
 
-                                <small>
-                                    Ejemplo: mL, gramos, comprimidos o dosis.
-                                </small>
-
-                                <p
+                                <span
                                     v-if="formularioActual.errors.unidad_contenido"
-                                    class="error"
+                                    class="med-error"
                                 >
                                     {{ formularioActual.errors.unidad_contenido }}
+                                </span>
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <!-- CONFIGURACIÓN DE INVENTARIO -->
+
+                    <div class="med-formulario-seccion">
+
+                        <div class="med-banner-seccion">
+
+                            <div class="med-banner-seccion-icono">
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                    <path
+                                        d="M12 3L3 7.5v9L12 21l9-4.5v-9L12 3z"
+                                    />
+                                    <path d="M3 7.5l9 4.5 9-4.5" />
+                                    <path d="M12 12v9" />
+                                    <path d="M7.5 5.25l9 4.5" />
+                                </svg>
+                            </div>
+
+                            <div class="med-banner-seccion-texto">
+                                <h3>Configuración de inventario</h3>
+                                <p>
+                                    Define el umbral de stock y el precio de venta.
                                 </p>
                             </div>
+
                         </div>
 
-                        <div class="nota-contenido">
-                            El contenido corresponde a cada envase o presentación.
-                            No modifica las unidades de stock del inventario.
-                        </div>
+                        <div class="med-campos-grid med-campos-dos">
 
-                        <div class="titulo-grupo segundo-grupo"><svg class="fc-icono-tematico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM8 8h8M8 12h8M8 16h5"/></svg>
-                            Configuración de inventario y precio
-                        </div>
+                            <div class="med-campo">
 
-                        <div class="campos-grid configuracion-grid">
-                            <div class="campo">
-                                <label for="stock-minimo">
+                                <label for="med-stock">
                                     Stock mínimo
-                                    <span class="obligatorio">*</span>
                                 </label>
 
                                 <input
-                                    id="stock-minimo"
-                                    v-model.number="formularioActual.stock_minimo"
+                                    id="med-stock"
+                                    v-model="formularioActual.stock_minimo"
                                     type="number"
                                     min="0"
                                     step="1"
                                     required
-                                    placeholder="Ej: 20"
                                 />
 
                                 <small>
-                                    Cantidad mínima deseada.
-                                    Utiliza 0 si no has definido un umbral.
+                                    Umbral utilizado para las alertas
+                                    de existencias.
                                 </small>
 
-                                <p
+                                <span
                                     v-if="formularioActual.errors.stock_minimo"
-                                    class="error"
+                                    class="med-error"
                                 >
                                     {{ formularioActual.errors.stock_minimo }}
-                                </p>
+                                </span>
+
                             </div>
 
-                            <div class="campo">
-                                <label for="precio-venta">
-                                    Precio de venta ($ CLP)
+                            <div class="med-campo">
+
+                                <label for="med-precio">
+                                    Precio de venta (CLP)
                                 </label>
 
                                 <input
-                                    id="precio-venta"
+                                    id="med-precio"
                                     v-model="formularioActual.precio_venta"
                                     type="number"
                                     min="0"
-                                    max="9999999999.99"
-                                    step="0.01"
-                                    placeholder="Ej: 2990"
+                                    step="1"
+                                    placeholder="Ej: 2500"
                                 />
 
-                                <small>
-                                    Precio para ventas simuladas de
-                                    Farmacia Privada. Campo opcional.
-                                </small>
-
-                                <p
+                                <span
                                     v-if="formularioActual.errors.precio_venta"
-                                    class="error"
+                                    class="med-error"
                                 >
                                     {{ formularioActual.errors.precio_venta }}
+                                </span>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <!-- CLASIFICACIÓN FARMACOLÓGICA -->
+
+                    <div class="med-formulario-seccion">
+
+                        <div class="med-banner-seccion">
+
+                            <div class="med-banner-seccion-icono">
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                    <rect
+                                        x="5"
+                                        y="5"
+                                        width="14"
+                                        height="16"
+                                        rx="2"
+                                    />
+                                    <rect
+                                        x="9"
+                                        y="3"
+                                        width="6"
+                                        height="4"
+                                        rx="1"
+                                    />
+                                    <path d="M9 11h6M9 15h6M9 18h4" />
+                                </svg>
+                            </div>
+
+                            <div class="med-banner-seccion-texto">
+                                <h3>Clasificación farmacológica</h3>
+                                <p>
+                                    Establece las condiciones de control y receta.
                                 </p>
                             </div>
+
                         </div>
-                         <!-- CLASIFICACIÓN FARMACOLÓGICA -->
 
-<div class="titulo-grupo segundo-grupo"><svg class="fc-icono-tematico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM8 8h8M8 12h8M8 16h5"/></svg>
-    Clasificación farmacológica y control de recetas
-</div>
+                        <div class="med-clasificacion">
 
-<div class="panel-clasificacion">
+                            <div class="med-campos-grid med-campos-dos">
 
-    <div class="clasificacion-encabezado">
+                                <div class="med-campo">
 
-        <div class="icono-seccion">
-            <svg viewBox="0 0 24 24">
-                <path :d="iconos.alerta" />
-            </svg>
-        </div>
+                                    <label for="med-controlado">
+                                        Medicamento controlado
+                                    </label>
 
-        <div>
-            <h3>Condición de dispensación</h3>
+                                    <select
+                                        id="med-controlado"
+                                        v-model="formularioActual.es_controlado"
+                                        @change="cambiarClasificacion"
+                                    >
+                                        <option :value="false">
+                                            No
+                                        </option>
 
-            <p>
-                Define las restricciones aplicables al medicamento
-                dentro de la simulación académica.
-            </p>
-        </div>
+                                        <option :value="true">
+                                            Sí
+                                        </option>
+                                    </select>
 
-    </div>
+                                    <span
+                                        v-if="formularioActual.errors.es_controlado"
+                                        class="med-error"
+                                    >
+                                        {{ formularioActual.errors.es_controlado }}
+                                    </span>
 
-    <div class="campos-grid configuracion-grid">
+                                </div>
 
-        <div class="campo">
-
-            <label for="es-controlado">
-                ¿Es un medicamento controlado?
-            </label>
-
-            <select
-                id="es-controlado"
-                v-model="formularioActual.es_controlado"
-                @change="cambiarClasificacion"
-            >
-                <option :value="false">
-                    No
-                </option>
-
-                <option :value="true">
-                    Sí, medicamento controlado
-                </option>
-            </select>
-
-            <p
-                v-if="formularioActual.errors.es_controlado"
-                class="error"
-            >
-                {{ formularioActual.errors.es_controlado }}
-            </p>
-
-        </div>
-
-        <div
-            v-if="formularioActual.es_controlado"
-            class="campo"
-        >
-
-            <label for="tipo-control">
-                Tipo de control
-                <span class="obligatorio">*</span>
-            </label>
-
-            <select
-                id="tipo-control"
-                v-model="formularioActual.tipo_control"
-                required
-            >
-                <option :value="null" disabled>
-                    Seleccionar clasificación
-                </option>
-
-                <option value="estupefaciente">
-                    Estupefaciente
-                </option>
-
-                <option value="psicotropico">
-                    Psicotrópico
-                </option>
-            </select>
-
-            <p
-                v-if="formularioActual.errors.tipo_control"
-                class="error"
-            >
-                {{ formularioActual.errors.tipo_control }}
-            </p>
-
-        </div>
-
-        <div class="campo">
-
-            <label for="requiere-receta">
-                ¿Requiere receta médica?
-            </label>
-
-            <select
-                id="requiere-receta"
-                v-model="formularioActual.requiere_receta"
-                :disabled="formularioActual.es_controlado"
-                @change="cambiarCondicionReceta"
-            >
-                <option :value="false">
-                    No
-                </option>
-
-                <option :value="true">
-                    Sí, requiere receta
-                </option>
-            </select>
-
-            <small v-if="formularioActual.es_controlado">
-                Obligatoria para medicamentos controlados.
-            </small>
-
-            <p
-                v-if="formularioActual.errors.requiere_receta"
-                class="error"
-            >
-                {{ formularioActual.errors.requiere_receta }}
-            </p>
-
-        </div>
-
-        <div
-            v-if="formularioActual.requiere_receta"
-            class="campo"
-        >
-
-            <label for="tipo-receta">
-                Tipo de receta requerida
-                <span class="obligatorio">*</span>
-            </label>
-
-            <select
-                id="tipo-receta"
-                v-model="formularioActual.tipo_receta"
-                required
-            >
-
-                <option :value="null" disabled>
-                    Seleccionar tipo de receta
-                </option>
-
-                <option
-                    v-if="!formularioActual.es_controlado"
-                    value="simple"
-                >
-                    Receta simple
-                </option>
-
-                <option value="retenida">
-                    Receta retenida
-                </option>
-
-                <option value="cheque">
-                    Receta cheque
-                </option>
-
-            </select>
-
-            <p
-                v-if="formularioActual.errors.tipo_receta"
-                class="error"
-            >
-                {{ formularioActual.errors.tipo_receta }}
-            </p>
-
-        </div>
-
-    </div>
-
-    <div
-        v-if="formularioActual.es_controlado"
-        class="aviso-controlado"
-    >
-
-        <svg viewBox="0 0 24 24">
-            <path :d="iconos.alerta" />
-        </svg>
-
-        <div>
-
-            <strong>
-                Medicamento sujeto a control especial
-            </strong>
-
-            <p>
-                Su entrega deberá contar con una receta compatible,
-                autorización del profesional correspondiente
-                y registro de trazabilidad.
-            </p>
-
-        </div>
-
-    </div>
-
-    <div class="nota-clasificacion">
-        La clasificación debe verificarse antes de habilitar
-        el medicamento para operaciones. Información destinada
-        exclusivamente a la simulación académica INACAP.
-    </div>
-
- </div>
-
-                        <div class="formulario-inferior">
-                            <span>
-                                * Campos obligatorios
-                            </span>
-
-                            <div class="acciones-formulario">
-                                <button
-                                    type="button"
-                                    class="boton-secundario"
-                                    @click="cerrarFormulario"
+                                <div
+                                    v-if="formularioActual.es_controlado"
+                                    class="med-campo"
                                 >
-                                    Cancelar
-                                </button>
+                                    <label for="med-tipo-control">
+                                        Tipo de control
+                                        <span class="med-obligatorio">*</span>
+                                    </label>
 
-                                <button
-                                    type="submit"
-                                    class="boton-principal"
-                                    :disabled="formularioActual.processing"
+                                    <select
+                                        id="med-tipo-control"
+                                        v-model="formularioActual.tipo_control"
+                                        required
+                                    >
+                                        <option :value="null">
+                                            Seleccionar clasificación
+                                        </option>
+
+                                        <option value="estupefaciente">
+                                            Estupefaciente
+                                        </option>
+
+                                        <option value="psicotropico">
+                                            Psicotrópico
+                                        </option>
+                                    </select>
+
+                                    <span
+                                        v-if="formularioActual.errors.tipo_control"
+                                        class="med-error"
+                                    >
+                                        {{ formularioActual.errors.tipo_control }}
+                                    </span>
+
+                                </div>
+
+                                <div class="med-campo">
+
+                                    <label for="med-requiere-receta">
+                                        Requiere receta
+                                    </label>
+
+                                    <select
+                                        id="med-requiere-receta"
+                                        v-model="formularioActual.requiere_receta"
+                                        :disabled="formularioActual.es_controlado"
+                                        @change="cambiarCondicionReceta"
+                                    >
+                                        <option :value="false">
+                                            No
+                                        </option>
+
+                                        <option :value="true">
+                                            Sí
+                                        </option>
+                                    </select>
+
+                                    <span
+                                        v-if="formularioActual.errors.requiere_receta"
+                                        class="med-error"
+                                    >
+                                        {{ formularioActual.errors.requiere_receta }}
+                                    </span>
+
+                                </div>
+
+                                <div
+                                    v-if="formularioActual.requiere_receta"
+                                    class="med-campo"
                                 >
-                                    {{
-                                        formularioActual.processing
-                                            ? 'Guardando...'
-                                            : mostrarEdicion
-                                                ? 'Guardar cambios'
-                                                : 'Guardar medicamento'
-                                    }}
-                                </button>
+                                    <label for="med-tipo-receta">
+                                        Tipo de receta
+                                        <span class="med-obligatorio">*</span>
+                                    </label>
+
+                                    <select
+                                        id="med-tipo-receta"
+                                        v-model="formularioActual.tipo_receta"
+                                        required
+                                    >
+                                        <option :value="null">
+                                            Seleccionar tipo de receta
+                                        </option>
+
+                                        <option
+                                            v-if="!formularioActual.es_controlado"
+                                            value="simple"
+                                        >
+                                            Receta simple
+                                        </option>
+
+                                        <option value="retenida">
+                                            Receta retenida
+                                        </option>
+
+                                        <option value="cheque">
+                                            Receta cheque
+                                        </option>
+                                    </select>
+
+                                    <span
+                                        v-if="formularioActual.errors.tipo_receta"
+                                        class="med-error"
+                                    >
+                                        {{ formularioActual.errors.tipo_receta }}
+                                    </span>
+
+                                </div>
+
                             </div>
+
+                            <div
+                                v-if="formularioActual.es_controlado"
+                                class="med-alerta med-alerta-advertencia"
+                            >
+                                <svg viewBox="0 0 24 24">
+                                    <path :d="iconos.alerta" />
+                                </svg>
+
+                                <span>
+                                    Los medicamentos controlados requieren
+                                    clasificación y receta retenida o cheque.
+                                </span>
+                            </div>
+
                         </div>
-                    </form>
-        </div>
-    </FormularioIntegrado>
-</div>
 
+                    </div>
 
+                    <!-- ERRORES DEL SERVIDOR -->
 
+                    <div
+                        v-if="Object.keys(formularioActual.errors).length"
+                        class="med-alerta med-alerta-advertencia"
+                        role="alert"
+                    >
+                        <div>
+                            <strong>
+                                Revisa los datos ingresados.
+                            </strong>
 
-
-
-            <!-- INDICADORES -->
-
-            <section class="indicadores">
-                <article
-                    v-for="indicador in indicadores"
-                    :key="indicador.titulo"
-                    class="tarjeta-indicador"
-                    :class="[
-                        'indicador-' + indicador.color,
-                        {
-                            'indicador-alerta-activa':
-                                indicador.color === 'naranja' &&
-                                indicador.cantidad > 0
-                        }
-                    ]"
-                >
-                    <div class="indicador-superior">
-                        <span>{{ indicador.titulo }}</span>
-
-                        <div
-                            class="icono-indicador"
-                            :class="indicador.color"
-                        >
-                            <svg viewBox="0 0 24 24">
-                                <path :d="iconos[indicador.icono]" />
-                            </svg>
+                            <ul class="med-lista-errores">
+                                <li
+                                    v-for="(error, campo) in formularioActual.errors"
+                                    :key="campo"
+                                >
+                                    {{ error }}
+                                </li>
+                            </ul>
                         </div>
                     </div>
 
-                    <strong class="cantidad">
-                        {{ indicador.cantidad }}
-                    </strong>
+                    <!-- ACCIONES DEL FORMULARIO -->
 
-                    <p>{{ indicador.descripcion }}</p>
-                </article>
+                    <footer class="med-formulario-acciones">
+
+                        <span class="med-nota">
+                            Los campos marcados con * son obligatorios.
+                        </span>
+
+                        <div class="med-grupo-botones">
+
+                            <button
+                                type="button"
+                                class="med-boton med-boton-secundario"
+                                :disabled="formularioActual.processing"
+                                @click="cerrarFormulario"
+                            >
+                                Cancelar
+                            </button>
+
+                            <button
+                                type="submit"
+                                class="med-boton med-boton-principal"
+                                :disabled="formularioActual.processing"
+                            >
+                                <svg viewBox="0 0 24 24">
+                                    <path :d="iconos.check" />
+                                </svg>
+
+                                {{
+                                    formularioActual.processing
+                                        ? 'Guardando...'
+                                        : mostrarEdicion
+                                            ? 'Guardar cambios'
+                                            : 'Registrar medicamento'
+                                }}
+                            </button>
+
+                        </div>
+
+                    </footer>
+
+                </form>
+
             </section>
-
-
-            <div
-                v-if="totalAlertas > 0"
-                class="fc-alerta-medicamentos"
-                role="status"
-            >
-                <div class="fc-alerta-icono">
-                    <svg viewBox="0 0 24 24">
-                        <path :d="iconos.alerta" />
-                    </svg>
-                </div>
-
-                <div class="fc-alerta-texto">
-                    <strong>
-                        Medicamentos que requieren revisión
-                    </strong>
-
-                    <p>
-                        {{ totalAlertas }}
-                        medicamentos presentan quiebres
-                        o stock bajo.
-                    </p>
-                </div>
-            </div>
-
-            <!-- MENSAJES -->
-
-            <div
-                v-if="!puedeAdministrarMedicamentos"
-                class="aviso-consulta"
-            >
-                <svg viewBox="0 0 24 24">
-                    <path :d="iconos.alerta" />
-                </svg>
-
-                <div>
-                    <strong>Modo de consulta</strong>
-
-                    <p>
-                        Tu rol permite consultar el catálogo,
-                        pero no registrar, editar o cambiar
-                        el estado de los medicamentos.
-                    </p>
-                </div>
-            </div>
-
-            <Transition>
-                <div
-                    v-if="mensajeExito"
-                    class="mensaje-exito"
-                    role="status"
-                >
-                    <svg viewBox="0 0 24 24">
-                        <path :d="iconos.check" />
-                    </svg>
-
-                    <span>{{ mensajeExito }}</span>
-
-                    <button
-                        type="button"
-                        aria-label="Cerrar mensaje"
-                        @click="mensajeExito = ''"
-                    >
-                        <svg viewBox="0 0 24 24">
-                            <path :d="iconos.cerrar" />
-                        </svg>
-                    </button>
-                </div>
-            </Transition>
-
-            <!-- FORMULARIO -->
-
-
-
-
 
             <!-- CATÁLOGO -->
 
-            <section class="tarjeta catalogo">
-                <div class="tarjeta-encabezado">
-                    <div class="titulo-con-icono">
-                        <div class="icono-seccion">
+            <section id="med-catalogo" class="med-tarjeta">
+
+                <header class="med-tarjeta-encabezado">
+
+                    <div class="med-titulo-icono">
+
+                        <div class="med-icono-seccion">
                             <svg viewBox="0 0 24 24">
                                 <path :d="iconos.lista" />
                             </svg>
@@ -1214,411 +1737,722 @@ function cambiarEstadoMedicamento(medicamento) {
                             <h2>Catálogo de medicamentos</h2>
 
                             <p>
-                                Información farmacéutica,
-                                existencias y disponibilidad.
+                                Consulta y administra los medicamentos registrados.
                             </p>
                         </div>
+
                     </div>
 
-                    <span class="contador">
-                        {{ totalMedicamentos }} registros
+                    <span class="med-contador">
+                        {{ totalMedicamentos }} medicamentos
                     </span>
-                </div>
+
+                </header>
 
                 <!-- FILTROS -->
 
-<div class="filtros">
+                <div class="med-filtros">
 
-    <div class="buscador">
-        <svg viewBox="0 0 24 24">
-            <path :d="iconos.buscar" />
-        </svg>
+                    <div class="med-buscador">
 
-        <input
-            v-model="busqueda"
-            type="search"
-            aria-label="Buscar medicamento"
-            placeholder="Buscar medicamento, código o principio activo..."
-        />
-    </div>
+                        <svg viewBox="0 0 24 24">
+                            <path :d="iconos.buscar" />
+                        </svg>
 
-    <select
-        v-model="filtroEstado"
-        aria-label="Filtrar por estado"
-    >
-        <option value="todos">
-            Todos los estados
-        </option>
-
-        <option value="activos">
-            Activos
-        </option>
-
-        <option value="inactivos">
-            Inactivos
-        </option>
-    </select>
-
-    <select
-        v-model="filtroStock"
-        aria-label="Filtrar por stock"
-    >
-        <option value="todos">
-            Todo el stock
-        </option>
-
-        <option value="quiebre">
-            Quiebre de stock
-        </option>
-
-        <option value="bajo">
-            Stock bajo
-        </option>
-
-        <option value="suficiente">
-            Stock suficiente
-        </option>
-    </select>
-
-    <select
-        v-model="filtroClasificacion"
-        aria-label="Filtrar por clasificación"
-    >
-        <option value="todos">
-            Todas las clasificaciones
-        </option>
-
-        <option value="controlados">
-            Medicamentos controlados
-        </option>
-
-        <option value="estupefaciente">
-            Estupefacientes
-        </option>
-
-        <option value="psicotropico">
-            Psicotrópicos
-        </option>
-
-        <option value="con_receta">
-            Requieren receta
-        </option>
-
-        <option value="sin_restriccion">
-            Sin restricción registrada
-        </option>
-    </select>
-
-    <button
-        type="button"
-        class="boton-limpiar"
-        @click="limpiarFiltros"
-    >
-        Limpiar filtros
-    </button>
-
-</div>
-
-<!-- TABLA -->
-
-<div class="tabla-contenedor">
-
-    <table class="tabla">
-
-        <thead>
-            <tr>
-                <th>Código</th>
-                <th>Medicamento</th>
-                <th>Principio activo</th>
-                <th>Concentración</th>
-                <th>Clasificación</th>
-                <th>Condición de receta</th>
-                <th>Precio de venta</th>
-                <th>Stock físico</th>
-                <th>Stock utilizable</th>
-                <th>Stock mínimo</th>
-                <th>Alerta de stock</th>
-                <th>Estado</th>
-
-                <th v-if="puedeAdministrarMedicamentos">
-                    Acciones
-                </th>
-            </tr>
-        </thead>
-
-        <tbody>
-
-            <tr
-                v-for="medicamento in medicamentosFiltrados"
-                :key="medicamento.id"
-            >
-
-                <td>
-                    <span class="codigo">
-                        {{ medicamento.codigo }}
-                    </span>
-                </td>
-
-                <td>
-                    <div class="medicamento-nombre">
-
-                        <div class="medicamento-icono">
-                            <svg viewBox="0 0 24 24">
-                                <path :d="iconos.medicamento" />
-                            </svg>
-                        </div>
-
-                        <div>
-                            <strong>
-                                {{ medicamento.nombre }}
-                            </strong>
-
-                            <small>
-                                {{ medicamento.forma_farmaceutica }}
-                            </small>
-
-                            <small>
-                                {{ medicamento.presentacion }}
-                            </small>
-
-                            <small
-                                v-if="textoContenido(medicamento)"
-                                class="contenido-medicamento"
-                            >
-                                {{ textoContenido(medicamento) }}
-                            </small>
-                        </div>
+                        <input
+                            v-model="busqueda"
+                            type="search"
+                            aria-label="Buscar medicamento"
+                            placeholder="Buscar medicamento..."
+                        />
 
                     </div>
-                </td>
 
-                <td>
-                    {{ medicamento.principio_activo }}
-                </td>
-
-                <td>
-                    {{ medicamento.concentracion }}
-                </td>
-
-                <!-- CLASIFICACIÓN -->
-
-                <td>
-                    <span
-                        class="estado"
-                        :class="medicamento.es_controlado
-                            ? 'estado-naranja'
-                            : 'estado-gris'"
+                    <select
+                        v-model="filtroEstado"
+                        aria-label="Filtrar por estado"
                     >
-                        <span class="punto-estado"></span>
+                        <option value="todos">
+                            Todos los estados
+                        </option>
 
-                        {{ textoClasificacion(medicamento) }}
-                    </span>
-                </td>
+                        <option value="activos">
+                            Activos
+                        </option>
 
-                <!-- CONDICIÓN DE RECETA -->
+                        <option value="inactivos">
+                            Inactivos
+                        </option>
+                    </select>
 
-                <td>
-                    <span
-                        class="estado"
-                        :class="medicamento.requiere_receta
-                            ? 'estado-receta'
-                            : 'estado-gris'"
+                    <select
+                        v-model="filtroStock"
+                        aria-label="Filtrar por stock"
                     >
-                        <span class="punto-estado"></span>
+                        <option value="todos">
+                            Todo el stock
+                        </option>
 
-                        {{
-                            medicamento.requiere_receta
-                                ? textoTipoReceta(medicamento.tipo_receta)
-                                : 'Sin exigencia registrada'
-                        }}
-                    </span>
-                </td>
+                        <option value="alertas">
+                            Todas las alertas
+                        </option>
 
-                <!-- PRECIO -->
+                        <option value="quiebre">
+                            Quiebre de stock
+                        </option>
 
-                <td>
-                    <span
-                        :class="
-                            formatearPrecio(medicamento.precio_venta)
-                                === 'Sin precio'
-                                ? 'sin-precio'
-                                : 'precio'
-                        "
+                        <option value="bajo">
+                            Stock bajo
+                        </option>
+
+                        <option value="suficiente">
+                            Stock suficiente
+                        </option>
+                    </select>
+
+                    <select
+                        v-model="filtroClasificacion"
+                        aria-label="Filtrar por clasificación"
                     >
-                        {{
-                            formatearPrecio(
-                                medicamento.precio_venta
-                            )
-                        }}
-                    </span>
-                </td>
+                        <option value="todos">
+                            Todas las clasificaciones
+                        </option>
 
-                <!-- STOCK -->
+                        <option value="controlados">
+                            Controlados
+                        </option>
 
-                <td>
-                    {{ medicamento.stock_fisico ?? '—' }}
-                </td>
+                        <option value="estupefaciente">
+                            Estupefacientes
+                        </option>
 
-                <td>
-                    <strong>
-                        {{ medicamento.stock_utilizable ?? '—' }}
-                    </strong>
-                </td>
+                        <option value="psicotropico">
+                            Psicotrópicos
+                        </option>
 
-                <td>
-                    {{
-                        Number(medicamento.stock_minimo) > 0
-                            ? medicamento.stock_minimo
-                            : 'Sin configurar'
-                    }}
-                </td>
+                        <option value="receta_no_controlada">
+                            Con receta no controlados
+                        </option>
 
-                <!-- ALERTA DE STOCK -->
+                        <option value="con_receta">
+                            Con receta
+                        </option>
 
-                <td>
-                    <span
-                        class="estado"
-                        :class="claseStock(medicamento.estado_stock)"
+                        <option value="sin_restriccion">
+                            Sin restricción registrada
+                        </option>
+                    </select>
+
+                    <button
+                        type="button"
+                        class="med-boton med-boton-secundario"
+                        @click="limpiarFiltros"
                     >
-                        <span class="punto-estado"></span>
+                        Limpiar
+                    </button>
 
-                        {{ textoStock(medicamento.estado_stock) }}
-                    </span>
-                </td>
+                </div>
 
-                <!-- ESTADO -->
+                
+                <!-- FILTROS RÁPIDOS -->
 
-                <td>
-                    <span
-                        class="estado"
-                        :class="medicamento.activo
-                            ? 'estado-verde'
-                            : 'estado-rojo'"
+                <div class="med-filtros-rapidos">
+
+                    <button
+                        v-for="opcion in [
+                            {
+                                valor: 'todos',
+                                texto: 'Todos',
+                                cantidad: totalMedicamentos
+                            },
+                            {
+                                valor: 'activos',
+                                texto: 'Activos',
+                                cantidad: totalActivos
+                            },
+                            {
+                                valor: 'inactivos',
+                                texto: 'Inactivos',
+                                cantidad: totalInactivos
+                            }
+                        ]"
+                        :key="opcion.valor"
+                        type="button"
+                        :class="{
+                            seleccionado: filtroEstado === opcion.valor
+                        }"
+                        :aria-pressed="filtroEstado === opcion.valor"
+                        @click="filtroEstado = opcion.valor"
                     >
-                        <span class="punto-estado"></span>
+                        {{ opcion.texto }}
 
-                        {{
-                            medicamento.activo
-                                ? 'Activo'
-                                : 'Inactivo'
-                        }}
+                        <span>{{ opcion.cantidad }}</span>
+                    </button>
+
+                    <div class="med-cantidad-registros">
+                        <label for="med-registros">Mostrar</label>
+
+                        <select
+                            id="med-registros"
+                            v-model.number="registrosPorPagina"
+                        >
+                            <option :value="10">10</option>
+                            <option :value="25">25</option>
+                            <option :value="50">50</option>
+                        </select>
+                    </div>
+
+                </div>
+
+                <div class="med-tabla-contenedor">
+
+                    <table class="med-tabla med-tabla-compacta">
+
+                        <thead>
+                            <tr>
+                                <th>Medicamento</th>
+                                <th>Clasificación y receta</th>
+                                <th>Stock</th>
+                                <th>Precio</th>
+                                <th>Estado</th>
+                                <th class="med-columna-acciones">
+                                    Acciones
+                                </th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            <tr
+                                v-for="medicamento in medicamentosPaginados"
+                                :key="medicamento.id"
+                            >
+
+                                <td>
+                                    <div class="med-nombre">
+
+                                        <div class="med-icono-medicamento">
+                                            <svg viewBox="0 0 24 24">
+                                                <path :d="iconos.medicamento" />
+                                            </svg>
+                                        </div>
+
+                                        <div class="med-identificacion">
+
+                                            <button
+                                                type="button"
+                                                class="med-nombre-enlace"
+                                                @click="abrirFicha(medicamento)"
+                                            >
+                                                {{ medicamento.nombre }}
+                                            </button>
+
+                                            <span class="med-detalle-producto">
+                                                {{ medicamento.concentracion }}
+                                                ·
+                                                {{ medicamento.forma_farmaceutica }}
+                                            </span>
+
+                                            <small class="med-codigo">
+                                                {{ medicamento.codigo ?? '—' }}
+                                            </small>
+
+                                        </div>
+
+                                    </div>
+                                </td>
+
+                                <td>
+
+                                    <span
+                                        class="med-estado"
+                                        :class="
+                                            medicamento.es_controlado
+                                                ? 'estado-naranja'
+                                                : 'estado-gris'
+                                        "
+                                    >
+                                        {{ textoClasificacion(medicamento) }}
+                                    </span>
+
+                                    <small
+                                        v-if="medicamento.requiere_receta"
+                                        class="med-receta"
+                                    >
+                                        {{ textoTipoReceta(medicamento.tipo_receta) }}
+                                    </small>
+
+                                </td>
+
+                                <td>
+
+                                    <span
+                                        class="med-estado"
+                                        :class="claseStock(medicamento.estado_stock)"
+                                    >
+                                        <span class="med-punto"></span>
+
+                                        {{ textoStock(medicamento.estado_stock) }}
+                                    </span>
+
+                                    <small class="med-receta">
+                                        Mínimo: {{ medicamento.stock_minimo ?? 0 }}
+                                    </small>
+
+                                </td>
+
+                                <td class="med-precio">
+                                    {{ formatearPrecio(medicamento.precio_venta) }}
+                                </td>
+
+                                <td>
+                                    <span
+                                        class="med-estado"
+                                        :class="
+                                            medicamento.activo
+                                                ? 'estado-verde'
+                                                : 'estado-gris'
+                                        "
+                                    >
+                                        <span class="med-punto"></span>
+
+                                        {{ medicamento.activo ? 'Activo' : 'Inactivo' }}
+                                    </span>
+                                </td>
+
+                                <td class="med-columna-acciones">
+
+                                    <button
+                                        type="button"
+                                        class="med-boton-icono med-menu-disparador"
+                                        :aria-label="'Acciones de ' + medicamento.nombre"
+                                        :aria-expanded="menuAccionesId === medicamento.id"
+                                        @click="alternarAcciones(medicamento.id)"
+                                    >
+                                        <svg viewBox="0 0 24 24">
+                                            <circle cx="5" cy="12" r="1.5" />
+                                            <circle cx="12" cy="12" r="1.5" />
+                                            <circle cx="19" cy="12" r="1.5" />
+                                        </svg>
+                                    </button>
+
+                                    <div
+                                        v-if="menuAccionesId === medicamento.id"
+                                        class="med-menu-acciones"
+                                        @keydown.esc="menuAccionesId = null"
+                                    >
+
+                                        <button
+                                            type="button"
+                                            @click="abrirFicha(medicamento)"
+                                        >
+                                            <svg viewBox="0 0 24 24">
+                                                <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z" />
+                                                <circle cx="12" cy="12" r="3" />
+                                            </svg>
+
+                                            Ver detalles
+                                        </button>
+
+                                        <template v-if="puedeAdministrarMedicamentos">
+
+                                            <button
+                                                type="button"
+                                                @click="editarDesdeMenu(medicamento)"
+                                            >
+                                                <svg viewBox="0 0 24 24">
+                                                    <path :d="iconos.editar" />
+                                                </svg>
+
+                                                Editar medicamento
+                                            </button>
+
+                                            <button
+                                                type="button"
+                                                :class="
+                                                    medicamento.activo
+                                                        ? 'med-accion-peligro'
+                                                        : 'med-accion-exito'
+                                                "
+                                                :disabled="cambiandoEstadoId !== null"
+                                                @click="cambiarEstadoDesdeMenu(medicamento)"
+                                            >
+                                                <svg viewBox="0 0 24 24">
+                                                    <path d="M12 2v10M6 5a9 9 0 1 0 12 0" />
+                                                </svg>
+
+                                                {{ medicamento.activo ? 'Desactivar' : 'Activar' }}
+                                            </button>
+
+                                        </template>
+
+                                        <button
+                                            type="button"
+                                            @click="menuAccionesId = null"
+                                        >
+                                            Cerrar opciones
+                                        </button>
+
+                                    </div>
+
+                                </td>
+
+                            </tr>
+
+                            <tr v-if="medicamentosFiltrados.length === 0">
+
+                                <td colspan="6">
+
+                                    <div class="med-sin-resultados">
+
+                                        <div class="med-icono-vacio">
+                                            <svg viewBox="0 0 24 24">
+                                                <path :d="iconos.buscar" />
+                                            </svg>
+                                        </div>
+
+                                        <strong>
+                                            {{
+                                                totalMedicamentos === 0
+                                                    ? 'No hay medicamentos registrados'
+                                                    : 'No se encontraron resultados'
+                                            }}
+                                        </strong>
+
+                                        <p>
+                                            {{
+                                                totalMedicamentos === 0
+                                                    ? 'El catálogo todavía está vacío.'
+                                                    : 'Intenta modificar los filtros.'
+                                            }}
+                                        </p>
+
+                                        <button
+                                            v-if="totalMedicamentos > 0"
+                                            type="button"
+                                            class="med-boton med-boton-secundario"
+                                            @click="limpiarFiltros"
+                                        >
+                                            Limpiar filtros
+                                        </button>
+
+                                    </div>
+
+                                </td>
+
+                            </tr>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+                <footer class="med-paginacion">
+
+                    <span>
+                        Mostrando
+                        <strong>{{ primerRegistro }}–{{ ultimoRegistro }}</strong>
+                        de {{ medicamentosFiltrados.length }} resultados
                     </span>
-                </td>
 
-                <!-- ACCIONES -->
-
-                <td v-if="puedeAdministrarMedicamentos">
-
-                    <div class="acciones-tabla">
+                    <div class="med-paginas">
 
                         <button
                             type="button"
-                            class="boton-editar"
-                            @click="editarMedicamento(medicamento)"
+                            aria-label="Página anterior"
+                            :disabled="paginaActual === 1"
+                            @click="cambiarPagina(paginaActual - 1)"
+                        >
+                            ‹
+                        </button>
+
+                        <button
+                            v-for="numero in paginasVisibles"
+                            :key="numero"
+                            type="button"
+                            :class="{ actual: paginaActual === numero }"
+                            :aria-current="paginaActual === numero ? 'page' : undefined"
+                            @click="cambiarPagina(numero)"
+                        >
+                            {{ numero }}
+                        </button>
+
+                        <button
+                            type="button"
+                            aria-label="Página siguiente"
+                            :disabled="paginaActual === totalPaginas"
+                            @click="cambiarPagina(paginaActual + 1)"
+                        >
+                            ›
+                        </button>
+
+                    </div>
+
+                </footer>
+
+
+
+            </section>
+
+        
+            <!-- FICHA DEL MEDICAMENTO -->
+
+            <dialog
+                ref="fichaRef"
+                class="med-ficha"
+                @close="medicamentoConsultado = null"
+            >
+
+                <template v-if="medicamentoConsultado">
+
+                    <header class="med-ficha-encabezado">
+
+                        <div class="med-ficha-identidad">
+
+                            <div class="med-ficha-icono">
+                                <svg viewBox="0 0 24 24">
+                                    <path :d="iconos.medicamento" />
+                                </svg>
+                            </div>
+
+                            <div>
+                                <span class="med-etiqueta-analisis">
+                                    FICHA FARMACÉUTICA
+                                </span>
+
+                                <h2>
+                                    {{ medicamentoConsultado.nombre }}
+                                </h2>
+
+                                <p>
+                                    {{ medicamentoConsultado.concentracion }}
+                                    ·
+                                    {{ medicamentoConsultado.forma_farmaceutica }}
+                                </p>
+                            </div>
+
+                        </div>
+
+                        <button
+                            type="button"
+                            class="med-boton-icono"
+                            aria-label="Cerrar ficha"
+                            @click="cerrarFicha"
+                        >
+                            <svg viewBox="0 0 24 24">
+                                <path :d="iconos.cerrar" />
+                            </svg>
+                        </button>
+
+                    </header>
+
+                    <div class="med-ficha-contenido">
+
+                        <div class="med-ficha-subtitulo">
+                            <div class="med-icono-seccion">
+                                <svg viewBox="0 0 24 24">
+                                    <path :d="iconos.lista" />
+                                </svg>
+                            </div>
+
+                            <div>
+                                <h3>Antecedentes del medicamento</h3>
+                                <p>Información registrada en FarmaControl.</p>
+                            </div>
+                        </div>
+
+                        <dl class="med-ficha-grid">
+
+                            <div
+                                v-for="detalle in detallesMedicamento"
+                                :key="detalle.etiqueta"
+                                class="med-ficha-dato"
+                            >
+                                <dt>{{ detalle.etiqueta }}</dt>
+
+                                <dd>{{ detalle.valor ?? '—' }}</dd>
+                            </div>
+
+                        </dl>
+
+                    </div>
+
+                    <footer class="med-ficha-pie">
+
+                        <button
+                            type="button"
+                            class="med-boton med-boton-secundario"
+                            @click="cerrarFicha"
+                        >
+                            Cerrar
+                        </button>
+
+                        <button
+                            v-if="puedeAdministrarMedicamentos"
+                            type="button"
+                            class="med-boton med-boton-principal"
+                            @click="editarDesdeFicha(medicamentoConsultado)"
                         >
                             <svg viewBox="0 0 24 24">
                                 <path :d="iconos.editar" />
                             </svg>
 
-                            Editar
+                            Editar medicamento
                         </button>
 
-                        <button
-                            type="button"
-                            class="boton-estado"
-                            :class="medicamento.activo
-                                ? 'desactivar'
-                                : 'activar'"
-                            :disabled="cambiandoEstadoId !== null"
-                            @click="cambiarEstadoMedicamento(medicamento)"
-                        >
-                            {{
-                                cambiandoEstadoId === medicamento.id
-                                    ? 'Procesando...'
-                                    : medicamento.activo
-                                        ? 'Desactivar'
-                                        : 'Activar'
-                            }}
-                        </button>
+                    </footer>
 
-                    </div>
+                </template>
 
-                </td>
+            </dialog>
 
-            </tr>
 
-            <!-- SIN RESULTADOS -->
-
-            <tr v-if="medicamentosFiltrados.length === 0">
-
-                <td
-                    :colspan="puedeAdministrarMedicamentos ? 13 : 12"
-                >
-
-                    <div class="sin-resultados">
-
-                        <div class="icono-vacio">
-                            <svg viewBox="0 0 24 24">
-                                <path :d="iconos.buscar" />
-                            </svg>
-                        </div>
-
-                        <strong>
-                            {{
-                                totalMedicamentos === 0
-                                    ? 'No hay medicamentos registrados'
-                                    : 'No se encontraron resultados'
-                            }}
-                        </strong>
-
-                        <p>
-                            {{
-                                totalMedicamentos === 0
-                                    ? 'El catálogo todavía está vacío.'
-                                    : 'Intenta modificar los filtros de búsqueda.'
-                            }}
-                        </p>
-
-                        <button
-                            v-if="totalMedicamentos > 0"
-                            type="button"
-                            class="boton-secundario"
-                            @click="limpiarFiltros"
-                        >
-                            Limpiar filtros
-                        </button>
-
-                    </div>
-
-                </td>
-
-            </tr>
-
-        </tbody>
-
-    </table>
-
-</div>
-
-                <div class="tabla-inferior">
-                    Mostrando {{ medicamentosFiltrados.length }}
-                    de {{ totalMedicamentos }} medicamentos
-                </div>
-            </section>
-
-        </div>
+        </main>
     </FarmaLayout>
 </template>
 
 <style scoped>
-.modulo-medicamentos {
-    display: flex;
-    flex-direction: column;
+/* ==================================================
+   1. ESTRUCTURA GENERAL
+   ================================================== */
+
+.med-pagina {
+    display: grid;
+    gap: 18px;
+    width: 100%;
+    min-width: 0;
+    color: var(--fc-text);
+    font-family: var(--fc-font, 'Lato', Arial, sans-serif);
+}
+
+.med-pagina *,
+.med-pagina *::before,
+.med-pagina *::after {
+    box-sizing: border-box;
+}
+
+.med-punto {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+    flex-shrink: 0;
+}
+
+/* ==================================================
+   2. BANNER PRINCIPAL
+   ================================================== */
+
+.med-banner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 180px;
+    align-items: center;
     gap: 24px;
+    padding: 26px 28px;
+    border: 1px solid var(--fc-border);
+    border-radius: 14px;
+    background: linear-gradient(
+        115deg,
+        var(--fc-light) 0%,
+        #ffffff 95%
+    );
+}
+
+.med-banner-contenido {
     min-width: 0;
 }
 
-svg {
+.med-entorno {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+    color: var(--fc-primary);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .5px;
+    text-transform: uppercase;
+}
+
+.med-ruta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+    color: var(--fc-muted);
+    font-size: 12px;
+}
+
+.med-ruta span {
+    color: var(--fc-primary);
+}
+
+.med-banner h1 {
+    margin: 0 0 10px;
+    color: var(--fc-heading);
+    font-size: 30px;
+    font-weight: 900;
+    letter-spacing: -.7px;
+    line-height: 1.2;
+}
+
+.med-descripcion {
+    max-width: 650px;
+    margin: 0 0 20px;
+    color: var(--fc-muted);
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.med-banner-ilustracion {
+    display: grid;
+    place-items: center;
+    width: 180px;
+    max-width: 100%;
+    pointer-events: none;
+}
+
+.med-banner-ilustracion > svg {
+    display: block;
+    width: 170px;
+    height: 153px;
+    max-width: 100%;
+}
+
+/* ==================================================
+   3. BOTONES
+   ================================================== */
+
+.med-boton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-height: 44px;
+    padding: 10px 18px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.4;
+    cursor: pointer;
+    transition:
+        background-color .2s ease,
+        border-color .2s ease;
+}
+
+.med-boton svg,
+.med-boton-icono svg,
+.med-icono-seccion svg,
+.med-indicador-icono svg,
+.med-icono-medicamento svg,
+.med-icono-vacio svg,
+.med-alerta > svg,
+.med-buscador > svg {
     width: 20px;
     height: 20px;
     flex-shrink: 0;
@@ -1629,2616 +2463,343 @@ svg {
     stroke-linejoin: round;
 }
 
-button {
-    cursor: pointer;
-    transition: all 0.2s ease;
-}
-
-button:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-}
-
-/* BOTONES */
-
-.boton-principal {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 9px;
-    padding: 12px 18px;
-    border-radius: 9px;
-    background: var(--fc-accent);
+.med-boton-principal {
     color: white;
-    font-size: calc(13px * var(--fc-font-scale, 1));
-    font-weight: 600;
+    background: var(--fc-accent);
+    border-color: var(--fc-accent);
 }
 
-.boton-principal:hover:not(:disabled) {
+.med-boton-principal:hover:not(:disabled) {
     background: var(--fc-hover);
-    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+    border-color: var(--fc-hover);
 }
 
-.boton-secundario {
-    padding: 11px 18px;
-    border: 1px solid #e2e8f0;
-    border-radius: 9px;
+.med-boton-registro {
+    width: 280px;
+    max-width: 100%;
+}
+
+.med-boton-secundario {
+    color: var(--fc-primary);
     background: white;
-    color: #475569;
-    font-size: calc(13px * var(--fc-font-scale, 1));
-    font-weight: 600;
-}
-
-.boton-secundario:hover {
-    background: var(--fc-light);
     border-color: var(--fc-border);
 }
 
-/* INDICADORES */
+.med-boton-secundario:hover:not(:disabled) {
+    background: var(--fc-light);
+}
 
-.indicadores {
+.med-boton-icono {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+}
+
+.med-boton-icono:hover {
+    background: rgba(100, 116, 139, .08);
+}
+
+.med-boton-pequeno {
+    min-height: 34px;
+    padding: 7px 10px;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.med-boton-pequeno svg {
+    width: 15px;
+    height: 15px;
+}
+
+.med-boton-desactivar {
+    color: #b91c1c;
+    background: #ffffff;
+    border-color: #f2c7c7;
+}
+
+.med-boton-desactivar:hover:not(:disabled) {
+    background: #fce8e8;
+}
+
+.med-boton-activar {
+    color: #166534;
+    background: #ffffff;
+    border-color: #c6e3ce;
+}
+
+.med-boton-activar:hover:not(:disabled) {
+    background: #e4f3e8;
+}
+
+.med-pagina button:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+}
+
+.med-pagina button:focus-visible,
+.med-pagina input:focus-visible,
+.med-pagina select:focus-visible {
+    outline: 2px solid var(--fc-accent);
+    outline-offset: 2px;
+}
+
+/* ==================================================
+   4. INDICADORES
+   ================================================== */
+
+.med-indicadores {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 16px;
+    gap: 14px;
 }
 
-.tarjeta-indicador {
+.med-indicador {
+    position: relative;
     min-width: 0;
-    padding: 19px;
+    min-height: 142px;
+    padding: 18px;
     border: 1px solid var(--fc-border);
     border-radius: 14px;
-    background: white;
-    box-shadow: 0 3px 15px rgba(15, 23, 42, 0.03);
-    transition: transform 0.2s, box-shadow 0.2s;
+    background: #ffffff;
 }
 
-.tarjeta-indicador:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 8px 22px rgba(15, 23, 42, 0.06);
+.med-indicador-icono {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
 }
 
-.indicador-superior {
+.med-color-principal {
+    color: var(--fc-primary);
+    background: var(--fc-light);
+}
+
+.med-color-verde {
+    color: #166534;
+    background: #e4f3e8;
+}
+
+.med-color-rojo {
+    color: #b91c1c;
+    background: #fce8e8;
+}
+
+.med-color-naranja {
+    color: #92400e;
+    background: #fff1dc;
+}
+
+.med-indicador-titulo {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 10px;
+    min-height: 36px;
+    padding-right: 40px;
+    color: var(--fc-text);
+    font-size: 13px;
+    font-weight: 700;
 }
 
-.indicador-superior > span {
-    color: #64748b;
-    font-size: calc(12px * var(--fc-font-scale, 1));
-    font-weight: 600;
+.med-indicador-numero {
+    display: block;
+    margin: 8px 0 4px;
+    color: var(--fc-heading);
+    font-size: 32px;
+    font-weight: 900;
+    line-height: 1.15;
+}
+
+.med-indicador p {
+    margin: 0;
+    color: var(--fc-muted);
+    font-size: 12px;
     line-height: 1.5;
 }
 
-.icono-indicador {
-    display: grid;
-    place-items: center;
-    width: 38px;
-    height: 38px;
-    flex-shrink: 0;
-    border-radius: 10px;
-}
+/* ==================================================
+   5. TARJETAS
+   ================================================== */
 
-.icono-indicador.principal {
-    background: var(--fc-light);
-    color: var(--fc-accent);
-}
-
-.icono-indicador.verde {
-    background: #ecfdf5;
-    color: #059669;
-}
-
-.icono-indicador.gris {
-    background: #f1f5f9;
-    color: #64748b;
-}
-
-.icono-indicador.naranja {
-    background: #fff7ed;
-    color: #ea580c;
-}
-
-.cantidad {
-    display: block;
-    margin: 12px 0 5px;
-    color: var(--fc-primary);
-    font-size: calc(32px * var(--fc-font-scale, 1));
-    font-weight: 750;
-    letter-spacing: -1px;
-}
-
-.tarjeta-indicador p {
-    color: #94a3b8;
-    font-size: calc(11px * var(--fc-font-scale, 1));
-}
-
-/* MENSAJES */
-
-.aviso-consulta,
-.mensaje-exito {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 16px;
-    border-radius: 10px;
-    font-size: calc(13px * var(--fc-font-scale, 1));
-}
-
-.aviso-consulta {
-    background: var(--fc-light);
-    border: 1px solid var(--fc-border);
-    color: var(--fc-primary);
-}
-
-.aviso-consulta p {
-    margin-top: 5px;
-    font-size: calc(12px * var(--fc-font-scale, 1));
-    line-height: 1.6;
-}
-
-.mensaje-exito {
-    background: #ecfdf5;
-    border: 1px solid #bbf7d0;
-    color: #166534;
-}
-
-.mensaje-exito span {
-    flex: 1;
-}
-
-/* TARJETAS */
-
-.tarjeta {
+.med-tarjeta {
     min-width: 0;
+    overflow: hidden;
     border: 1px solid var(--fc-border);
     border-radius: 14px;
-    background: white;
-    box-shadow: 0 3px 15px rgba(15, 23, 42, 0.03);
-    overflow: hidden;
+    background: #ffffff;
 }
 
-.tarjeta-encabezado {
+.med-tarjeta-encabezado {
     display: flex;
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
-    gap: 16px;
+    gap: 14px;
     padding: 22px;
-    border-bottom: 1px solid #edf0f5;
 }
 
-.titulo-con-icono {
+.med-titulo-icono {
     display: flex;
     align-items: center;
-    gap: 13px;
+    gap: 12px;
 }
 
-.icono-seccion {
+.med-icono-seccion {
     display: grid;
     place-items: center;
     width: 42px;
     height: 42px;
     flex-shrink: 0;
-    border-radius: 11px;
+    border-radius: 10px;
     background: var(--fc-light);
-    color: var(--fc-accent);
-}
-
-.tarjeta-encabezado h2 {
     color: var(--fc-primary);
-    font-size: calc(16px * var(--fc-font-scale, 1));
-    font-weight: 700;
 }
 
-.tarjeta-encabezado p {
-    margin-top: 4px;
-    color: #64748b;
-    font-size: calc(12px * var(--fc-font-scale, 1));
+.med-tarjeta-encabezado h2 {
+    margin: 0;
+    color: var(--fc-heading);
+    font-size: 18px;
+    font-weight: 800;
 }
 
-.contador {
+.med-tarjeta-encabezado p {
+    margin: 5px 0 0;
+    color: var(--fc-muted);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.med-contador {
     padding: 7px 12px;
     border-radius: 20px;
     background: var(--fc-light);
     color: var(--fc-primary);
-    font-size: calc(11px * var(--fc-font-scale, 1));
-    font-weight: 600;
+    font-size: 12px;
+    font-weight: 700;
 }
 
-.boton-icono {
-    display: grid;
-    place-items: center;
-    width: 34px;
-    height: 34px;
-    border-radius: 8px;
-    color: #64748b;
+/* ==================================================
+   6. ALERTAS
+   ================================================== */
+
+.med-alerta {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 18px;
+    border: 1px solid;
+    border-radius: 10px;
+    font-size: 13px;
+    line-height: 1.6;
 }
 
-.boton-icono:hover {
-    background: #f1f5f9;
+.med-alerta p {
+    margin: 3px 0 0;
 }
 
-/* FORMULARIO */
+.med-alerta-exito {
+    color: #166534;
+    background: #e4f3e8;
+    border-color: #c6e3ce;
+}
 
-.formulario-tarjeta {
+.med-alerta-advertencia {
+    color: #92400e;
+    background: #fff1dc;
+    border-color: #f0d8b0;
+}
+
+.med-alerta-informacion {
+    color: var(--fc-primary);
+    background: var(--fc-light);
+    border-color: var(--fc-border);
+}
+
+.med-alerta .med-boton-icono {
+    margin-left: auto;
+}
+
+.med-lista-errores {
+    margin: 8px 0 0;
+    padding-left: 18px;
+    list-style: disc;
+}
+
+/* ==================================================
+   7. FORMULARIOS
+   ================================================== */
+
+.med-formulario-tarjeta {
     scroll-margin-top: 95px;
 }
 
-.formulario {
+.med-formulario-tarjeta > .med-tarjeta-encabezado {
+    border-bottom: 1px solid var(--fc-border);
+    background: linear-gradient(
+        110deg,
+        var(--fc-light),
+        white
+    );
+}
+
+.med-formulario {
+    display: grid;
+    gap: 24px;
     padding: 24px;
 }
 
-.titulo-grupo {
-    margin-bottom: 20px;
-    padding-bottom: 10px;
-    border-bottom: 1px solid #edf0f5;
-    color: var(--fc-primary);
-    font-size: calc(13px * var(--fc-font-scale, 1));
-    font-weight: 700;
-}
-
-.segundo-grupo {
-    margin-top: 28px;
-}
-
-.campos-grid {
+.med-formulario-seccion {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 20px;
+    gap: 14px;
 }
 
-.configuracion-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+.med-formulario-seccion + .med-formulario-seccion {
+    padding-top: 24px;
+    border-top: 1px solid var(--fc-border);
 }
 
-.campo {
-    min-width: 0;
-}
-
-.campo label {
-    display: block;
-    margin-bottom: 8px;
-    color: #475569;
-    font-size: calc(12px * var(--fc-font-scale, 1));
-    font-weight: 600;
-}
-
-.obligatorio {
-    color: #dc2626;
-}
-
-.campo input,
-.filtros select {
-    width: 100%;
-    min-height: 43px;
-    padding: 11px 13px;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    background: #fff;
-    color: #334155;
-    font-size: calc(13px * var(--fc-font-scale, 1));
-    outline: none;
-    transition: border-color 0.2s, box-shadow 0.2s;
-}
-
-.campo input:focus,
-.filtros select:focus {
-    border-color: var(--fc-accent);
-    box-shadow: 0 0 0 3px var(--fc-light);
-}
-
-.campo input::placeholder {
-    color: #94a3b8;
-}
-
-.campo small {
-    display: block;
-    margin-top: 7px;
-    color: #94a3b8;
-    font-size: calc(11px * var(--fc-font-scale, 1));
-    line-height: 1.6;
-}
-
-.campo .input-error {
-    border-color: #ef4444;
-}
-
-.error {
-    margin-top: 6px;
-    color: #dc2626;
-    font-size: calc(12px * var(--fc-font-scale, 1));
-}
-
-.formulario-inferior {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 15px;
-    margin-top: 28px;
-    padding-top: 22px;
-    border-top: 1px solid #edf0f5;
-}
-
-.formulario-inferior > span {
-    color: #94a3b8;
-    font-size: calc(11px * var(--fc-font-scale, 1));
-}
-
-.acciones-formulario {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-}
-
-/* FILTROS */
-
-.filtros {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 12px;
-    padding: 18px 22px;
-}
-
-.buscador {
-    display: flex;
-    align-items: center;
-    flex: 1;
-    min-width: 220px;
-    gap: 10px;
-    padding: 0 13px;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    background: #fff;
-    color: #94a3b8;
-}
-
-.buscador:focus-within {
-    border-color: var(--fc-accent);
-    box-shadow: 0 0 0 3px var(--fc-light);
-}
-
-.buscador svg {
-    width: 17px;
-    height: 17px;
-}
-
-.buscador input {
-    width: 100%;
-    min-width: 0;
-    min-height: 43px;
-    border: none;
-    outline: none;
-    color: #334155;
-    font-size: calc(12px * var(--fc-font-scale, 1));
-}
-
-.buscador input::placeholder {
-    color: #94a3b8;
-}
-
-.filtros select {
-    width: auto;
-    min-width: 145px;
-    font-size: calc(12px * var(--fc-font-scale, 1));
-    cursor: pointer;
-}
-
-.boton-limpiar {
-    padding: 10px;
-    color: var(--fc-accent);
-    font-size: calc(12px * var(--fc-font-scale, 1));
-    font-weight: 600;
-}
-
-.boton-limpiar:hover {
-    text-decoration: underline;
-}
-
-/* TABLA */
-
-.tabla-contenedor {
-    width: 100%;
-    overflow-x: auto;
-}
-
-.tabla {
-    width: 100%;
-    min-width: 1250px;
-    border-collapse: collapse;
-    text-align: left;
-    font-size: calc(12px * var(--fc-font-scale, 1));
-}
-
-.tabla thead {
-    background: var(--fc-light);
-    color: var(--fc-primary);
-}
-
-.tabla th {
-    padding: 15px 17px;
-    font-size: calc(11px * var(--fc-font-scale, 1));
-    font-weight: 700;
-    white-space: nowrap;
-}
-
-.tabla td {
-    padding: 17px;
-    border-bottom: 1px solid #edf0f5;
-    color: #475569;
-    vertical-align: middle;
-}
-
-.tabla tbody tr {
-    transition: background 0.2s;
-}
-
-.tabla tbody tr:hover {
-    background: var(--fc-background);
-}
-
-.codigo {
-    color: #64748b;
-    font-size: calc(11px * var(--fc-font-scale, 1));
-    font-weight: 600;
-    white-space: nowrap;
-}
-
-.medicamento-nombre {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-width: 165px;
-}
-
-.medicamento-icono {
-    display: grid;
-    place-items: center;
-    width: 34px;
-    height: 34px;
-    flex-shrink: 0;
-    border-radius: 9px;
-    background: var(--fc-light);
-    color: var(--fc-accent);
-}
-
-.medicamento-icono svg {
-    width: 18px;
-    height: 18px;
-}
-
-.medicamento-nombre strong {
-    display: block;
-    color: var(--fc-primary);
-    font-size: calc(12px * var(--fc-font-scale, 1));
-    font-weight: 650;
-}
-
-.medicamento-nombre small {
-    display: block;
-    margin-top: 4px;
-    color: #94a3b8;
-    font-size: calc(10px * var(--fc-font-scale, 1));
-}
-
-.precio {
-    color: var(--fc-primary);
-    font-weight: 700;
-    white-space: nowrap;
-}
-
-.sin-precio {
-    color: #b45309;
-    font-size: calc(11px * var(--fc-font-scale, 1));
-}
-
-/* ESTADOS */
-
-.estado {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 10px;
-    border-radius: 20px;
-    font-size: calc(10px * var(--fc-font-scale, 1));
-    font-weight: 600;
-    white-space: nowrap;
-}
-
-.punto-estado {
-    width: 6px;
-    height: 6px;
-    flex-shrink: 0;
-    border-radius: 50%;
-    background: currentColor;
-}
-
-.estado-verde {
-    background: #ecfdf5;
-    color: #047857;
-}
-
-.estado-rojo {
-    background: #fef2f2;
-    color: #b91c1c;
-}
-
-.estado-naranja {
-    background: #fff7ed;
-    color: #c2410c;
-}
-
-.estado-gris {
-    background: #f1f5f9;
-    color: #64748b;
-}
-
-/* ACCIONES */
-
-.acciones-tabla {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 7px;
-    min-width: 105px;
-}
-
-.boton-editar,
-.boton-estado {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
-    padding: 7px 10px;
-    border-radius: 7px;
-    font-size: calc(11px * var(--fc-font-scale, 1));
-    font-weight: 600;
-}
-
-.boton-editar {
-    background: var(--fc-light);
-    color: var(--fc-accent);
-    border: 1px solid var(--fc-border);
-}
-
-.boton-editar svg {
-    width: 13px;
-    height: 13px;
-}
-
-.boton-editar:hover {
-    background: var(--fc-accent);
-    color: white;
-}
-
-.boton-estado.desactivar {
-    background: #fff;
-    border: 1px solid #fecaca;
-    color: #b91c1c;
-}
-
-.boton-estado.desactivar:hover:not(:disabled) {
-    background: #fef2f2;
-}
-
-.boton-estado.activar {
-    background: #fff;
-    border: 1px solid #bbf7d0;
-    color: #047857;
-}
-
-.boton-estado.activar:hover:not(:disabled) {
-    background: #ecfdf5;
-}
-
-.tabla-inferior {
-    padding: 16px 22px;
-    color: #94a3b8;
-    font-size: calc(11px * var(--fc-font-scale, 1));
-}
-
-/* SIN RESULTADOS */
-
-.sin-resultados {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 12px;
-    padding: 40px 20px;
-    text-align: center;
-}
-
-.icono-vacio {
-    display: grid;
-    place-items: center;
-    width: 55px;
-    height: 55px;
-    border-radius: 15px;
-    background: var(--fc-light);
-    color: var(--fc-accent);
-}
-
-.sin-resultados strong {
-    color: var(--fc-primary);
-    font-size: calc(15px * var(--fc-font-scale, 1));
-}
-
-.sin-resultados p {
-    color: #94a3b8;
-    font-size: calc(12px * var(--fc-font-scale, 1));
-}
-
-/* ANIMACIONES */
-
-.v-enter-active,
-.v-leave-active {
-    transition: opacity 0.25s, transform 0.25s;
-}
-
-.v-enter-from,
-.v-leave-to {
-    opacity: 0;
-    transform: translateY(-8px);
-}
-
-/* RESPONSIVE */
-
-@media (max-width: 1250px) {
-    .indicadores {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .campos-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}
-
-@media (max-width: 600px) {
-    .indicadores {
-        gap: 10px;
-    }
-
-    .tarjeta-indicador {
-        padding: 13px;
-    }
-
-    .indicador-superior {
-        align-items: flex-start;
-    }
-
-    .indicador-superior > span {
-        font-size: calc(10px * var(--fc-font-scale, 1));
-    }
-
-    .icono-indicador {
-        width: 30px;
-        height: 30px;
-    }
-
-    .cantidad {
-        font-size: calc(26px * var(--fc-font-scale, 1));
-    }
-
-    .campos-grid {
-        grid-template-columns: 1fr;
-    }
-
-    .tarjeta-encabezado,
-    .formulario,
-    .filtros {
-        padding: 16px;
-    }
-
-    .filtros select {
-        flex: 1;
-        min-width: 120px;
-    }
-
-    .buscador {
-        flex-basis: 100%;
-    }
-
-    .acciones-formulario {
-        width: 100%;
-    }
-
-    .acciones-formulario button {
-        flex: 1;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
-        transition: none !important;
-        animation: none !important;
-    }
-}
-/* CLASIFICACIÓN FARMACOLÓGICA */
-
-.panel-clasificacion {
-    padding: 24px;
-    border: 1px solid var(--fc-border);
-    border-radius: 12px;
-    background: var(--fc-background);
-}
+/* BANNERS DE IDENTIFICACIÓN, INVENTARIO Y CLASIFICACIÓN */
 
-.clasificacion-encabezado {
+.med-banner-seccion {
     display: flex;
     align-items: center;
     gap: 14px;
-    margin-bottom: 24px;
-    padding-bottom: 18px;
-    border-bottom: 1px solid var(--fc-border);
-}
-
-.clasificacion-encabezado .icono-seccion {
-    width: 44px;
-    height: 44px;
-    background: var(--fc-light);
-    color: var(--fc-accent);
+    min-height: 76px;
+    padding: 14px 16px;
     border: 1px solid var(--fc-border);
-}
-
-.clasificacion-encabezado h3 {
-    margin: 0;
-    color: var(--fc-primary);
-    font-size: calc(14px * var(--fc-font-scale, 1));
-    font-weight: 700;
-}
-
-.clasificacion-encabezado p {
-    margin-top: 5px;
-    color: #64748b;
-    font-size: calc(12px * var(--fc-font-scale, 1));
-    line-height: 1.6;
-}
-
-/* SELECTORES DEL FORMULARIO */
-
-.campo select {
-    display: block;
-    box-sizing: border-box;
-    width: 100%;
-    min-height: 43px;
-    padding: 11px 36px 11px 13px;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    background-color: #ffffff;
-    color: #334155;
-    font-family: inherit;
-    font-size: calc(13px * var(--fc-font-scale, 1));
-    outline: none;
-    cursor: pointer;
-    appearance: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right 12px center;
-    transition: border-color 0.2s, box-shadow 0.2s;
-}
-
-.campo select:hover:not(:disabled) {
-    border-color: var(--fc-accent);
-}
-
-.campo select:focus {
-    border-color: var(--fc-accent);
-    box-shadow: 0 0 0 3px var(--fc-light);
-}
-
-.campo select:disabled {
-    background-color: #f1f5f9;
-    color: #64748b;
-    cursor: not-allowed;
-    opacity: 1;
-}
-
-.campo select:required:invalid {
-    color: #94a3b8;
-}
-
-.campo select option {
-    color: #334155;
-    background: white;
-}
-
-.panel-clasificacion .campos-grid {
-    align-items: start;
-    gap: 22px;
-}
-
-/* AVISO DE MEDICAMENTO CONTROLADO */
-
-.aviso-controlado {
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
-    margin-top: 24px;
-    padding: 16px;
-    border: 1px solid #fed7aa;
-    border-radius: 10px;
-    background: #fff7ed;
-    color: #9a3412;
-}
-
-.aviso-controlado > svg {
-    width: 21px;
-    height: 21px;
-    flex-shrink: 0;
-    margin-top: 2px;
-}
-
-.aviso-controlado strong {
-    display: block;
-    margin-bottom: 5px;
-    font-size: calc(13px * var(--fc-font-scale, 1));
-    font-weight: 700;
-}
-
-.aviso-controlado p {
-    margin: 0;
-    font-size: calc(12px * var(--fc-font-scale, 1));
-    line-height: 1.7;
-}
-
-/* NOTA ACADÉMICA */
-
-.nota-clasificacion {
-    margin-top: 22px;
-    padding: 13px 15px;
-    border: 1px solid var(--fc-border);
-    border-left: 3px solid var(--fc-accent);
-    border-radius: 7px;
-    background: white;
-    color: #64748b;
-    font-size: calc(11px * var(--fc-font-scale, 1));
-    line-height: 1.7;
-}
-
-/* ETIQUETA DE RECETA */
-
-.estado-receta {
-    background: var(--fc-light);
-    color: var(--fc-primary);
-    border: 1px solid var(--fc-border);
-}
-
-/* DISTRIBUCIÓN DE FILTROS */
-
-.filtros {
-    display: grid;
-    grid-template-columns:
-        minmax(220px, 1.5fr)
-        repeat(3, minmax(140px, 1fr))
-        auto;
-    align-items: center;
-    gap: 12px;
-}
-
-.filtros .buscador {
-    width: 100%;
-    min-width: 0;
-    box-sizing: border-box;
-}
-
-.filtros select {
-    width: 100%;
-    min-width: 0;
-    box-sizing: border-box;
-    cursor: pointer;
-}
-
-.boton-limpiar {
-    white-space: nowrap;
-}
-
-/* CATÁLOGO DE MEDICAMENTOS */
-
-.tabla {
-    min-width: 1550px;
-}
-
-.tabla th,
-.tabla td {
-    padding: 14px;
-}
-
-.tabla-contenedor {
-    scrollbar-width: thin;
-    scrollbar-color: var(--fc-accent) var(--fc-light);
-}
-
-.tabla-contenedor::-webkit-scrollbar {
-    height: 8px;
-}
-
-.tabla-contenedor::-webkit-scrollbar-track {
-    background: var(--fc-light);
-}
-
-.tabla-contenedor::-webkit-scrollbar-thumb {
-    background: var(--fc-accent);
-    border-radius: 10px;
-}
-
-/* DISEÑO RESPONSIVO */
-
-@media (max-width: 1400px) {
-    .filtros {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-
-    .filtros .buscador {
-        grid-column: 1 / -1;
-    }
-
-    .boton-limpiar {
-        justify-self: start;
-    }
-}
-
-@media (max-width: 900px) {
-    .filtros {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}
-
-@media (max-width: 600px) {
-    .panel-clasificacion {
-        padding: 16px;
-    }
-
-    .clasificacion-encabezado {
-        align-items: flex-start;
-        gap: 10px;
-    }
-
-    .panel-clasificacion .campos-grid {
-        grid-template-columns: 1fr;
-        gap: 18px;
-    }
-
-    .filtros {
-        grid-template-columns: 1fr;
-    }
-
-    .aviso-controlado {
-        padding: 13px;
-    }
-
-    .nota-clasificacion {
-        font-size: calc(11px * var(--fc-font-scale, 1));
-    }
-}
-
-/* FC-MEDICAMENTOS-REDISENO */
-
-.modulo-medicamentos {
-    font-family: var(--fc-font);
-    gap: 22px;
-    color: #334155;
-}
-
-/* BOTONES */
-
-.boton-principal,
-.boton-secundario {
-    min-height: 43px;
-    border-radius: 8px;
-    font-size: calc(13px * var(--fc-font-scale, 1));
-    font-weight: 500;
-}
-
-.boton-principal {
-    border: 1px solid transparent;
-    background: var(--fc-accent);
-}
-
-/* INDICADORES */
-
-.indicadores {
-    gap: 16px;
-}
-
-.tarjeta-indicador {
-    min-height: 155px;
-    padding: 20px;
     border-radius: 12px;
-    border: 1px solid var(--fc-border);
-    border-top: 3px solid var(--fc-accent);
-    box-shadow: none;
+    background: linear-gradient(
+        110deg,
+        var(--fc-light) 0%,
+        #ffffff 100%
+    );
 }
 
-.tarjeta-indicador:hover {
-    transform: none;
-    box-shadow: none;
-}
-
-.indicador-principal {
-    background: var(--fc-light);
-}
-
-.indicador-verde {
-    background: #F0FDF4;
-    border-color: #BBF7D0;
-    border-top-color: #15803D;
-}
-
-.indicador-gris {
-    background: #F8FAFC;
-    border-color: #E2E8F0;
-    border-top-color: #64748B;
-}
-
-.indicador-naranja {
-    background: #F0FDF4;
-    border-color: #BBF7D0;
-    border-top-color: #15803D;
-}
-
-.indicador-alerta-activa {
-    background: #FEF2F2;
-    border-color: #FECACA;
-    border-top-color: #B91C1C;
-}
-
-.indicador-superior > span {
-    font-size: calc(14px * var(--fc-font-scale, 1));
-    font-weight: 500;
-    color: #334155;
-}
-
-.icono-indicador {
-    width: 40px;
-    height: 40px;
-    border-radius: 9px;
-    background: rgba(255,255,255,.8);
-}
-
-.indicador-naranja .icono-indicador {
-    background: #FFFFFF;
-    color: #15803D;
-}
-
-.indicador-alerta-activa .icono-indicador {
-    color: #B91C1C;
-}
-
-.cantidad {
-    font-size: calc(40px * var(--fc-font-scale, 1));
-    font-weight: 700;
-    letter-spacing: -.5px;
-    font-variant-numeric: tabular-nums;
-    line-height: 1.1;
-}
-
-.indicador-verde .cantidad,
-.indicador-naranja .cantidad {
-    color: #15803D;
-}
-
-.indicador-gris .cantidad {
-    color: #475569;
-}
-
-.indicador-alerta-activa .cantidad {
-    color: #B91C1C;
-}
-
-.tarjeta-indicador p {
-    color: #64748B;
-    font-size: calc(12px * var(--fc-font-scale, 1));
-    line-height: 1.5;
-}
-
-/* MENSAJE DE ALERTA */
-
-.fc-alerta-medicamentos {
-    display: flex;
-    align-items: center;
-    gap: 15px;
-    padding: 18px 20px;
-    border: 1px solid #FECACA;
-    border-left: 5px solid #DC2626;
-    border-radius: 10px;
-    background: #FEF2F2;
-    color: #991B1B;
-}
-
-.fc-alerta-icono {
+.med-banner-seccion-icono {
     display: grid;
     place-items: center;
     width: 44px;
     height: 44px;
     flex-shrink: 0;
-    background: #FFFFFF;
     border-radius: 9px;
-}
-
-.fc-alerta-icono svg {
-    width: 25px;
-    height: 25px;
-}
-
-.fc-alerta-texto strong {
-    font-size: calc(16px * var(--fc-font-scale, 1));
-    font-weight: 600;
-}
-
-.fc-alerta-texto p {
-    margin-top: 5px;
-    font-size: calc(13px * var(--fc-font-scale, 1));
-    line-height: 1.5;
-}
-
-/* TARJETAS Y ENCABEZADOS */
-
-.tarjeta {
-    background: #FFFFFF;
-    border: 1px solid #E2E8F0;
-    border-radius: 12px;
-    box-shadow: none;
-}
-
-.tarjeta-encabezado {
-    padding: 20px 22px;
-}
-
-.tarjeta-encabezado h2 {
-    font-size: calc(19px * var(--fc-font-scale, 1));
-    font-weight: 600;
-}
-
-.tarjeta-encabezado p {
-    font-size: calc(13px * var(--fc-font-scale, 1));
-    line-height: 1.5;
-}
-
-.contador {
-    border-radius: 6px;
-    font-size: calc(12px * var(--fc-font-scale, 1));
-    font-weight: 500;
-}
-
-/* BUSCADOR Y FILTROS */
-
-.filtros {
-    display: grid;
-    grid-template-columns:
-        repeat(3, minmax(0, 1fr)) auto;
-    gap: 12px;
-    padding: 20px 22px;
-    background: #F8FAFC;
-    border-bottom: 1px solid #E2E8F0;
-}
-
-.filtros .buscador {
-    grid-column: 1 / -1;
-    width: 100%;
-    min-width: 0;
-}
-
-.buscador input {
-    min-height: 46px;
-    font-size: calc(14px * var(--fc-font-scale, 1));
-}
-
-.filtros select {
-    min-height: 44px;
-    font-size: calc(13px * var(--fc-font-scale, 1));
-    padding: 10px 12px;
-}
-
-.boton-limpiar {
-    min-height: 44px;
-    padding: 10px 15px;
-    border: 1px solid var(--fc-border);
-    border-radius: 8px;
-    background: #FFFFFF;
-    font-size: calc(12px * var(--fc-font-scale, 1));
-    font-weight: 500;
-}
-
-.boton-limpiar:hover {
-    background: var(--fc-light);
-    text-decoration: none;
-}
-
-/* TABLA */
-
-.tabla-contenedor {
-    max-width: 100%;
-    overflow-x: auto;
-}
-
-.tabla {
-    min-width: 1550px;
-    font-size: calc(13px * var(--fc-font-scale, 1));
-}
-
-.tabla thead {
-    background: var(--fc-light);
-}
-
-.tabla th {
-    padding: 13px 12px;
-    font-size: calc(12px * var(--fc-font-scale, 1));
-    font-weight: 600;
-}
-
-.tabla td {
-    padding: 13px 12px;
-    line-height: 1.5;
-    border-bottom: 1px solid #E2E8F0;
-}
-
-.tabla tbody tr:nth-child(even) {
-    background: #F8FAFC;
-}
-
-.tabla tbody tr:hover {
-    background: var(--fc-light);
-}
-
-.codigo {
-    color: #475569;
-    font-size: calc(12px * var(--fc-font-scale, 1));
-    font-weight: 500;
-}
-
-.medicamento-nombre {
-    min-width: 165px;
-}
-
-.medicamento-nombre strong {
-    font-size: calc(13px * var(--fc-font-scale, 1));
-    font-weight: 600;
-}
-
-.medicamento-nombre small {
-    font-size: calc(11px * var(--fc-font-scale, 1));
-    color: #64748B;
-}
-
-.medicamento-icono {
-    width: 32px;
-    height: 32px;
-    border-radius: 7px;
-}
-
-.precio {
-    font-weight: 600;
-}
-
-.estado {
-    border-radius: 6px;
-    padding: 5px 8px;
-    font-size: calc(11px * var(--fc-font-scale, 1));
-    font-weight: 500;
-    white-space: normal;
-    line-height: 1.4;
-}
-
-.acciones-tabla {
-    gap: 6px;
-    min-width: 100px;
-}
-
-.boton-editar,
-.boton-estado {
-    min-height: 32px;
-    border-radius: 6px;
-    font-size: calc(11px * var(--fc-font-scale, 1));
-    font-weight: 500;
-}
-
-.tabla-inferior {
-    padding: 16px 22px;
-    font-size: calc(12px * var(--fc-font-scale, 1));
-    color: #64748B;
-    background: #FFFFFF;
-}
-
-/* FORMULARIOS */
-
-.formulario {
-    padding: 24px;
-}
-
-.titulo-grupo {
-    margin-bottom: 18px;
-    padding: 12px 15px;
-    border: 0;
-    border-left: 3px solid var(--fc-accent);
-    border-radius: 5px;
-    background: var(--fc-light);
-    font-size: calc(14px * var(--fc-font-scale, 1));
-    font-weight: 600;
-}
-
-.segundo-grupo {
-    margin-top: 26px;
-}
-
-.campos-grid {
-    gap: 18px;
-}
-
-.campo label {
-    font-size: calc(13px * var(--fc-font-scale, 1));
-    font-weight: 500;
-    color: #334155;
-}
-
-.campo input,
-.campo select {
-    min-height: 45px;
-    font-size: calc(14px * var(--fc-font-scale, 1));
-    border-color: #CBD5E1;
-    border-radius: 7px;
-}
-
-.campo small {
-    color: #64748B;
-    font-size: calc(12px * var(--fc-font-scale, 1));
-}
-
-.campo input::placeholder,
-.buscador input::placeholder {
-    color: #64748B;
-}
-
-.campo .input-error {
-    border-color: #DC2626;
-}
-
-.panel-clasificacion {
-    padding: 20px;
-    background: #F8FAFC;
-    border-radius: 10px;
-}
-
-.clasificacion-encabezado h3 {
-    font-size: calc(15px * var(--fc-font-scale, 1));
-    font-weight: 600;
-}
-
-.clasificacion-encabezado p {
-    font-size: calc(13px * var(--fc-font-scale, 1));
-}
-
-.aviso-controlado {
-    border-left: 4px solid #C2410C;
-}
-
-.nota-clasificacion {
-    font-size: calc(12px * var(--fc-font-scale, 1));
-}
-
-.formulario-inferior > span {
-    color: #64748B;
-    font-size: calc(12px * var(--fc-font-scale, 1));
-}
-
-/* ACCESIBILIDAD */
-
-button:focus-visible {
-    outline: 2px solid var(--fc-accent);
-    outline-offset: 3px;
-}
-
-/* RESPONSIVE */
-
-@media (max-width: 1250px) {
-    .indicadores {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .filtros {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-
-    .boton-limpiar {
-        justify-self: start;
-    }
-}
-
-@media (max-width: 900px) {
-    .filtros {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}
-
-@media (max-width: 600px) {
-    .modulo-medicamentos {
-        gap: 16px;
-    }
-
-    .tarjeta-indicador {
-        min-height: 135px;
-        padding: 14px;
-    }
-
-    .indicador-superior > span {
-        font-size: calc(12px * var(--fc-font-scale, 1));
-    }
-
-    .cantidad {
-        font-size: calc(32px * var(--fc-font-scale, 1));
-    }
-
-    .filtros {
-        grid-template-columns: 1fr;
-        padding: 16px;
-    }
-
-    .boton-limpiar {
-        width: 100%;
-    }
-
-    .formulario,
-    .panel-clasificacion,
-    .tarjeta-encabezado {
-        padding: 16px;
-    }
-
-    .fc-alerta-medicamentos {
-        padding: 14px;
-        gap: 10px;
-    }
-
-    .fc-alerta-texto strong {
-        font-size: calc(14px * var(--fc-font-scale, 1));
-    }
-}
-
-@media (max-width: 380px) {
-    .indicadores {
-        grid-template-columns: 1fr;
-    }
-}
-
-
-/* FC-MEDICAMENTOS-COMPACTO */
-
-.modulo-medicamentos {
-    font-family: var(--fc-font, 'Lato', sans-serif);
-    gap: 16px;
-    container-type: inline-size;
-}
-
-/* INDICADORES COMPACTOS */
-
-.indicadores {
-    grid-template-columns:
-        repeat(auto-fit, minmax(min(100%, 175px), 1fr));
-    gap: 12px;
-}
-
-.tarjeta-indicador {
-    min-height: 112px;
-    padding: 14px 16px;
-    border: 1px solid var(--fc-border);
-    border-radius: 10px;
-    background: #FFFFFF;
-    box-shadow: none;
-}
-
-.indicador-superior {
-    align-items: center;
-    gap: 8px;
-}
-
-.indicador-superior > span {
-    font-size: calc(12px * var(--fc-font-scale, 1));
-    font-weight: 700;
-    line-height: 1.4;
-}
-
-.icono-indicador {
-    width: 32px;
-    height: 32px;
-    border-radius: 7px;
-}
-
-.icono-indicador svg {
-    width: 18px;
-    height: 18px;
-}
-
-.cantidad {
-    margin: 7px 0 4px;
-    font-size: calc(30px * var(--fc-font-scale, 1));
-    font-weight: 700;
-    line-height: 1.1;
-}
-
-.tarjeta-indicador p {
-    font-size: calc(11px * var(--fc-font-scale, 1));
-    line-height: 1.4;
-}
-
-.indicador-alerta-activa {
-    border-color: #FECACA;
-}
-
-/* ALERTAS Y MENSAJES */
-
-.fc-alerta-medicamentos {
-    padding: 12px 15px;
-    gap: 10px;
-    border-left-width: 3px;
-    border-radius: 8px;
-    background: #FFF7F7;
-}
-
-.fc-alerta-icono {
-    width: 32px;
-    height: 32px;
-    background: transparent;
-}
-
-.fc-alerta-icono svg {
-    width: 22px;
-    height: 22px;
-}
-
-.fc-alerta-texto strong {
-    font-size: calc(13px * var(--fc-font-scale, 1));
-    font-weight: 700;
-}
-
-.fc-alerta-texto p {
-    font-size: calc(12px * var(--fc-font-scale, 1));
-    margin-top: 3px;
-}
-
-.aviso-consulta,
-.mensaje-exito {
-    padding: 12px 15px;
-    border-radius: 8px;
-}
-
-/* TARJETAS */
-
-.tarjeta {
-    border: 1px solid var(--fc-border);
-    border-radius: 11px;
-    background: #FFFFFF;
-    box-shadow: none;
-}
-
-.tarjeta-encabezado {
-    padding: 16px 18px;
-    gap: 12px;
-    border-bottom: 1px solid var(--fc-border);
-}
-
-.tarjeta-encabezado h2 {
-    font-size: calc(17px * var(--fc-font-scale, 1));
-    font-weight: 700;
-}
-
-.tarjeta-encabezado p {
-    font-size: calc(12px * var(--fc-font-scale, 1));
-    margin-top: 3px;
-}
-
-.titulo-con-icono {
-    gap: 10px;
-}
-
-.icono-seccion {
-    width: 35px;
-    height: 35px;
-    border-radius: 8px;
-}
-
-.icono-seccion svg {
-    width: 18px;
-    height: 18px;
-}
-
-.contador {
-    padding: 5px 9px;
-    font-size: calc(11px * var(--fc-font-scale, 1));
-    border-radius: 6px;
-}
-
-/* BOTONES */
-
-.boton-principal,
-.boton-secundario {
-    min-height: 38px;
-    padding: 9px 14px;
-    border-radius: 7px;
-    font-size: calc(13px * var(--fc-font-scale, 1));
-    font-weight: 700;
-}
-
-.boton-principal svg {
-    width: 17px;
-    height: 17px;
-}
-
-.boton-principal:hover:not(:disabled) {
-    box-shadow: none;
-}
-
-/* FORMULARIO */
-
-.formulario {
-    padding: 18px;
-}
-
-.titulo-grupo {
-    margin-bottom: 14px;
-    padding: 9px 12px;
-    border-left: 3px solid var(--fc-accent);
-    border-radius: 5px;
-    background: var(--fc-light);
-    font-size: calc(13px * var(--fc-font-scale, 1));
-    font-weight: 700;
-}
-
-.segundo-grupo {
-    margin-top: 22px;
-}
-
-.campos-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 14px 16px;
-}
-
-.configuracion-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.campo label {
-    margin-bottom: 6px;
-    font-size: calc(12px * var(--fc-font-scale, 1));
-    font-weight: 700;
-    color: #334155;
-}
-
-.campo input,
-.campo select {
-    box-sizing: border-box;
-    min-height: 39px;
-    padding: 9px 11px;
-    font-family: inherit;
-    font-size: calc(13px * var(--fc-font-scale, 1));
-    border: 1px solid #CBD5E1;
-    border-radius: 7px;
-}
-
-.campo select {
-    padding-right: 34px;
-}
-
-.campo input:focus,
-.campo select:focus {
-    border-color: var(--fc-accent);
-    box-shadow: 0 0 0 3px var(--fc-light);
-}
-
-.campo .input-error {
-    border-color: #DC2626;
-}
-
-.campo small {
-    margin-top: 5px;
-    font-size: calc(11px * var(--fc-font-scale, 1));
-    line-height: 1.5;
-}
-
-.error {
-    font-size: calc(11px * var(--fc-font-scale, 1));
-}
-
-/* CLASIFICACION FARMACOLOGICA */
-
-.panel-clasificacion {
-    padding: 15px;
-    border: 1px solid var(--fc-border);
-    border-radius: 8px;
-    background: var(--fc-background);
-}
-
-.clasificacion-encabezado {
-    gap: 10px;
-    margin-bottom: 15px;
-    padding-bottom: 12px;
-}
-
-.clasificacion-encabezado .icono-seccion {
-    width: 35px;
-    height: 35px;
-    border-radius: 7px;
-}
-
-.clasificacion-encabezado h3 {
-    font-size: calc(13px * var(--fc-font-scale, 1));
-    font-weight: 700;
-}
-
-.clasificacion-encabezado p {
-    font-size: calc(12px * var(--fc-font-scale, 1));
-    line-height: 1.5;
-    margin-top: 3px;
-}
-
-.panel-clasificacion .campos-grid {
-    gap: 14px 16px;
-}
-
-.aviso-controlado {
-    margin-top: 15px;
-    padding: 12px;
-    border-radius: 7px;
-    border-left-width: 3px;
-}
-
-.aviso-controlado strong {
-    font-size: calc(12px * var(--fc-font-scale, 1));
-}
-
-.aviso-controlado p {
-    font-size: calc(11px * var(--fc-font-scale, 1));
-}
-
-.nota-clasificacion {
-    margin-top: 14px;
-    padding: 10px 12px;
-    font-size: calc(11px * var(--fc-font-scale, 1));
-    line-height: 1.5;
-}
-
-.formulario-inferior {
-    margin-top: 20px;
-    padding-top: 16px;
-    border-top: 1px solid var(--fc-border);
-}
-
-.formulario-inferior > span {
-    font-size: calc(11px * var(--fc-font-scale, 1));
-}
-
-/* BUSCADOR Y FILTROS */
-
-.filtros {
-    display: grid;
-    grid-template-columns:
-        minmax(200px, 1.5fr)
-        repeat(3, minmax(120px, 1fr))
-        auto;
-    gap: 9px;
-    padding: 14px 16px;
-    background: var(--fc-background);
-    border-bottom: 1px solid var(--fc-border);
-}
-
-.filtros .buscador {
-    grid-column: auto;
-    border-radius: 7px;
-    padding: 0 10px;
-    gap: 8px;
-    border-color: #CBD5E1;
-}
-
-.buscador input {
-    min-height: 38px;
-    font-size: calc(12px * var(--fc-font-scale, 1));
-    font-family: inherit;
-}
-
-.filtros select {
-    min-height: 40px;
-    padding: 8px 10px;
-    font-size: calc(12px * var(--fc-font-scale, 1));
-    font-family: inherit;
-    border-radius: 7px;
-    border-color: #CBD5E1;
-}
-
-.boton-limpiar {
-    min-height: 40px;
-    padding: 8px 11px;
-    border-radius: 7px;
-    font-size: calc(12px * var(--fc-font-scale, 1));
-    font-weight: 700;
-}
-
-/* TABLA COMPACTA */
-
-.tabla {
-    min-width: 1180px;
-    font-size: calc(12px * var(--fc-font-scale, 1));
-}
-
-.tabla thead {
-    background: var(--fc-light);
+    background: var(--fc-sidebar-active);
     color: var(--fc-primary);
 }
 
-.tabla th {
-    padding: 11px 9px;
-    font-size: calc(11px * var(--fc-font-scale, 1));
-    font-weight: 700;
-    white-space: normal;
-    line-height: 1.4;
-}
-
-.tabla td {
-    padding: 10px 9px;
-    font-size: calc(12px * var(--fc-font-scale, 1));
-    line-height: 1.4;
-    border-bottom: 1px solid #E8EDF2;
-}
-
-.tabla tbody tr:nth-child(even) {
-    background: #FAFBFC;
-}
-
-.tabla tbody tr:hover {
-    background: var(--fc-light);
-}
-
-.codigo {
-    font-size: calc(11px * var(--fc-font-scale, 1));
-    font-weight: 700;
-}
-
-.medicamento-nombre {
-    min-width: 135px;
-    gap: 8px;
-}
-
-.medicamento-icono {
-    width: 28px;
-    height: 28px;
-    border-radius: 6px;
-}
-
-.medicamento-icono svg {
-    width: 15px;
-    height: 15px;
-}
-
-.medicamento-nombre strong {
-    font-size: calc(12px * var(--fc-font-scale, 1));
-    font-weight: 700;
-}
-
-.medicamento-nombre small {
-    font-size: calc(11px * var(--fc-font-scale, 1));
-    margin-top: 3px;
-}
-
-.estado {
-    padding: 4px 7px;
-    border-radius: 5px;
-    font-size: calc(10px * var(--fc-font-scale, 1));
-    font-weight: 700;
-    white-space: normal;
-}
-
-.acciones-tabla {
-    min-width: 85px;
-    gap: 5px;
-}
-
-.boton-editar,
-.boton-estado {
-    min-height: 30px;
-    padding: 5px 8px;
-    font-size: calc(11px * var(--fc-font-scale, 1));
-    border-radius: 5px;
-}
-
-.tabla-inferior {
-    padding: 12px 16px;
-    font-size: calc(11px * var(--fc-font-scale, 1));
-}
-
-.sin-resultados {
-    padding: 30px 16px;
-}
-
-/* ADAPTACION AL ANCHO REAL DEL MODULO */
-
-@container (max-width: 1000px) {
-    .filtros {
-        grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
-    }
-
-    .filtros .buscador {
-        grid-column: 1 / -1;
-    }
-}
-
-@container (max-width: 720px) {
-    .indicadores {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .campos-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .filtros {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .boton-limpiar {
-        width: 100%;
-    }
-}
-
-@container (max-width: 480px) {
-    .campos-grid,
-    .configuracion-grid,
-    .panel-clasificacion .campos-grid,
-    .filtros {
-        grid-template-columns: 1fr;
-    }
-
-    .tarjeta-indicador {
-        padding: 11px;
-        min-height: 105px;
-    }
-
-    .indicador-superior > span {
-        font-size: calc(11px * var(--fc-font-scale, 1));
-    }
-
-    .cantidad {
-        font-size: calc(27px * var(--fc-font-scale, 1));
-    }
-
-    .formulario,
-    .tarjeta-encabezado,
-    .panel-clasificacion {
-        padding: 13px;
-    }
-}
-
-@container (max-width: 300px) {
-    .indicadores {
-        grid-template-columns: 1fr;
-    }
-}
-
-
-/* FC-CONTENIDO-MEDICAMENTO */
-
-.campo input.codigo-automatico {
-    background: var(--fc-background);
-    border-color: var(--fc-border);
-    color: var(--fc-primary);
-    font-weight: 700;
-    cursor: default;
-}
-
-.campo input.codigo-automatico:focus {
-    box-shadow: none;
-    border-color: var(--fc-border);
-}
-
-.nota-contenido {
-    margin-top: 12px;
-    padding: 10px 12px;
-    border: 1px solid var(--fc-border);
-    border-left: 3px solid var(--fc-accent);
-    border-radius: 6px;
-    background: var(--fc-background);
-    color: #64748B;
-    font-size: calc(11px * var(--fc-font-scale, 1));
-    line-height: 1.6;
-}
-
-.medicamento-nombre .contenido-medicamento {
-    color: var(--fc-primary);
-    font-weight: 700;
-    font-size: calc(11px * var(--fc-font-scale, 1));
-}
-
-
-/* FC-FORMULARIO-SIN-CODIGO */
-
-.campo-presentacion {
-    grid-column: span 2;
-}
-
-@container (max-width: 480px) {
-    .campo-presentacion {
-        grid-column: span 1;
-    }
-}
-
-/* FC-HOMOLOGACION-VISUAL */
-
-/* Tarjetas y paneles principales */
-
-:is(.tarjeta, .panel, .fc-card, .panel-filtros) {
-    background: #ffffff !important;
-    border: 1px solid var(--fc-border) !important;
-    border-radius: 8px !important;
-    box-shadow: 0 2px 5px rgba(15, 23, 42, .025) !important;
-}
-
-/* Encabezados */
-
-h2 {
-    color: var(--fc-primary);
-    font-size: calc(18px * var(--fc-font-scale, 1));
-    font-weight: 700;
-    letter-spacing: -.2px;
-}
-
-h3 {
-    font-weight: 700;
-    letter-spacing: 0;
-}
-
-/* Indicadores */
-
-.indicadores {
-    gap: 14px !important;
-}
-
-.indicadores > :is(article, .indicador, .tarjeta-indicador) {
-    background: #ffffff !important;
-    border: 1px solid var(--fc-border) !important;
-    border-radius: 8px !important;
-    box-shadow: none !important;
-}
-
-/* Botones principales */
-
-:is(.boton-principal, .btn-primary, .fc-btn-primary) {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    min-height: 44px;
-    padding: 10px 18px;
-    background: var(--fc-accent) !important;
-    color: #ffffff !important;
-    border: 1px solid var(--fc-accent) !important;
-    border-radius: 5px !important;
-    font-weight: 700;
-    box-shadow: none !important;
-}
-
-:is(.boton-principal, .btn-primary, .fc-btn-primary):hover:not(:disabled) {
-    background: var(--fc-hover) !important;
-}
-
-/* Botones secundarios */
-
-:is(.boton-secundario, .btn-secondary, .fc-btn-secondary) {
-    min-height: 40px;
-    background: #ffffff;
-    border: 1px solid var(--fc-border);
-    border-radius: 5px !important;
-    color: var(--fc-primary);
-    box-shadow: none !important;
-}
-
-/* Formularios */
-
-input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="file"]),
-select,
-textarea {
-    border-radius: 3px !important;
-    font-family: inherit;
-    font-size: calc(13px * var(--fc-font-scale, 1));
-}
-
-input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="file"]),
-select {
-    min-height: 42px;
-}
-
-:is(input, select, textarea):focus-visible {
-    outline: 2px solid var(--fc-accent);
-    outline-offset: 1px;
-}
-
-label {
-    font-weight: 600;
-}
-
-/* Tablas */
-
-table {
-    border-collapse: collapse;
-    font-size: calc(13px * var(--fc-font-scale, 1));
-}
-
-thead th {
-    background: var(--fc-light) !important;
-    color: var(--fc-primary) !important;
-    font-weight: 700;
-    padding: 13px 14px;
-    border-bottom: 1px solid var(--fc-border);
-}
-
-tbody td {
-    padding: 13px 14px;
-    border-bottom: 1px solid #edf1f5;
-}
-
-tbody tr:hover {
-    background-color: var(--fc-background);
-}
-
-/* Accesibilidad */
-
-button:disabled {
-    cursor: not-allowed;
-    opacity: .55;
-}
-
-button:focus-visible,
-a:focus-visible {
-    outline: 2px solid var(--fc-accent);
-    outline-offset: 3px;
-}
-
-@media (max-width: 768px) {
-    .indicadores {
-        gap: 10px !important;
-    }
-
-    :is(.boton-principal, .btn-primary, .fc-btn-primary) {
-        max-width: 100%;
-    }
-}
-
-
-/* FC-DISENO-UNIFICADO-FINAL */
-
-:is(.indicadores, .indicadores-grid, .resumen) {
-    display: grid !important;
-    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)) !important;
-    gap: 16px !important;
-    margin-bottom: 24px !important;
-    align-items: stretch !important;
-}
-
-:is(.indicadores, .indicadores-grid, .resumen)
-> :is(.tarjeta-indicador, .indicador-card, .indicador, article) {
-    background: #ffffff !important;
-    border: 1px solid var(--fc-border) !important;
-    border-radius: 8px !important;
-    padding: 18px !important;
-    min-height: 142px !important;
-    height: auto !important;
-    box-shadow: none !important;
-    text-align: left !important;
-    position: relative;
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 8px !important;
-    box-sizing: border-box;
-}
-
-.indicador-superior {
-    display: flex !important;
-    justify-content: space-between !important;
-    align-items: center !important;
-    gap: 10px !important;
-    min-height: 36px;
-    margin-bottom: 2px !important;
-}
-
-.indicador-superior > span,
-.indicador-titulo {
-    font-size: calc(13px * var(--fc-font-scale, 1)) !important;
-    font-weight: 600 !important;
-    color: #475569 !important;
-}
-
-:is(.icono-indicador, .indicador-icono) {
-    width: 36px !important;
-    height: 36px !important;
-    min-width: 36px !important;
-    border-radius: 7px !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-}
-
-:is(.icono-indicador, .indicador-icono) svg {
-    width: 20px !important;
-    height: 20px !important;
-}
-
-:is(.tarjeta-indicador, .indicador-card, .indicador)
-:is(strong, .cantidad, .valor-indicador, .indicador-numero) {
-    font-size: calc(28px * var(--fc-font-scale, 1)) !important;
-    font-weight: 700 !important;
-    line-height: 1.2 !important;
-    margin: 0 !important;
-}
-
-:is(.tarjeta-indicador, .indicador-card, .indicador)
-:is(small, .descripcion-indicador, .indicador-descripcion) {
-    font-size: calc(12px * var(--fc-font-scale, 1)) !important;
-    line-height: 1.5 !important;
-    color: #64748b !important;
-}
-
-.tarjeta-indicador > p {
-    font-size: calc(12px * var(--fc-font-scale, 1)) !important;
-    color: #64748b !important;
-    margin: 0 !important;
-    line-height: 1.5 !important;
-}
-
-:is(.indicadores, .indicadores-grid)
-> button:not(:disabled):hover {
-    border-color: var(--fc-accent) !important;
-    background: var(--fc-light) !important;
-}
-
-:is(.indicadores, .indicadores-grid)
-> :is(.seleccionado, .indicador-activo, [aria-pressed="true"]) {
-    border-color: var(--fc-accent) !important;
-    background: var(--fc-light) !important;
-}
-
-:is(.tarjeta, .panel, .fc-card, .panel-filtros) {
-    border-radius: 8px !important;
-    box-shadow: none !important;
-}
-
-:is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select, textarea) {
-    border-radius: 3px !important;
-    font-family: inherit !important;
-}
-
-:is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select) {
-    min-height: 42px;
-}
-
-table {
-    border-collapse: collapse !important;
-    font-size: calc(13px * var(--fc-font-scale, 1)) !important;
-}
-
-thead th {
-    background: var(--fc-light) !important;
-    color: var(--fc-primary) !important;
-    font-weight: 700 !important;
-    padding: 13px 14px !important;
-}
-
-tbody td {
-    padding: 13px 14px !important;
-    border-bottom: 1px solid var(--fc-border) !important;
-}
-
-@media (max-width: 650px) {
-    :is(.indicadores, .indicadores-grid, .resumen) {
-        grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)) !important;
-        gap: 10px !important;
-    }
-}
-
-
-/* FC-INTERFAZ-PREMIUM */
-
-:is(.titulo-seccion, .titulo-formulario,
-    .titulo-subseccion, .subtitulo-formulario, .titulo-grupo) {
-    display: flex !important;
-    align-items: center !important;
-    gap: 12px !important;
-    padding: 14px 17px !important;
-    margin-top: 14px !important;
-    margin-bottom: 16px !important;
-    background: linear-gradient(105deg, var(--fc-light), #fff) !important;
-    color: var(--fc-primary) !important;
-    border: 1px solid var(--fc-border) !important;
-    border-left: 4px solid var(--fc-accent) !important;
-    border-radius: 6px !important;
-    font-size: calc(14px * var(--fc-font-scale, 1)) !important;
-    font-weight: 800 !important;
-    grid-column: 1 / -1;
-    box-sizing: border-box;
-}
-
-:is(.titulo-seccion, .titulo-formulario,
-    .titulo-subseccion, .subtitulo-formulario, .titulo-grupo) svg {
-    width: 22px !important;
-    height: 22px !important;
-    min-width: 22px !important;
-    fill: none !important;
-    stroke: currentColor !important;
-    stroke-width: 1.7 !important;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
-
-:is(.tarjeta-encabezado, .encabezado-tarjeta,
-    .encabezado-panel, .panel-encabezado,
-    .encabezado-formulario, .modal-encabezado) {
-    background: linear-gradient(110deg, var(--fc-light), white) !important;
-    border-bottom: 1px solid var(--fc-border) !important;
-    padding: 20px 23px !important;
-    border-radius: 9px 9px 0 0;
-}
-
-:is(.tarjeta-encabezado, .encabezado-tarjeta,
-    .encabezado-panel, .panel-encabezado,
-    .encabezado-formulario, .modal-encabezado) h2 {
-    color: var(--fc-primary) !important;
-    font-weight: 800 !important;
-    font-size: calc(18px * var(--fc-font-scale, 1)) !important;
-}
-
-:is(.icono-seccion, .icono-formulario, .icono-panel) {
-    width: 43px !important;
-    height: 43px !important;
-    min-width: 43px !important;
-    background: white !important;
-    border: 1px solid var(--fc-border);
-    border-radius: 8px !important;
-    color: var(--fc-accent) !important;
-}
-
-:is(.tarjeta, .panel, .fc-card) {
-    box-shadow: 0 4px 16px #243b5309 !important;
-    border-radius: 10px !important;
-}
-
-:is(.tarjeta-indicador, .indicador-card, .indicador) {
-    border-top: 3px solid var(--fc-accent) !important;
-    box-shadow: 0 3px 12px #243b5309 !important;
-}
-
-:is(.icono-indicador, .indicador-icono) {
-    border: 1px solid var(--fc-border);
-}
-
-tbody tr:hover {
-    background: var(--fc-background);
-}
-
-:is(.boton-principal, .fc-btn-primary, .boton-principal-convenios) {
-    box-shadow: 0 3px 7px #243b5318;
-    font-weight: 700 !important;
-    border-radius: 6px !important;
-}
-
-@media (max-width: 650px) {
-    :is(.titulo-seccion, .titulo-formulario,
-        .titulo-subseccion, .subtitulo-formulario, .titulo-grupo) {
-        padding: 12px !important;
-    }
-}
-
-
-/* FC-MEDICAMENTOS-DEFINITIVO */
-
-.modulo-medicamentos {
-    display: flex;
-    flex-direction: column;
-    gap: 22px;
-}
-
-/* Encabezado */
-
-.modulo-medicamentos :deep(.fc-modulo-banner) {
-    margin-bottom: 0 !important;
-    padding: 25px 28px !important;
-    border-radius: 9px !important;
-    background: linear-gradient(
-        110deg, var(--fc-light), white
-    ) !important;
-    box-shadow: 0 3px 12px #243b5308;
-}
-
-.modulo-medicamentos :deep(.fc-modulo-banner h2) {
-    font-size: calc(26px * var(--fc-font-scale, 1));
-    font-weight: 800;
-}
-
-/* Indicadores */
-
-.modulo-medicamentos .indicadores {
-    display: grid;
-    grid-template-columns: repeat(
-        auto-fit, minmax(165px, 1fr)
-    ) !important;
-    gap: 16px !important;
-    margin: 0 !important;
-}
-
-.modulo-medicamentos .tarjeta-indicador {
-    position: relative;
-    overflow: hidden;
-    min-height: 155px !important;
-    padding: 20px !important;
-    border: 1px solid var(--fc-border) !important;
-    border-radius: 10px !important;
-    background: white !important;
-    box-shadow: 0 4px 14px #243b5309 !important;
-}
-
-.modulo-medicamentos .tarjeta-indicador::before {
-    content: "";
-    position: absolute;
-    inset: 0 0 auto;
-    height: 3px;
-    background: var(--fc-accent);
-}
-
-.modulo-medicamentos .indicador-alerta-activa::before {
-    background: #D97706;
-}
-
-.modulo-medicamentos .indicador-superior {
-    min-height: 43px;
-    gap: 10px;
-}
-
-.modulo-medicamentos .indicador-superior > span {
-    font-weight: 700;
-    color: #475569;
-}
-
-.modulo-medicamentos .icono-indicador {
-    width: 43px !important;
-    height: 43px !important;
-    min-width: 43px !important;
-    border-radius: 8px !important;
-}
-
-.modulo-medicamentos .icono-indicador svg {
-    width: 23px !important;
-    height: 23px !important;
-}
-
-.modulo-medicamentos .cantidad {
-    font-size: calc(32px * var(--fc-font-scale, 1)) !important;
-    line-height: 1.2;
-}
-
-.modulo-medicamentos .tarjeta-indicador p {
-    line-height: 1.5;
-    font-size: calc(12px * var(--fc-font-scale, 1));
-}
-
-/* Alertas de stock */
-
-.modulo-medicamentos .fc-alerta-medicamentos {
-    border: 1px solid #FCD9A0;
-    border-left: 4px solid #D97706;
-    background: #FFFBEB;
-    border-radius: 8px;
-    padding: 17px 20px;
-    margin: 0;
-}
-
-/* Catálogo */
-
-.modulo-medicamentos .tarjeta {
-    margin: 0 !important;
-    background: white;
-    border: 1px solid var(--fc-border) !important;
-    border-radius: 10px !important;
-    box-shadow: 0 4px 14px #243b5309 !important;
-    overflow: hidden;
-}
-
-.modulo-medicamentos .tarjeta-encabezado {
-    padding: 20px 24px !important;
-    background: linear-gradient(
-        110deg, var(--fc-light), white
-    ) !important;
-    border-bottom: 1px solid var(--fc-border);
-}
-
-.modulo-medicamentos .icono-seccion {
-    width: 43px !important;
-    height: 43px !important;
-    border: 1px solid var(--fc-border);
-    border-radius: 8px !important;
-    background: white;
-    color: var(--fc-primary);
-}
-
-.modulo-medicamentos .filtros {
-    padding: 18px 24px;
-    border-bottom: 1px solid var(--fc-border);
-    background: white;
-}
-
-.modulo-medicamentos .filtros :is(input, select) {
-    min-height: 44px;
-    border-radius: 5px !important;
-}
-
-.modulo-medicamentos thead th {
-    background: var(--fc-light) !important;
-    color: var(--fc-primary) !important;
-    font-weight: 800;
-    padding: 15px !important;
-    white-space: nowrap;
-}
-
-.modulo-medicamentos tbody td {
-    padding: 16px 15px !important;
-    vertical-align: middle;
-}
-
-.modulo-medicamentos tbody tr:nth-child(even) {
-    background: var(--fc-background);
-}
-
-.modulo-medicamentos tbody tr:hover {
-    background: var(--fc-light);
-}
-
-.modulo-medicamentos .tabla-inferior {
-    background: var(--fc-background);
-    padding: 15px 24px;
-    border-top: 1px solid var(--fc-border);
-}
-
-/* Formulario modal */
-
-.med-modal-interior {
-    display: block !important;
-    width: 100%;
-    margin: 0 !important;
-    padding: 0 !important;
-    background: white;
-    box-sizing: border-box;
-}
-
-.med-modal-interior .formulario {
-    padding: 24px !important;
-    margin: 0 !important;
-}
-
-.med-seccion {
-    display: flex;
-    align-items: center;
-    gap: 13px;
-    background: var(--fc-light);
-    border: 1px solid var(--fc-border);
-    border-left: 3px solid var(--fc-accent);
-    border-radius: 6px;
-    padding: 13px 16px;
-    margin: 22px 0 18px;
-}
-
-.med-seccion:first-child {
-    margin-top: 0;
-}
-
-.med-seccion-icono {
-    display: grid;
-    place-items: center;
-    width: 38px;
-    height: 38px;
-    flex-shrink: 0;
-    border-radius: 6px;
-    border: 1px solid var(--fc-border);
-    background: white;
-    color: var(--fc-primary);
-}
-
-.med-seccion-icono svg {
-    width: 22px;
-    height: 22px;
+.med-banner-seccion-icono svg {
+    display: block;
+    width: 23px;
+    height: 23px;
     fill: none;
     stroke: currentColor;
     stroke-width: 1.7;
@@ -4246,247 +2807,1092 @@ tbody tr:hover {
     stroke-linejoin: round;
 }
 
-.med-seccion h3 {
-    margin: 0;
-    color: var(--fc-primary);
-    font-size: calc(14px * var(--fc-font-scale, 1));
-    font-weight: 800;
+.med-banner-seccion-texto {
+    display: grid;
+    gap: 5px;
+    min-width: 0;
 }
 
-.med-seccion p {
-    margin: 4px 0 0;
-    color: #64748b;
-    font-size: calc(12px * var(--fc-font-scale, 1));
+.med-banner-seccion-texto h3 {
+    margin: 0;
+    color: var(--fc-primary);
+    font-size: 15px;
+    font-weight: 800;
+    line-height: 1.4;
+}
+
+.med-banner-seccion-texto p {
+    margin: 0;
+    color: var(--fc-muted);
+    font-size: 12px;
     line-height: 1.5;
 }
 
-.med-modal-interior .campos-grid {
-    gap: 18px 20px;
+/* CAMPOS DEL FORMULARIO */
+
+.med-campos-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
 }
 
-.med-modal-interior .campo label {
-    color: #334155;
+.med-campos-dos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.med-campo {
+    display: grid;
+    align-content: start;
+    gap: 7px;
+    min-width: 0;
+}
+
+.med-campo label {
+    color: var(--fc-text);
+    font-size: 13px;
     font-weight: 700;
-    margin-bottom: 8px;
 }
 
-.med-modal-interior .campo :is(input, select, textarea) {
+.med-campo small {
+    color: var(--fc-muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.med-campo input,
+.med-campo select,
+.med-filtros input,
+.med-filtros select {
+    width: 100%;
+    min-width: 0;
     min-height: 44px;
-    border-radius: 5px !important;
-    border: 1px solid #CBD5E1;
-    box-sizing: border-box;
-}
-
-.med-modal-interior .campo .input-error {
-    border-color: #DC2626 !important;
-}
-
-.med-modal-interior .campo :is(input, select, textarea):focus {
-    outline: none;
-    border-color: var(--fc-accent);
-    box-shadow: 0 0 0 3px var(--fc-light);
-}
-
-.med-modal-interior .formulario-inferior {
-    border-top: 1px solid var(--fc-border);
-    padding-top: 18px;
-    margin-top: 22px;
-}
-
-@media (max-width: 650px) {
-    .med-modal-interior .formulario {
-        padding: 15px !important;
-    }
-
-    .med-modal-interior .campos-grid {
-        grid-template-columns: 1fr !important;
-    }
-
-    .modulo-medicamentos .indicadores {
-        grid-template-columns: repeat(
-            auto-fit, minmax(140px, 1fr)
-        ) !important;
-    }
-}
-
-
-/* FC-INDICADORES-SIN-LINEAS */
-
-.indicadores .indicador::before,
-.indicadores .tarjeta-indicador::before {
-    display: none !important;
-    content: none !important;
-}
-
-.indicadores .indicador,
-.indicadores .tarjeta-indicador {
-    border-top: 1px solid var(--fc-border) !important;
-}
-
-
-
-/* FC-HOMOLOGACION-CONVENIOS */
-
-.indicadores,
-.indicadores-grid {
-    gap: 16px !important;
-    margin-bottom: 24px;
-}
-
-.indicadores > :is(article, button, .indicador),
-.indicadores-grid > :is(article, button, .indicador),
-.tarjeta-indicador,
-.indicador-card {
-    background: #FFFFFF !important;
-    border: 1px solid var(--fc-border) !important;
-    border-radius: 9px !important;
-    box-shadow: 0 3px 12px #243b5308 !important;
-    box-sizing: border-box;
-}
-
-:is(.tarjeta-indicador, .indicador-card, .indicador)::before {
-    content: none !important;
-    display: none !important;
-}
-
-.indicadores > button:hover,
-.indicadores-grid > button:hover {
-    background: var(--fc-light) !important;
-    border-color: var(--fc-accent) !important;
-}
-
-.indicadores > button[aria-pressed="true"],
-.indicadores > .indicador-activo,
-.indicadores > .seleccionado,
-.indicadores > .indicador-seleccionado {
-    background: var(--fc-light) !important;
-    border-color: var(--fc-accent) !important;
-}
-
-:is(.icono-indicador, .indicador-icono) {
-    border-radius: 8px !important;
-}
-
-:is(.tarjeta, .panel, .fc-card) {
-    border-radius: 9px !important;
-    box-shadow: 0 3px 12px #243b5308 !important;
-}
-
-:is(
-    .tarjeta-encabezado,
-    .encabezado-tarjeta,
-    .encabezado-panel,
-    .panel-encabezado,
-    .encabezado-formulario,
-    .tr-desplegable-header
-) {
-    background: linear-gradient(
-        110deg,
-        var(--fc-light),
-        #FFFFFF
-    ) !important;
-    border-bottom: 1px solid var(--fc-border) !important;
-    border-radius: 9px 9px 0 0;
-    padding: 20px 23px !important;
-}
-
-:is(
-    .tarjeta-encabezado,
-    .encabezado-tarjeta,
-    .encabezado-panel,
-    .panel-encabezado,
-    .encabezado-formulario,
-    .tr-desplegable-header
-) h2 {
-    color: var(--fc-primary) !important;
-    font-weight: 800 !important;
-    font-size: calc(18px * var(--fc-font-scale, 1)) !important;
-}
-
-:is(
-    .icono-seccion,
-    .icono-formulario,
-    .icono-panel
-) {
-    width: 43px !important;
-    height: 43px !important;
-    min-width: 43px !important;
-    background: #FFFFFF !important;
-    border: 1px solid var(--fc-border);
-    border-radius: 8px !important;
-    color: var(--fc-accent) !important;
-}
-
-:is(
-    .titulo-seccion,
-    .titulo-formulario,
-    .titulo-subseccion,
-    .subtitulo-formulario,
-    .titulo-grupo
-) {
-    color: var(--fc-primary) !important;
-    border-radius: 6px !important;
-}
-
-form input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="file"]),
-form select,
-form textarea {
-    border-radius: 5px !important;
-    box-sizing: border-box;
+    padding: 10px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #ffffff;
+    color: var(--fc-text);
     font-family: inherit;
+    font-size: 13px;
 }
 
-form input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="file"]),
-form select {
-    min-height: 44px;
+.med-campo input::placeholder,
+.med-filtros input::placeholder {
+    color: #64748b;
 }
 
-form :is(input, select, textarea):focus-visible {
-    outline: 2px solid var(--fc-accent);
-    outline-offset: 1px;
+.med-campo input[aria-invalid="true"] {
+    border-color: #b91c1c;
 }
 
-form label {
-    font-weight: 700;
+.med-campo select:disabled {
+    background: #f1f5f9;
+    color: #64748b;
+    cursor: not-allowed;
 }
 
-:is(
-    .boton-principal,
-    .fc-btn-primary,
-    .boton-guardar
-) {
-    border-radius: 6px !important;
-    font-weight: 700 !important;
+.med-obligatorio,
+.med-error {
+    color: #b91c1c;
 }
 
-thead th {
-    background: var(--fc-light) !important;
-    color: var(--fc-primary) !important;
-    font-weight: 700 !important;
+.med-error {
+    font-size: 12px;
+    line-height: 1.5;
 }
 
-tbody tr:hover {
+.med-clasificacion {
+    display: grid;
+    gap: 18px;
+    padding: 18px;
+    border: 1px solid var(--fc-border);
+    border-radius: 12px;
     background: var(--fc-background);
 }
 
-@media (max-width: 650px) {
-    :is(
-        .tarjeta-encabezado,
-        .encabezado-tarjeta,
-        .encabezado-panel,
-        .panel-encabezado,
-        .encabezado-formulario,
-        .tr-desplegable-header
-    ) {
-        padding: 16px !important;
+.med-formulario-acciones {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    padding-top: 20px;
+    border-top: 1px solid var(--fc-border);
+}
+
+.med-nota {
+    color: var(--fc-muted);
+    font-size: 12px;
+}
+
+.med-grupo-botones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+/* ==================================================
+   8. FILTROS
+   ================================================== */
+
+.med-filtros {
+    display: grid;
+    grid-template-columns:
+        minmax(180px, 1.5fr)
+        repeat(3, minmax(130px, 1fr))
+        auto;
+    gap: 10px;
+    padding: 0 22px 20px;
+}
+
+.med-buscador {
+    position: relative;
+    min-width: 0;
+}
+
+.med-buscador > svg {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    color: var(--fc-muted);
+    pointer-events: none;
+}
+
+.med-buscador input {
+    padding-left: 40px;
+}
+
+/* ==================================================
+   9. TABLA
+   ================================================== */
+
+.med-tabla-contenedor {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.med-tabla {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    text-align: left;
+}
+
+.med-tabla th {
+    padding: 13px 15px;
+    border-top: 1px solid var(--fc-border);
+    border-bottom: 1px solid var(--fc-border);
+    background: var(--fc-light);
+    color: var(--fc-primary);
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.med-tabla td {
+    padding: 15px;
+    border-bottom: 1px solid #e2e8f0;
+    color: var(--fc-text);
+    vertical-align: middle;
+    line-height: 1.5;
+}
+
+.med-tabla tbody tr:hover {
+    background: #f8fafc;
+}
+
+.med-codigo {
+    color: var(--fc-primary);
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.med-nombre {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 170px;
+}
+
+.med-icono-medicamento {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    border-radius: 8px;
+    background: var(--fc-light);
+    color: var(--fc-primary);
+}
+
+.med-icono-medicamento svg {
+    width: 18px;
+    height: 18px;
+}
+
+.med-precio {
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.med-receta {
+    display: block;
+    margin-top: 6px;
+    color: var(--fc-muted);
+    font-size: 12px;
+}
+
+.med-acciones-tabla {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+/* ==================================================
+   10. ESTADOS
+   ================================================== */
+
+.med-estado {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 9px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.5;
+    white-space: nowrap;
+}
+
+.estado-verde {
+    color: #166534;
+    background: #e4f3e8;
+}
+
+.estado-rojo {
+    color: #b91c1c;
+    background: #fce8e8;
+}
+
+.estado-naranja {
+    color: #92400e;
+    background: #fff1dc;
+}
+
+.estado-gris {
+    color: #475569;
+    background: #f1f5f9;
+}
+
+/* ==================================================
+   11. RESULTADOS
+   ================================================== */
+
+.med-sin-resultados {
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+    padding: 42px 18px;
+    text-align: center;
+}
+
+.med-icono-vacio {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: var(--fc-light);
+    color: var(--fc-primary);
+}
+
+.med-sin-resultados strong {
+    color: var(--fc-heading);
+    font-size: 15px;
+}
+
+.med-sin-resultados p {
+    margin: 0;
+    color: var(--fc-muted);
+    font-size: 13px;
+}
+
+.med-tabla-pie {
+    padding: 15px 22px;
+    color: var(--fc-muted);
+    font-size: 12px;
+}
+
+/* ==================================================
+   12. DISEÑO RESPONSIVO
+   ================================================== */
+
+@media (max-width: 1200px) {
+    .med-indicadores {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .indicadores,
-    .indicadores-grid {
-        gap: 12px !important;
+    .med-filtros {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .med-buscador {
+        grid-column: 1 / -1;
     }
 }
 
-/* FIN FC-HOMOLOGACION-CONVENIOS */
+@media (max-width: 900px) {
+    .med-campos-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .med-banner {
+        grid-template-columns: minmax(0, 1fr) 130px;
+        padding: 22px;
+    }
+
+    .med-banner-ilustracion {
+        width: 130px;
+    }
+
+    .med-banner-ilustracion > svg {
+        width: 130px;
+        height: 117px;
+    }
+}
+
+@media (max-width: 600px) {
+    .med-banner {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 20px;
+    }
+
+    .med-banner h1 {
+        font-size: 26px;
+    }
+
+    .med-banner-ilustracion {
+        display: none;
+    }
+
+    .med-boton-registro {
+        width: 100%;
+    }
+
+    .med-campos-grid,
+    .med-campos-dos,
+    .med-filtros {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .med-formulario,
+    .med-tarjeta-encabezado {
+        padding: 16px;
+    }
+
+    .med-filtros {
+        padding: 0 16px 16px;
+    }
+
+    .med-formulario-acciones {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .med-grupo-botones > button {
+        flex: 1;
+    }
+
+    .med-indicador {
+        padding: 14px;
+    }
+
+    .med-indicador-numero {
+        font-size: 28px;
+    }
+}
+
+@media (max-width: 380px) {
+    .med-indicadores {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .med-boton {
+        transition: none;
+    }
+}
+
+/* ANÁLISIS DEL CATÁLOGO */
+
+.med-indicador-interactivo {
+    cursor: pointer;
+    transition: border-color .2s, box-shadow .2s;
+}
+
+.med-indicador-interactivo:hover {
+    border-color: var(--fc-accent);
+    box-shadow: 0 4px 14px rgba(35, 76, 99, .07);
+}
+
+.med-indicador-interactivo:focus-visible {
+    outline: 2px solid var(--fc-accent);
+    outline-offset: 3px;
+}
+
+.med-analisis {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.med-panel-analisis {
+    min-width: 0;
+    padding: 22px;
+    background: white;
+    border: 1px solid var(--fc-border);
+    border-radius: 14px;
+}
+
+.med-analisis-encabezado {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 14px;
+    margin-bottom: 22px;
+}
+
+.med-etiqueta-analisis {
+    display: block;
+    margin-bottom: 7px;
+    color: var(--fc-primary);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .8px;
+}
+
+.med-analisis-encabezado h2 {
+    margin: 0;
+    color: var(--fc-heading);
+    font-size: 18px;
+    font-weight: 800;
+}
+
+.med-analisis-encabezado p {
+    margin: 7px 0 0;
+    color: var(--fc-muted);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.med-composicion {
+    display: grid;
+    grid-template-columns: 150px minmax(0, 1fr);
+    align-items: center;
+    gap: 24px;
+}
+
+.med-grafico-circular {
+    position: relative;
+    width: 150px;
+    height: 150px;
+}
+
+.med-grafico-circular > svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.med-grafico-centro {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    pointer-events: none;
+}
+
+.med-grafico-centro strong {
+    color: var(--fc-heading);
+    font-size: 30px;
+    font-weight: 900;
+}
+
+.med-grafico-centro span {
+    color: var(--fc-muted);
+    font-size: 12px;
+}
+
+.med-leyenda {
+    display: grid;
+    gap: 10px;
+}
+
+.med-leyenda-fila {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    padding: 9px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--fc-text);
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.med-leyenda-fila:hover {
+    background: var(--fc-background);
+}
+
+.med-leyenda-fila strong {
+    margin-left: auto;
+    color: var(--fc-heading);
+    font-weight: 800;
+}
+
+.med-leyenda-punto {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    flex-shrink: 0;
+}
+
+.med-leyenda-punto.principal {
+    background: var(--fc-accent);
+}
+
+.med-leyenda-punto.neutro {
+    background: #E4EBEF;
+}
+
+.med-leyenda-total {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 14px 9px 0;
+    border-top: 1px solid var(--fc-border);
+    color: var(--fc-muted);
+    font-size: 12px;
+}
+
+.med-leyenda-total strong {
+    color: var(--fc-heading);
+    font-size: 14px;
+}
+
+.med-distribucion {
+    display: grid;
+    gap: 15px;
+}
+
+.med-distribucion-fila {
+    display: grid;
+    gap: 7px;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+}
+
+.med-distribucion-texto {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    color: var(--fc-text);
+    font-size: 13px;
+}
+
+.med-distribucion-texto strong {
+    color: var(--fc-heading);
+    font-weight: 800;
+}
+
+.med-distribucion-fila:hover .med-distribucion-texto {
+    color: var(--fc-primary);
+}
+
+.med-distribucion-fila small {
+    color: var(--fc-muted);
+    font-size: 11px;
+}
+
+.med-barra-fondo {
+    height: 9px;
+    overflow: hidden;
+    border-radius: 20px;
+    background: #EEF2F5;
+}
+
+.med-barra-valor {
+    height: 100%;
+    border-radius: inherit;
+    transition: width .3s ease;
+}
+
+.barra-principal {
+    background: var(--fc-decoracion);
+}
+
+.barra-verde {
+    background: #79A98A;
+}
+
+.barra-naranja {
+    background: #D6AA70;
+}
+
+/* CATÁLOGO Y FILTROS RÁPIDOS */
+
+#med-catalogo {
+    scroll-margin-top: 95px;
+}
+
+.med-filtros-rapidos {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 0 22px 18px;
+}
+
+.med-filtros-rapidos > button {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 13px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--fc-muted);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.med-filtros-rapidos > button.seleccionado {
+    background: var(--fc-light);
+    border-color: var(--fc-border);
+    color: var(--fc-primary);
+}
+
+.med-filtros-rapidos > button span {
+    min-width: 22px;
+    padding: 3px 6px;
+    border-radius: 6px;
+    background: rgba(100, 116, 139, .09);
+    font-size: 11px;
+    text-align: center;
+}
+
+.med-cantidad-registros {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+    color: var(--fc-muted);
+    font-size: 12px;
+}
+
+.med-cantidad-registros select {
+    padding: 7px 10px;
+    border: 1px solid var(--fc-border);
+    border-radius: 7px;
+    background: white;
+    color: var(--fc-text);
+    font-size: 12px;
+}
+
+/* TABLA PROFESIONAL */
+
+.med-tabla-compacta {
+    min-width: 790px;
+}
+
+.med-tabla-compacta td {
+    padding: 16px 14px;
+}
+
+.med-identificacion {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+}
+
+.med-nombre-enlace {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--fc-heading);
+    font-size: 14px;
+    font-weight: 800;
+    text-align: left;
+    cursor: pointer;
+}
+
+.med-nombre-enlace:hover {
+    color: var(--fc-primary);
+    text-decoration: underline;
+}
+
+.med-detalle-producto {
+    color: var(--fc-muted);
+    font-size: 12px;
+}
+
+.med-identificacion .med-codigo {
+    font-size: 10px;
+    letter-spacing: .3px;
+}
+
+.med-tabla-compacta .med-icono-medicamento {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+}
+
+.med-tabla-compacta .med-estado {
+    white-space: normal;
+}
+
+.med-columna-acciones {
+    width: 90px;
+    text-align: center;
+}
+
+.med-menu-disparador {
+    margin: 0 auto;
+    border: 1px solid var(--fc-border);
+    background: white;
+    color: var(--fc-primary);
+}
+
+.med-menu-acciones {
+    display: grid;
+    gap: 4px;
+    width: 185px;
+    margin-top: 8px;
+    padding: 6px;
+    border: 1px solid var(--fc-border);
+    border-radius: 9px;
+    background: white;
+    box-shadow: 0 4px 16px rgba(23, 43, 56, .09);
+    text-align: left;
+}
+
+.med-menu-acciones button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 9px;
+    border: 0;
+    border-radius: 6px;
+    background: white;
+    color: var(--fc-text);
+    font-size: 12px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+}
+
+.med-menu-acciones button:hover {
+    background: var(--fc-light);
+}
+
+.med-menu-acciones svg,
+.med-ficha-icono svg {
+    width: 17px;
+    height: 17px;
+    flex-shrink: 0;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.med-menu-acciones .med-accion-peligro {
+    color: #B91C1C;
+}
+
+.med-menu-acciones .med-accion-exito {
+    color: #166534;
+}
+
+/* PAGINACIÓN */
+
+.med-paginacion {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 15px;
+    padding: 18px 22px;
+    color: var(--fc-muted);
+    font-size: 12px;
+}
+
+.med-paginacion strong {
+    color: var(--fc-heading);
+}
+
+.med-paginas {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.med-paginas button {
+    display: grid;
+    place-items: center;
+    min-width: 32px;
+    height: 32px;
+    padding: 5px 9px;
+    border: 1px solid var(--fc-border);
+    border-radius: 7px;
+    background: white;
+    color: var(--fc-primary);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.med-paginas button.actual {
+    background: var(--fc-accent);
+    border-color: var(--fc-accent);
+    color: white;
+}
+
+.med-paginas button:hover:not(:disabled):not(.actual) {
+    background: var(--fc-light);
+}
+
+/* FICHA DETALLADA */
+
+.med-ficha {
+    position: fixed;
+    inset: 0;
+    width: min(760px, calc(100% - 32px));
+    max-height: 88dvh;
+    margin: auto;
+    padding: 0;
+    overflow: auto;
+    border: 1px solid var(--fc-border);
+    border-radius: 16px;
+    background: white;
+    color: var(--fc-text);
+    box-shadow: 0 20px 60px rgba(23, 43, 56, .18);
+}
+
+.med-ficha::backdrop {
+    background: rgba(23, 43, 56, .40);
+    backdrop-filter: blur(3px);
+}
+
+.med-ficha-encabezado {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 25px;
+    border-bottom: 1px solid var(--fc-border);
+    background: linear-gradient(
+        115deg,
+        var(--fc-light),
+        white
+    );
+}
+
+.med-ficha-identidad {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.med-ficha-icono {
+    display: grid;
+    place-items: center;
+    width: 58px;
+    height: 58px;
+    flex-shrink: 0;
+    border-radius: 13px;
+    background: var(--fc-sidebar-active);
+    color: var(--fc-primary);
+}
+
+.med-ficha-icono svg {
+    width: 29px;
+    height: 29px;
+}
+
+.med-ficha-encabezado h2 {
+    margin: 0;
+    color: var(--fc-heading);
+    font-size: 25px;
+    font-weight: 900;
+}
+
+.med-ficha-encabezado p {
+    margin: 7px 0 0;
+    color: var(--fc-muted);
+    font-size: 13px;
+}
+
+.med-ficha-contenido {
+    padding: 24px;
+}
+
+.med-ficha-subtitulo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px;
+    margin-bottom: 18px;
+    border: 1px solid var(--fc-border);
+    border-radius: 10px;
+    background: var(--fc-background);
+}
+
+.med-ficha-subtitulo h3 {
+    margin: 0;
+    color: var(--fc-primary);
+    font-size: 15px;
+    font-weight: 800;
+}
+
+.med-ficha-subtitulo p {
+    margin: 5px 0 0;
+    color: var(--fc-muted);
+    font-size: 12px;
+}
+
+.med-ficha-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin: 0;
+}
+
+.med-ficha-dato {
+    padding: 14px;
+    border: 1px solid var(--fc-border);
+    border-radius: 9px;
+    background: white;
+}
+
+.med-ficha-dato dt {
+    margin-bottom: 7px;
+    color: var(--fc-muted);
+    font-size: 12px;
+}
+
+.med-ficha-dato dd {
+    margin: 0;
+    color: var(--fc-heading);
+    font-size: 14px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.med-ficha-pie {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 18px 24px;
+    border-top: 1px solid var(--fc-border);
+}
+
+/* ADAPTACIÓN RESPONSIVA */
+
+@media (max-width: 1150px) {
+    .med-composicion {
+        grid-template-columns: 125px minmax(0, 1fr);
+        gap: 12px;
+    }
+
+    .med-grafico-circular {
+        width: 125px;
+        height: 125px;
+    }
+}
+
+@media (max-width: 950px) {
+    .med-analisis {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .med-composicion {
+        grid-template-columns: 150px minmax(0, 1fr);
+        gap: 24px;
+    }
+
+    .med-grafico-circular {
+        width: 150px;
+        height: 150px;
+    }
+}
+
+@media (max-width: 600px) {
+    .med-panel-analisis {
+        padding: 16px;
+    }
+
+    .med-composicion {
+        grid-template-columns: minmax(0, 1fr);
+        justify-items: center;
+    }
+
+    .med-leyenda {
+        width: 100%;
+    }
+
+    .med-filtros-rapidos {
+        padding: 0 16px 16px;
+    }
+
+    .med-cantidad-registros {
+        margin-left: 0;
+    }
+
+    .med-paginacion {
+        justify-content: center;
+        padding: 16px;
+    }
+
+    .med-ficha-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .med-ficha-encabezado,
+    .med-ficha-contenido {
+        padding: 16px;
+    }
+
+    .med-ficha-encabezado h2 {
+        font-size: 20px;
+    }
+
+    .med-ficha-icono {
+        width: 42px;
+        height: 42px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .med-indicador-interactivo,
+    .med-barra-valor {
+        transition: none;
+    }
+}
 
 </style>

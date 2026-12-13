@@ -57,7 +57,7 @@
 
     box-shadow: 0 5px 22px rgba(0, 0, 0, .06);
 
-    font-family: 'Lato', Arial, sans-serif;
+    font-family: "Lato", Arial, sans-serif;
     text-align: left;
 
     pointer-events: none;

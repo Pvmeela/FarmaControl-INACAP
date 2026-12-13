@@ -2,20 +2,28 @@
 defineProps({
     titulo: {
         type: String,
-        required: true,
+        required: true
     },
+
     descripcion: {
         type: String,
-        default: '',
+        default: ''
     },
+
     icono: {
         type: String,
-        default: 'M12 5v14 M5 12h14',
+        default: 'M12 5v14M5 12h14'
     },
+
     procesando: {
         type: Boolean,
-        default: false,
+        default: false
     },
+
+    mostrarCerrar: {
+        type: Boolean,
+        default: true
+    }
 })
 
 defineEmits(['cerrar'])
@@ -23,80 +31,114 @@ defineEmits(['cerrar'])
 
 <template>
     <section class="fc-formulario-integrado">
+
         <header class="fc-formulario-cabecera">
+
             <div class="fc-formulario-icono">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
+                <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.7"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                >
                     <path :d="icono"/>
                 </svg>
             </div>
 
             <div class="fc-formulario-titulos">
+
                 <h2>{{ titulo }}</h2>
-                <p v-if="descripcion">{{ descripcion }}</p>
+
+                <p v-if="descripcion">
+                    {{ descripcion }}
+                </p>
+
             </div>
 
             <button
+                v-if="mostrarCerrar"
                 type="button"
                 class="fc-formulario-cerrar"
                 aria-label="Cerrar formulario"
                 :disabled="procesando"
                 @click="$emit('cerrar')"
             >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
+                <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.7"
+                    stroke-linecap="round"
+                    aria-hidden="true"
+                >
                     <path d="M6 6l12 12M18 6L6 18"/>
                 </svg>
             </button>
+
         </header>
 
         <div class="fc-formulario-contenido">
             <slot/>
         </div>
+
+        <footer
+            v-if="$slots.acciones"
+            class="fc-formulario-pie"
+        >
+            <slot name="acciones"/>
+        </footer>
+
     </section>
 </template>
 
 <style scoped>
 .fc-formulario-integrado {
+    display: flex;
+    flex-direction: column;
     width: 100%;
-    box-sizing: border-box;
-    background: #fff;
+    min-width: 0;
+    margin: 0;
+    background: var(--fc-white);
     border: 1px solid var(--fc-border);
-    border-radius: 9px;
-    margin: 0 0 22px;
-    box-shadow: 0 3px 12px rgba(30, 41, 59, .035);
-    animation: fc-aparecer .22s ease-out;
+    border-radius: 12px;
+    box-sizing: border-box;
+    animation: fi-aparecer .2s ease-out;
 }
 
 .fc-formulario-cabecera {
     display: flex;
     align-items: center;
     gap: 14px;
-    padding: 20px 24px;
+    padding: 18px 20px;
+    background: linear-gradient(
+        110deg,
+        var(--fc-light),
+        var(--fc-white)
+    );
     border-bottom: 1px solid var(--fc-border);
-    background: var(--fc-light);
-    border-radius: 8px 8px 0 0;
+    border-radius: 11px 11px 0 0;
 }
 
 .fc-formulario-icono {
-    width: 44px;
-    height: 44px;
-    flex-shrink: 0;
     display: grid;
     place-items: center;
-    background: #fff;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    flex-shrink: 0;
+    background: var(--fc-white);
     color: var(--fc-primary);
     border: 1px solid var(--fc-border);
-    border-radius: 7px;
+    border-radius: 9px;
 }
 
-.fc-formulario-icono svg,
-.fc-formulario-cerrar svg {
-    width: 23px;
-    height: 23px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.7;
-    stroke-linecap: round;
-    stroke-linejoin: round;
+.fc-formulario-icono svg {
+    display: block;
+    width: 22px;
+    height: 22px;
 }
 
 .fc-formulario-titulos {
@@ -107,32 +149,45 @@ defineEmits(['cerrar'])
 .fc-formulario-titulos h2 {
     margin: 0;
     color: var(--fc-primary);
-    font-size: calc(19px * var(--fc-font-scale, 1));
+    font-size: calc(18px * var(--fc-font-scale, 1));
     font-weight: 800;
+    line-height: 1.4;
 }
 
 .fc-formulario-titulos p {
     margin: 5px 0 0;
-    color: #64748b;
-    font-size: calc(13px * var(--fc-font-scale, 1));
+    color: var(--fc-muted);
+    font-size: calc(12px * var(--fc-font-scale, 1));
     line-height: 1.5;
 }
 
 .fc-formulario-cerrar {
+    display: grid;
+    place-items: center;
     width: 36px;
     height: 36px;
     flex-shrink: 0;
-    display: grid;
-    place-items: center;
+    background: var(--fc-white);
     color: var(--fc-primary);
-    background: #fff;
     border: 1px solid var(--fc-border);
-    border-radius: 5px;
+    border-radius: 8px;
     cursor: pointer;
+    transition: background .15s ease;
 }
 
-.fc-formulario-cerrar:hover {
-    background: var(--fc-border);
+.fc-formulario-cerrar svg {
+    display: block;
+    width: 19px;
+    height: 19px;
+}
+
+.fc-formulario-cerrar:hover:not(:disabled) {
+    background: var(--fc-light);
+}
+
+.fc-formulario-cerrar:focus-visible {
+    outline: 2px solid var(--fc-accent);
+    outline-offset: 2px;
 }
 
 .fc-formulario-cerrar:disabled {
@@ -141,9 +196,24 @@ defineEmits(['cerrar'])
 }
 
 .fc-formulario-contenido {
-    padding: 10px 24px 24px;
+    padding: 20px;
     min-width: 0;
+    box-sizing: border-box;
 }
+
+.fc-formulario-pie {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 16px 20px;
+    background: var(--fc-background);
+    border-top: 1px solid var(--fc-border);
+    border-radius: 0 0 11px 11px;
+}
+
+/* Compatibilidad temporal con formularios existentes */
 
 .fc-formulario-contenido :deep(.med-modal-interior),
 .fc-formulario-contenido :deep(.lote-modal-interior) {
@@ -154,16 +224,17 @@ defineEmits(['cerrar'])
 }
 
 .fc-formulario-contenido :deep(.formulario) {
-    max-width: none !important;
     width: 100% !important;
+    max-width: none !important;
     box-sizing: border-box;
 }
 
-@keyframes fc-aparecer {
+@keyframes fi-aparecer {
     from {
         opacity: 0;
-        transform: translateY(-6px);
+        transform: translateY(-5px);
     }
+
     to {
         opacity: 1;
         transform: translateY(0);
@@ -172,17 +243,32 @@ defineEmits(['cerrar'])
 
 @media (max-width: 650px) {
     .fc-formulario-cabecera {
-        padding: 16px;
+        padding: 14px;
+        gap: 10px;
+    }
+
+    .fc-formulario-icono {
+        width: 38px;
+        height: 38px;
+        min-width: 38px;
     }
 
     .fc-formulario-contenido {
-        padding: 10px 14px 16px;
+        padding: 14px;
+    }
+
+    .fc-formulario-pie {
+        padding: 14px;
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .fc-formulario-integrado {
         animation: none;
+    }
+
+    .fc-formulario-cerrar {
+        transition: none;
     }
 }
 </style>

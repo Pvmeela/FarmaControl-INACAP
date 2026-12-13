@@ -32,9 +32,9 @@ const colores = computed(() => {
     const cesfam = page.props.entorno === 'cesfam'
 
     return {
-        principal: cesfam ? '#427549' : '#356B8C',
-        secundario: cesfam ? '#A7DCA5' : '#91C0DA',
-        texto: cesfam ? '#315F39' : '#285574',
+        principal: cesfam ? '#70568F' : '#356B8C',
+        secundario: cesfam ? '#A58BCB' : '#91C0DA',
+        texto: cesfam ? '#594475' : '#285574',
         gris: '#64748B',
         vacio: '#E8EEF2'
     }

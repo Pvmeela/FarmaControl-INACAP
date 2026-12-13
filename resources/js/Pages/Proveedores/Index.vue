@@ -1,12 +1,21 @@
 <script setup>
 import { computed, ref, watch, nextTick } from 'vue'
 import { Head, useForm, usePage, router } from '@inertiajs/vue3'
+
 import FarmaLayout from '../../Layouts/FarmaLayout.vue'
 import EncabezadoModulo from '@/Components/EncabezadoModulo.vue'
 import IndicadorModulo from '@/Components/IndicadorModulo.vue'
+import GraficoModulo from '@/Components/GraficoModulo.vue'
+import FormularioIntegrado from '@/Components/FormularioIntegrado.vue'
+import FormularioSeccion from '@/Components/FormularioSeccion.vue'
+import TablaModulo from '@/Components/TablaModulo.vue'
+import PaginacionModulo from '@/Components/PaginacionModulo.vue'
 
 const props = defineProps({
-    proveedores: { type: Array, default: () => [] },
+    proveedores: {
+        type: Array,
+        default: () => [],
+    },
 })
 
 const page = usePage()
@@ -14,6 +23,7 @@ const page = usePage()
 const busqueda = ref('')
 const filtroEstado = ref('todos')
 const filtroTipo = ref('todos')
+
 const mostrarFormulario = ref(false)
 const editando = ref(null)
 const cambiandoEstado = ref(null)
@@ -43,20 +53,20 @@ const iconos = {
     sanitario: 'M12 3l8 3v6c0 5-8 9-8 9s-8-4-8-9V6zM8 12l3 3 5-6',
     comercial: 'M3 5h18v14H3zM7 9h4M7 13h10M15 9h2',
     ubicacion: 'M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0ZM12 7a3 3 0 1 0 0 6a3 3 0 1 0 0-6',
-    contacto: 'M12 3a4 4 0 1 0 0 8a4 4 0 1 0 0-8M4 21v-2a8 8 0 0 1 16 0v2',
+    contacto: 'M12 3a4 4 0 1 0 0 8a4 4 0 0 0 0-8M4 21v-2a8 8 0 0 1 16 0v2',
     documento: 'M5 3h14v18H5zM8 8h8M8 12h8M8 16h5',
     listado: 'M3 4h18v16H3zM7 8h10M7 12h10M7 16h10',
-    buscar: 'M10.5 3a7.5 7.5 0 1 0 0 15a7.5 7.5 0 1 0 0-15M16 16l5 5',
-    grafico: 'M3 3v18h18M7 16v-4M12 16V7M17 16v-7',
+    buscar: 'M10.5 3a7.5 7.5 0 1 0 0 15a7.5 7.5 0 0 0 0-15M16 16l5 5',
     editar: 'M13 6l5 5M4 20l5-1L21 7l-5-5L4 14z',
     agregar: 'M12 5v14M5 12h14',
     cerrar: 'M6 6l12 12M18 6L6 18',
-    volver: 'M19 12H5M12 5l-7 7 7 7',
-    izquierda: 'M15 6l-6 6 6 6',
-    derecha: 'M9 6l6 6-6 6',
     guardar: 'M5 3h12l4 4v14H3V3zM7 3v6h10V3M7 21v-8h10v8',
     informacion: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 11v6M12 7h.01',
 }
+
+/* ==================================================
+   CONFIGURACIÓN DEL FORMULARIO
+================================================== */
 
 const secciones = [
     {
@@ -175,9 +185,9 @@ const form = useForm({
     observaciones: '',
 })
 
-/* ========================================
+/* ==================================================
    INDICADORES
-======================================== */
+================================================== */
 
 const total = computed(() => props.proveedores.length)
 
@@ -195,9 +205,6 @@ const conAutorizacion = computed(() =>
     ).length
 )
 
-const porcentaje = (cantidad, base = total.value) =>
-    base ? Math.round((cantidad / base) * 100) : 0
-
 const indicadores = computed(() => [
     {
         titulo: 'Total de proveedores',
@@ -205,6 +212,7 @@ const indicadores = computed(() => [
         descripcion: 'Proveedores registrados',
         icono: 'proveedores',
         filtro: 'todos',
+        tipo: 'primary',
     },
     {
         titulo: 'Proveedores activos',
@@ -212,6 +220,7 @@ const indicadores = computed(() => [
         descripcion: 'Disponibles para la gestión de compras',
         icono: 'activo',
         filtro: 'activos',
+        tipo: 'success',
     },
     {
         titulo: 'Proveedores inactivos',
@@ -219,6 +228,7 @@ const indicadores = computed(() => [
         descripcion: 'Desactivados en el sistema',
         icono: 'inactivo',
         filtro: 'inactivos',
+        tipo: 'danger',
     },
     {
         titulo: 'Con autorización registrada',
@@ -226,80 +236,9 @@ const indicadores = computed(() => [
         descripcion: 'Antecedente sanitario ingresado',
         icono: 'sanitario',
         filtro: null,
+        tipo: 'neutral',
     },
 ])
-
-/* ========================================
-   GRÁFICOS
-======================================== */
-
-const coloresGrafico = [
-    'var(--fc-primary)',
-    'var(--fc-accent)',
-    'var(--fc-decoracion)',
-    'var(--fc-sidebar-hover)',
-    'var(--fc-light)',
-]
-
-const distribucionTipos = computed(() =>
-    Object.entries(tipos).map(([valor, nombre], indice) => {
-        const cantidad = props.proveedores.filter(
-            p => p.tipo === valor
-        ).length
-
-        return {
-            valor,
-            nombre,
-            cantidad,
-            porcentaje: porcentaje(cantidad),
-            color: coloresGrafico[indice],
-        }
-    })
-)
-
-const distribucionEstados = computed(() => [
-    {
-        valor: 'activos',
-        nombre: 'Activos',
-        cantidad: activos.value,
-        porcentaje: porcentaje(activos.value),
-        color: 'var(--fc-primary)',
-    },
-    {
-        valor: 'inactivos',
-        nombre: 'Inactivos',
-        cantidad: inactivos.value,
-        porcentaje: porcentaje(inactivos.value),
-        color: 'var(--fc-decoracion)',
-    },
-])
-
-const fondoCircular = computed(() => {
-    if (!total.value) {
-        return 'var(--fc-light)'
-    }
-
-    const corte = activos.value / total.value * 100
-
-    return `conic-gradient(
-        var(--fc-primary) 0% ${corte}%,
-        var(--fc-decoracion) ${corte}% 100%
-    )`
-})
-
-function filtrarEstado(estado) {
-    filtroEstado.value =
-        filtroEstado.value === estado
-            ? 'todos'
-            : estado
-}
-
-function filtrarTipo(tipo) {
-    filtroTipo.value =
-        filtroTipo.value === tipo
-            ? 'todos'
-            : tipo
-}
 
 function seleccionarIndicador(indicador) {
     if (indicador.filtro === null) return
@@ -309,9 +248,46 @@ function seleccionarIndicador(indicador) {
     busqueda.value = ''
 }
 
-/* ========================================
+/* ==================================================
+   GRÁFICOS
+================================================== */
+
+const distribucionEstados = computed(() => [
+    {
+        etiqueta: 'Activos',
+        valor: activos.value,
+        clave: 'activos',
+    },
+    {
+        etiqueta: 'Inactivos',
+        valor: inactivos.value,
+        clave: 'inactivos',
+    },
+])
+
+const distribucionTipos = computed(() =>
+    Object.entries(tipos).map(([clave, etiqueta]) => ({
+        etiqueta,
+        valor: props.proveedores.filter(
+            p => p.tipo === clave
+        ).length,
+        clave,
+    }))
+)
+
+function filtrarEstado(estado) {
+    filtroEstado.value =
+        filtroEstado.value === estado ? 'todos' : estado
+}
+
+function filtrarTipo(tipo) {
+    filtroTipo.value =
+        filtroTipo.value === tipo ? 'todos' : tipo
+}
+
+/* ==================================================
    FORMATO Y BÚSQUEDA
-======================================== */
+================================================== */
 
 function normalizar(valor) {
     return String(valor ?? '')
@@ -395,6 +371,24 @@ const filtrosActivos = computed(() =>
     || filtroTipo.value !== 'todos'
 )
 
+const filtrosRapidos = computed(() => [
+    {
+        etiqueta: 'Todos',
+        valor: 'todos',
+        cantidad: total.value,
+    },
+    {
+        etiqueta: 'Activos',
+        valor: 'activos',
+        cantidad: activos.value,
+    },
+    {
+        etiqueta: 'Inactivos',
+        valor: 'inactivos',
+        cantidad: inactivos.value,
+    },
+])
+
 function limpiarFiltros() {
     busqueda.value = ''
     filtroEstado.value = 'todos'
@@ -402,9 +396,9 @@ function limpiarFiltros() {
     paginaActual.value = 1
 }
 
-/* ========================================
+/* ==================================================
    PAGINACIÓN
-======================================== */
+================================================== */
 
 const totalPaginas = computed(() =>
     Math.max(
@@ -458,9 +452,9 @@ function cambiarPagina(pagina) {
     }
 }
 
-/* ========================================
-   FORMULARIO
-======================================== */
+/* ==================================================
+   GESTIÓN DE PROVEEDORES
+================================================== */
 
 async function desplazarFormulario() {
     await nextTick()
@@ -526,7 +520,9 @@ function cambiarEstado(proveedor) {
         return
     }
 
-    const accion = proveedor.activo ? 'desactivar' : 'activar'
+    const accion = proveedor.activo
+        ? 'desactivar'
+        : 'activar'
 
     if (!confirm(`¿Deseas ${accion} este proveedor?`)) return
 
@@ -534,7 +530,9 @@ function cambiarEstado(proveedor) {
 
     router.patch(`/proveedores/${proveedor.id}/estado`, {}, {
         preserveScroll: true,
-        onFinish: () => cambiandoEstado.value = null,
+        onFinish: () => {
+            cambiandoEstado.value = null
+        },
     })
 }
 </script>
@@ -550,37 +548,36 @@ function cambiarEstado(proveedor) {
         <div class="fc-page pv-page">
 
             <!-- ENCABEZADO -->
-<!-- ENCABEZADO -->
 
-<EncabezadoModulo
-    titulo="Proveedores"
-    descripcion="Administra los antecedentes comerciales, datos de contacto y disponibilidad de los proveedores vinculados al abastecimiento farmacéutico."
-    seccion="Compras y abastecimiento"
-    :icono="iconos.proveedores"
->
-    <button
-        v-if="puedeGestionar"
-        type="button"
-        class="fc-btn fc-btn-primary fc-btn-accion-principal"
-        :disabled="form.processing"
-        :aria-expanded="mostrarFormulario"
-        @click="mostrarFormulario
-            ? cerrarFormulario()
-            : nuevoProveedor()"
-    >
-        <svg viewBox="0 0 24 24">
-            <path :d="mostrarFormulario
-                ? iconos.cerrar
-                : iconos.agregar"
-            />
-        </svg>
+            <EncabezadoModulo
+                titulo="Proveedores"
+                descripcion="Administra los antecedentes comerciales, datos de contacto y disponibilidad de los proveedores vinculados al abastecimiento farmacéutico."
+                seccion="Compras y abastecimiento"
+                :icono="iconos.proveedores"
+            >
+                <button
+                    v-if="puedeGestionar"
+                    type="button"
+                    class="fc-btn fc-btn-primary fc-btn-accion-principal"
+                    :disabled="form.processing"
+                    :aria-expanded="mostrarFormulario"
+                    @click="mostrarFormulario
+                        ? cerrarFormulario()
+                        : nuevoProveedor()"
+                >
+                    <svg viewBox="0 0 24 24">
+                        <path :d="mostrarFormulario
+                            ? iconos.cerrar
+                            : iconos.agregar"
+                        />
+                    </svg>
 
-        {{ mostrarFormulario
-            ? 'Cerrar formulario'
-            : 'Registrar proveedor'
-        }}
-    </button>
-</EncabezadoModulo>
+                    {{ mostrarFormulario
+                        ? 'Cerrar formulario'
+                        : 'Registrar proveedor'
+                    }}
+                </button>
+            </EncabezadoModulo>
 
             <!-- MENSAJES -->
 
@@ -597,447 +594,251 @@ function cambiarEstado(proveedor) {
             </div>
 
             <!-- INDICADORES -->
-<!-- INDICADORES -->
 
-<div class="fc-stats-grid">
-    <IndicadorModulo
-        v-for="indicador in indicadores"
-        :key="indicador.titulo"
-        :titulo="indicador.titulo"
-        :valor="indicador.valor"
-        :descripcion="indicador.descripcion"
-        :icono="iconos[indicador.icono]"
-        :tipo="
-            indicador.filtro === 'todos'
-                ? 'primary'
-                : indicador.filtro === 'activos'
-                    ? 'success'
-                    : indicador.filtro === 'inactivos'
-                        ? 'danger'
-                        : 'neutral'
-        "
-        :interactivo="indicador.filtro !== null"
-        :seleccionado="
-            indicador.filtro !== null
-            && filtroEstado === indicador.filtro
-        "
-        @seleccionar="seleccionarIndicador(indicador)"
-    />
-</div>
+            <div class="fc-stats-grid">
+                <IndicadorModulo
+                    v-for="indicador in indicadores"
+                    :key="indicador.titulo"
+                    :titulo="indicador.titulo"
+                    :valor="indicador.valor"
+                    :descripcion="indicador.descripcion"
+                    :icono="iconos[indicador.icono]"
+                    :tipo="indicador.tipo"
+                    :interactivo="indicador.filtro !== null"
+                    :seleccionado="
+                        indicador.filtro !== null
+                        && filtroEstado === indicador.filtro
+                    "
+                    @seleccionar="seleccionarIndicador(indicador)"
+                />
+            </div>
 
             <!-- FORMULARIO -->
 
-            <section
+            <div
                 v-if="mostrarFormulario && puedeGestionar"
                 ref="formularioRef"
-                class="fc-card pv-form-card"
-                aria-labelledby="pv-form-title"
+                class="pv-form-anchor"
                 @keydown.esc="!form.processing && cerrarFormulario()"
             >
-
-                <div class="pv-form-header">
-
-                    <div class="pv-heading">
-
-                        <div class="pv-section-icon">
-                            <svg viewBox="0 0 24 24">
-                                <path :d="editando
-                                    ? iconos.editar
-                                    : iconos.edificio"
-                                />
-                            </svg>
-                        </div>
-
-                        <div>
-                            <h2
-                                id="pv-form-title"
-                                class="fc-section-title"
-                            >
-                                {{
-                                    editando
-                                        ? 'Editar proveedor'
-                                        : 'Nuevo proveedor'
-                                }}
-                            </h2>
-
-                            <p class="fc-description">
-                                Completa los antecedentes del proveedor.
-                                Los campos con * son obligatorios.
-                            </p>
-                        </div>
-
-                    </div>
-
-                    <button
-                        type="button"
-                        class="pv-icon-button"
-                        aria-label="Cerrar formulario"
-                        :disabled="form.processing"
-                        @click="cerrarFormulario"
-                    >
-                        <svg viewBox="0 0 24 24">
-                            <path :d="iconos.cerrar" />
-                        </svg>
-                    </button>
-
-                </div>
-
-                <form
-                    class="pv-form"
-                    @submit.prevent="guardar"
+                <FormularioIntegrado
+                    :titulo="editando
+                        ? 'Editar proveedor'
+                        : 'Nuevo proveedor'"
+                    descripcion="Completa los antecedentes del proveedor. Los campos con * son obligatorios."
+                    :icono="editando
+                        ? iconos.editar
+                        : iconos.edificio"
+                    :procesando="form.processing"
+                    @cerrar="cerrarFormulario"
                 >
-
-                    <section
-                        v-for="seccion in secciones"
-                        :key="seccion.titulo"
-                        class="pv-form-section"
+                    <form
+                        class="pv-form-content"
+                        @submit.prevent="guardar"
                     >
+                        <FormularioSeccion
+                            v-for="seccion in secciones"
+                            :key="seccion.titulo"
+                            :titulo="seccion.titulo"
+                            :descripcion="seccion.descripcion"
+                            :icono="iconos[seccion.icono]"
+                        >
+                            <div class="pv-fields">
 
-                        <div class="pv-form-section-heading">
+                                <label
+                                    v-for="campo in seccion.campos"
+                                    :key="campo.nombre"
+                                    class="pv-field"
+                                    :for="`pv-${campo.nombre}`"
+                                >
+                                    <span class="fc-label">
+                                        {{ campo.etiqueta }}
 
-                            <svg viewBox="0 0 24 24">
-                                <path :d="iconos[seccion.icono]" />
-                            </svg>
+                                        <span
+                                            v-if="campo.requerido"
+                                            class="pv-required"
+                                        >*</span>
+                                    </span>
 
-                            <div>
-                                <h3>{{ seccion.titulo }}</h3>
-                                <p>{{ seccion.descripcion }}</p>
+                                    <input
+                                        :id="`pv-${campo.nombre}`"
+                                        v-model="form[campo.nombre]"
+                                        class="fc-input"
+                                        :class="{
+                                            'fc-input-error':
+                                                form.errors[campo.nombre]
+                                        }"
+                                        :type="campo.tipo || 'text'"
+                                        :required="campo.requerido"
+                                        :maxlength="campo.max"
+                                        :placeholder="campo.placeholder"
+                                        :aria-invalid="Boolean(
+                                            form.errors[campo.nombre]
+                                        )"
+                                        @blur="campo.nombre === 'rut'
+                                            && (form.rut = formatearRut(form.rut))"
+                                    />
+
+                                    <small
+                                        v-if="form.errors[campo.nombre]"
+                                        class="fc-error-message"
+                                    >
+                                        {{ form.errors[campo.nombre] }}
+                                    </small>
+                                </label>
+
+                                <label
+                                    v-if="seccion.icono === 'sanitario'"
+                                    class="pv-field"
+                                    for="pv-tipo"
+                                >
+                                    <span class="fc-label">
+                                        Tipo de proveedor
+                                        <span class="pv-required">*</span>
+                                    </span>
+
+                                    <select
+                                        id="pv-tipo"
+                                        v-model="form.tipo"
+                                        class="fc-input"
+                                        :class="{
+                                            'fc-input-error': form.errors.tipo
+                                        }"
+                                        :aria-invalid="Boolean(form.errors.tipo)"
+                                        required
+                                    >
+                                        <option
+                                            v-for="(nombre, valor) in tipos"
+                                            :key="valor"
+                                            :value="valor"
+                                        >
+                                            {{ nombre }}
+                                        </option>
+                                    </select>
+
+                                    <small
+                                        v-if="form.errors.tipo"
+                                        class="fc-error-message"
+                                    >
+                                        {{ form.errors.tipo }}
+                                    </small>
+                                </label>
+
                             </div>
+                        </FormularioSeccion>
 
-                        </div>
-
-                        <div class="pv-fields">
-
+                        <FormularioSeccion
+                            titulo="Información adicional"
+                            descripcion="Antecedentes complementarios del proveedor."
+                            :icono="iconos.documento"
+                        >
                             <label
-                                v-for="campo in seccion.campos"
-                                :key="campo.nombre"
                                 class="pv-field"
-                                :for="`pv-${campo.nombre}`"
+                                for="pv-observaciones"
                             >
                                 <span class="fc-label">
-                                    {{ campo.etiqueta }}
-
-                                    <span
-                                        v-if="campo.requerido"
-                                        class="pv-required"
-                                    >*</span>
+                                    Observaciones
                                 </span>
 
-                                <input
-                                    :id="`pv-${campo.nombre}`"
-                                    v-model="form[campo.nombre]"
+                                <textarea
+                                    id="pv-observaciones"
+                                    v-model="form.observaciones"
                                     class="fc-input"
                                     :class="{
                                         'fc-input-error':
-                                            form.errors[campo.nombre],
+                                            form.errors.observaciones
                                     }"
-                                    :type="campo.tipo || 'text'"
-                                    :required="campo.requerido"
-                                    :maxlength="campo.max"
-                                    :placeholder="campo.placeholder"
                                     :aria-invalid="Boolean(
-                                        form.errors[campo.nombre]
+                                        form.errors.observaciones
                                     )"
-                                    @blur="campo.nombre === 'rut'
-                                        && (form.rut = formatearRut(form.rut))"
-                                />
+                                    rows="3"
+                                    maxlength="2000"
+                                    placeholder="Ingresa observaciones si corresponde..."
+                                ></textarea>
 
                                 <small
-                                    v-if="form.errors[campo.nombre]"
+                                    v-if="form.errors.observaciones"
                                     class="fc-error-message"
                                 >
-                                    {{ form.errors[campo.nombre] }}
+                                    {{ form.errors.observaciones }}
                                 </small>
 
-                            </label>
-
-                            <label
-                                v-if="seccion.icono === 'sanitario'"
-                                class="pv-field"
-                                for="pv-tipo"
-                            >
-                                <span class="fc-label">
-                                    Tipo de proveedor
-                                    <span class="pv-required">*</span>
-                                </span>
-
-                                <select
-                                    id="pv-tipo"
-                                    v-model="form.tipo"
-                                    class="fc-input"
-                                    :class="{
-                                        'fc-input-error': form.errors.tipo,
-                                    }"
-                                    required
-                                >
-                                    <option
-                                        v-for="(nombre, valor) in tipos"
-                                        :key="valor"
-                                        :value="valor"
-                                    >
-                                        {{ nombre }}
-                                    </option>
-                                </select>
-
-                                <small
-                                    v-if="form.errors.tipo"
-                                    class="fc-error-message"
-                                >
-                                    {{ form.errors.tipo }}
+                                <small class="pv-character-count">
+                                    {{ (form.observaciones || '').length }} / 2000
                                 </small>
-
                             </label>
+                        </FormularioSeccion>
 
-                        </div>
-
-                    </section>
-
-                    <section class="pv-form-section">
-
-                        <div class="pv-form-section-heading">
-
-                            <svg viewBox="0 0 24 24">
-                                <path :d="iconos.documento" />
-                            </svg>
-
-                            <div>
-                                <h3>Información adicional</h3>
-                                <p>
-                                    Antecedentes complementarios
-                                    del proveedor.
-                                </p>
-                            </div>
-
-                        </div>
-
-                        <label
-                            class="pv-field"
-                            for="pv-observaciones"
-                        >
-                            <span class="fc-label">
-                                Observaciones
-                            </span>
-
-                            <textarea
-                                id="pv-observaciones"
-                                v-model="form.observaciones"
-                                class="fc-input"
-                                :class="{
-                                    'fc-input-error':
-                                        form.errors.observaciones,
-                                }"
-                                rows="3"
-                                maxlength="2000"
-                                placeholder="Ingresa observaciones si corresponde..."
-                            ></textarea>
-
-                            <small
-                                v-if="form.errors.observaciones"
-                                class="fc-error-message"
+                        <div class="fc-form-actions pv-form-actions">
+                            <button
+                                type="button"
+                                class="fc-btn fc-btn-secondary"
+                                :disabled="form.processing"
+                                @click="cerrarFormulario"
                             >
-                                {{ form.errors.observaciones }}
-                            </small>
+                                Cancelar
+                            </button>
 
-                            <small class="pv-character-count">
-                                {{ form.observaciones.length }} / 2000
-                            </small>
+                            <button
+                                type="submit"
+                                class="fc-btn fc-btn-primary"
+                                :disabled="form.processing"
+                            >
+                                <svg viewBox="0 0 24 24">
+                                    <path :d="iconos.guardar" />
+                                </svg>
 
-                        </label>
-
-                    </section>
-
-                    <div class="fc-form-actions pv-form-actions">
-
-                        <button
-                            type="button"
-                            class="fc-btn fc-btn-secondary"
-                            :disabled="form.processing"
-                            @click="cerrarFormulario"
-                        >
-                            Cancelar
-                        </button>
-
-                        <button
-                            type="submit"
-                            class="fc-btn fc-btn-primary"
-                            :disabled="form.processing"
-                        >
-                            <svg viewBox="0 0 24 24">
-                                <path :d="iconos.guardar" />
-                            </svg>
-
-                            {{
-                                form.processing
+                                {{ form.processing
                                     ? 'Guardando...'
                                     : editando
                                         ? 'Guardar cambios'
                                         : 'Guardar proveedor'
-                            }}
-                        </button>
-
-                    </div>
-
-                </form>
-
-            </section>
+                                }}
+                            </button>
+                        </div>
+                    </form>
+                </FormularioIntegrado>
+            </div>
 
             <!-- GRÁFICOS -->
 
             <div class="pv-analytics">
 
-                <section class="fc-card pv-chart-card">
+                <GraficoModulo
+                    titulo="Estado de proveedores"
+                    descripcion="Distribución según disponibilidad."
+                    tipo="dona"
+                    unidad="Proveedores"
+                    :datos="distribucionEstados"
+                    :interactivo="true"
+                    :seleccionado="filtroEstado"
+                    mensaje-vacio="No existen proveedores registrados."
+                    @seleccionar="filtrarEstado"
+                >
+                    <template #pie>
+                        <p class="pv-chart-footer">
+                            Selecciona un estado para filtrar el listado.
+                        </p>
+                    </template>
+                </GraficoModulo>
 
-                    <div class="pv-heading">
-
-                        <div class="pv-section-icon">
-                            <svg viewBox="0 0 24 24">
-                                <path :d="iconos.grafico" />
-                            </svg>
-                        </div>
-
-                        <div>
-                            <h2 class="fc-section-title">
-                                Estado de proveedores
-                            </h2>
-
-                            <p class="fc-description">
-                                Distribución según disponibilidad.
-                            </p>
-                        </div>
-
-                    </div>
-
-                    <div class="pv-donut-layout">
-
-                        <div
-                            class="pv-donut"
-                            :style="{ background: fondoCircular }"
-                            role="img"
-                            :aria-label="`${activos} activos y ${inactivos} inactivos`"
-                        >
-                            <div class="pv-donut-center">
-                                <strong>{{ total }}</strong>
-                                <span>Proveedores</span>
-                            </div>
-                        </div>
-
-                        <div class="pv-legend">
-
-                            <button
-                                v-for="estado in distribucionEstados"
-                                :key="estado.valor"
-                                type="button"
-                                class="pv-legend-row"
-                                :class="{
-                                    'pv-legend-selected':
-                                        filtroEstado === estado.valor,
-                                }"
-                                :aria-pressed="
-                                    filtroEstado === estado.valor
-                                "
-                                @click="filtrarEstado(estado.valor)"
-                            >
-                                <i
-                                    :style="{
-                                        background: estado.color,
-                                    }"
-                                ></i>
-
-                                <span>{{ estado.nombre }}</span>
-
-                                <strong>{{ estado.cantidad }}</strong>
-
-                                <small>{{ estado.porcentaje }}%</small>
-                            </button>
-
-                            <div class="pv-chart-summary">
-                                <strong>
-                                    {{ porcentaje(activos) }}%
-                                </strong>
-                                de proveedores activos.
-                            </div>
-
-                        </div>
-
-                    </div>
-
-                    <div class="pv-chart-footer">
-                        Selecciona un estado para filtrar el listado.
-                    </div>
-
-                </section>
-
-                <section class="fc-card pv-chart-card">
-
-                    <div class="pv-heading">
-
-                        <div class="pv-section-icon">
-                            <svg viewBox="0 0 24 24">
-                                <path :d="iconos.edificio" />
-                            </svg>
-                        </div>
-
-                        <div>
-                            <h2 class="fc-section-title">
-                                Tipos de proveedores
-                            </h2>
-
-                            <p class="fc-description">
-                                Clasificación comercial registrada.
-                            </p>
-                        </div>
-
-                    </div>
-
-                    <div class="pv-bars">
-
-                        <button
-                            v-for="tipo in distribucionTipos"
-                            :key="tipo.valor"
-                            type="button"
-                            class="pv-bar-item"
-                            :class="{
-                                'pv-legend-selected':
-                                    filtroTipo === tipo.valor,
-                            }"
-                            :aria-pressed="filtroTipo === tipo.valor"
-                            @click="filtrarTipo(tipo.valor)"
-                        >
-
-                            <div class="pv-bar-label">
-
-                                <span>{{ tipo.nombre }}</span>
-
-                                <span>
-                                    <strong>{{ tipo.cantidad }}</strong>
-                                    <small>
-                                        · {{ tipo.porcentaje }}%
-                                    </small>
-                                </span>
-
-                            </div>
-
-                            <div class="pv-bar-track">
-
-                                <div
-                                    class="pv-bar-fill"
-                                    :style="{
-                                        width: `${tipo.porcentaje}%`,
-                                        background: tipo.color,
-                                    }"
-                                ></div>
-
-                            </div>
-
-                        </button>
-
-                    </div>
-
-                    <div class="pv-chart-footer">
-                        Selecciona una categoría para consultar sus proveedores.
-                    </div>
-
-                </section>
+                <GraficoModulo
+                    titulo="Tipos de proveedores"
+                    descripcion="Clasificación comercial registrada."
+                    tipo="barras"
+                    unidad="Proveedores"
+                    :datos="distribucionTipos"
+                    :interactivo="true"
+                    :seleccionado="filtroTipo"
+                    mensaje-vacio="No existen proveedores para clasificar."
+                    @seleccionar="filtrarTipo"
+                >
+                    <template #pie>
+                        <p class="pv-chart-footer">
+                            Selecciona una categoría para consultar sus proveedores.
+                        </p>
+                    </template>
+                </GraficoModulo>
 
             </div>
 
@@ -1046,9 +847,7 @@ function cambiarEstado(proveedor) {
             <section class="fc-card pv-list-card">
 
                 <div class="pv-list-header">
-
                     <div class="pv-heading">
-
                         <div class="pv-section-icon">
                             <svg viewBox="0 0 24 24">
                                 <path :d="iconos.listado" />
@@ -1064,13 +863,11 @@ function cambiarEstado(proveedor) {
                                 Consulta y administra los proveedores registrados.
                             </p>
                         </div>
-
                     </div>
 
                     <span class="pv-record-count">
                         {{ proveedoresFiltrados.length }} registros
                     </span>
-
                 </div>
 
                 <!-- FILTROS -->
@@ -1078,7 +875,6 @@ function cambiarEstado(proveedor) {
                 <div class="pv-filters">
 
                     <div class="pv-search">
-
                         <svg viewBox="0 0 24 24">
                             <path :d="iconos.buscar" />
                         </svg>
@@ -1101,7 +897,6 @@ function cambiarEstado(proveedor) {
                                 <path :d="iconos.cerrar" />
                             </svg>
                         </button>
-
                     </div>
 
                     <select
@@ -1112,11 +907,9 @@ function cambiarEstado(proveedor) {
                         <option value="todos">
                             Todos los estados
                         </option>
-
                         <option value="activos">
                             Activos
                         </option>
-
                         <option value="inactivos">
                             Inactivos
                         </option>
@@ -1152,346 +945,231 @@ function cambiarEstado(proveedor) {
 
                         Limpiar
                     </button>
-
                 </div>
 
                 <!-- FILTROS RÁPIDOS -->
 
                 <div class="pv-quick-filters">
-
                     <button
+                        v-for="filtro in filtrosRapidos"
+                        :key="filtro.valor"
                         type="button"
                         class="pv-filter-chip"
                         :class="{
-                            'pv-chip-active': filtroEstado === 'todos',
+                            'pv-chip-active':
+                                filtroEstado === filtro.valor
                         }"
-                        :aria-pressed="filtroEstado === 'todos'"
-                        @click="filtroEstado = 'todos'"
+                        :aria-pressed="filtroEstado === filtro.valor"
+                        @click="filtroEstado = filtro.valor"
                     >
-                        Todos
-                        <span>{{ total }}</span>
+                        {{ filtro.etiqueta }}
+                        <span>{{ filtro.cantidad }}</span>
                     </button>
-
-                    <button
-                        type="button"
-                        class="pv-filter-chip"
-                        :class="{
-                            'pv-chip-active': filtroEstado === 'activos',
-                        }"
-                        :aria-pressed="filtroEstado === 'activos'"
-                        @click="filtroEstado = 'activos'"
-                    >
-                        Activos
-                        <span>{{ activos }}</span>
-                    </button>
-
-                    <button
-                        type="button"
-                        class="pv-filter-chip"
-                        :class="{
-                            'pv-chip-active': filtroEstado === 'inactivos',
-                        }"
-                        :aria-pressed="filtroEstado === 'inactivos'"
-                        @click="filtroEstado = 'inactivos'"
-                    >
-                        Inactivos
-                        <span>{{ inactivos }}</span>
-                    </button>
-
                 </div>
 
                 <!-- TABLA -->
 
-                <div class="fc-table-container pv-table-container">
+                <TablaModulo
+                    etiqueta="Listado de proveedores"
+                    ancho-minimo="1000px"
+                >
+                    <thead>
+                        <tr>
+                            <th>Proveedor</th>
+                            <th>RUT</th>
+                            <th>Tipo</th>
+                            <th>Ubicación</th>
+                            <th>Contacto</th>
+                            <th>Estado</th>
+                            <th v-if="puedeGestionar">
+                                Acciones
+                            </th>
+                        </tr>
+                    </thead>
 
-                    <table class="fc-table pv-table">
-
-                        <thead>
-                            <tr>
-                                <th>Proveedor</th>
-                                <th>RUT</th>
-                                <th>Tipo</th>
-                                <th>Ubicación</th>
-                                <th>Contacto</th>
-                                <th>Estado</th>
-
-                                <th v-if="puedeGestionar">
-                                    Acciones
-                                </th>
-                            </tr>
-                        </thead>
-
-                        <tbody>
-
-                            <tr
-                                v-for="p in proveedoresPaginados"
-                                :key="p.id"
-                            >
-
-                                <td>
-
-                                    <div class="pv-provider-cell">
-
-                                        <div class="pv-provider-icon">
-                                            <svg viewBox="0 0 24 24">
-                                                <path :d="iconos.edificio" />
-                                            </svg>
-                                        </div>
-
-                                        <div class="pv-provider-info">
-
-                                            <strong>
-                                                {{ p.razon_social }}
-                                            </strong>
-
-                                            <small
-                                                v-if="p.nombre_comercial"
-                                                class="pv-commercial-name"
-                                            >
-                                                {{ p.nombre_comercial }}
-                                            </small>
-
-                                            <small class="pv-provider-code">
-                                                {{ p.codigo_interno || '—' }}
-                                            </small>
-
-                                        </div>
-
+                    <tbody>
+                        <tr
+                            v-for="p in proveedoresPaginados"
+                            :key="p.id"
+                        >
+                            <td>
+                                <div class="pv-provider-cell">
+                                    <div class="pv-provider-icon">
+                                        <svg viewBox="0 0 24 24">
+                                            <path :d="iconos.edificio" />
+                                        </svg>
                                     </div>
 
-                                </td>
-
-                                <td class="pv-rut">
-                                    {{ formatearRut(p.rut) }}
-                                </td>
-
-                                <td>
-                                    <span class="pv-type">
-                                        {{ tipos[p.tipo] ?? p.tipo }}
-                                    </span>
-                                </td>
-
-                                <td class="pv-address">
-                                    {{ direccionCompleta(p) }}
-                                </td>
-
-                                <td>
-
-                                    <div class="pv-contact">
-
-                                        <span>
-                                            {{ p.contacto || '—' }}
-                                        </span>
-
-                                        <small v-if="p.telefono">
-                                            {{ p.telefono }}
-                                        </small>
-
-                                        <small
-                                            v-if="p.email"
-                                            class="pv-email"
-                                        >
-                                            {{ p.email }}
-                                        </small>
-
-                                    </div>
-
-                                </td>
-
-                                <td>
-
-                                    <span
-                                        class="pv-status"
-                                        :class="p.activo
-                                            ? 'pv-status-active'
-                                            : 'pv-status-inactive'"
-                                    >
-                                        <i></i>
-
-                                        {{
-                                            p.activo
-                                                ? 'Activo'
-                                                : 'Inactivo'
-                                        }}
-                                    </span>
-
-                                </td>
-
-                                <td v-if="puedeGestionar">
-
-                                    <div class="pv-actions">
-
-                                        <button
-                                            type="button"
-                                            class="pv-action-button"
-                                            :disabled="form.processing"
-                                            @click="editarProveedor(p)"
-                                        >
-                                            <svg viewBox="0 0 24 24">
-                                                <path :d="iconos.editar" />
-                                            </svg>
-
-                                            Editar
-                                        </button>
-
-                                        <button
-                                            type="button"
-                                            class="pv-action-button"
-                                            :disabled="cambiandoEstado !== null"
-                                            @click="cambiarEstado(p)"
-                                        >
-                                            <svg viewBox="0 0 24 24">
-                                                <path
-                                                    :d="p.activo
-                                                        ? iconos.inactivo
-                                                        : iconos.activo"
-                                                />
-                                            </svg>
-
-                                            {{
-                                                cambiandoEstado === p.id
-                                                    ? 'Procesando...'
-                                                    : p.activo
-                                                        ? 'Desactivar'
-                                                        : 'Activar'
-                                            }}
-                                        </button>
-
-                                    </div>
-
-                                </td>
-
-                            </tr>
-
-                            <tr v-if="!proveedoresPaginados.length">
-
-                                <td
-                                    :colspan="puedeGestionar ? 7 : 6"
-                                    class="pv-empty-cell"
-                                >
-
-                                    <div class="pv-empty">
-
-                                        <div class="pv-empty-icon">
-                                            <svg viewBox="0 0 24 24">
-                                                <path :d="iconos.proveedores" />
-                                            </svg>
-                                        </div>
-
+                                    <div class="pv-provider-info">
                                         <strong>
-                                            No se encontraron proveedores
+                                            {{ p.razon_social }}
                                         </strong>
 
-                                        <p>
-                                            {{
-                                                filtrosActivos
-                                                    ? 'Prueba modificando los filtros de búsqueda.'
-                                                    : 'Todavía no existen proveedores registrados.'
-                                            }}
-                                        </p>
-
-                                        <button
-                                            v-if="filtrosActivos"
-                                            type="button"
-                                            class="fc-btn fc-btn-secondary"
-                                            @click="limpiarFiltros"
+                                        <small
+                                            v-if="p.nombre_comercial"
+                                            class="pv-commercial-name"
                                         >
-                                            Limpiar filtros
-                                        </button>
+                                            {{ p.nombre_comercial }}
+                                        </small>
 
-                                        <button
-                                            v-else-if="puedeGestionar"
-                                            type="button"
-                                            class="fc-btn fc-btn-primary"
-                                            @click="nuevoProveedor"
-                                        >
-                                            Registrar proveedor
-                                        </button>
+                                        <small class="pv-provider-code">
+                                            {{ p.codigo_interno || '—' }}
+                                        </small>
+                                    </div>
+                                </div>
+                            </td>
 
+                            <td class="pv-rut">
+                                {{ formatearRut(p.rut) }}
+                            </td>
+
+                            <td>
+                                <span class="pv-type">
+                                    {{ tipos[p.tipo] ?? p.tipo }}
+                                </span>
+                            </td>
+
+                            <td class="pv-address">
+                                {{ direccionCompleta(p) }}
+                            </td>
+
+                            <td>
+                                <div class="pv-contact">
+                                    <span>
+                                        {{ p.contacto || '—' }}
+                                    </span>
+
+                                    <small v-if="p.telefono">
+                                        {{ p.telefono }}
+                                    </small>
+
+                                    <small
+                                        v-if="p.email"
+                                        class="pv-email"
+                                    >
+                                        {{ p.email }}
+                                    </small>
+                                </div>
+                            </td>
+
+                            <td>
+                                <span
+                                    class="pv-status"
+                                    :class="p.activo
+                                        ? 'pv-status-active'
+                                        : 'pv-status-inactive'"
+                                >
+                                    <i></i>
+
+                                    {{ p.activo
+                                        ? 'Activo'
+                                        : 'Inactivo'
+                                    }}
+                                </span>
+                            </td>
+
+                            <td v-if="puedeGestionar">
+                                <div class="pv-actions">
+                                    <button
+                                        type="button"
+                                        class="pv-action-button"
+                                        :disabled="form.processing"
+                                        @click="editarProveedor(p)"
+                                    >
+                                        <svg viewBox="0 0 24 24">
+                                            <path :d="iconos.editar" />
+                                        </svg>
+
+                                        Editar
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        class="pv-action-button"
+                                        :disabled="cambiandoEstado !== null"
+                                        @click="cambiarEstado(p)"
+                                    >
+                                        <svg viewBox="0 0 24 24">
+                                            <path
+                                                :d="p.activo
+                                                    ? iconos.inactivo
+                                                    : iconos.activo"
+                                            />
+                                        </svg>
+
+                                        {{ cambiandoEstado === p.id
+                                            ? 'Procesando...'
+                                            : p.activo
+                                                ? 'Desactivar'
+                                                : 'Activar'
+                                        }}
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+
+                        <tr v-if="!proveedoresPaginados.length">
+                            <td
+                                :colspan="puedeGestionar ? 7 : 6"
+                                class="pv-empty-cell"
+                            >
+                                <div class="pv-empty">
+                                    <div class="pv-empty-icon">
+                                        <svg viewBox="0 0 24 24">
+                                            <path :d="iconos.proveedores" />
+                                        </svg>
                                     </div>
 
-                                </td>
+                                    <strong>
+                                        No se encontraron proveedores
+                                    </strong>
 
-                            </tr>
+                                    <p>
+                                        {{ filtrosActivos
+                                            ? 'Prueba modificando los filtros de búsqueda.'
+                                            : 'Todavía no existen proveedores registrados.'
+                                        }}
+                                    </p>
 
-                        </tbody>
+                                    <button
+                                        v-if="filtrosActivos"
+                                        type="button"
+                                        class="fc-btn fc-btn-secondary"
+                                        @click="limpiarFiltros"
+                                    >
+                                        Limpiar filtros
+                                    </button>
 
-                    </table>
-
-                </div>
+                                    <button
+                                        v-else-if="puedeGestionar"
+                                        type="button"
+                                        class="fc-btn fc-btn-primary"
+                                        @click="nuevoProveedor"
+                                    >
+                                        Registrar proveedor
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </TablaModulo>
 
                 <!-- PAGINACIÓN -->
-
-                <div class="pv-pagination">
-
-                    <div class="pv-pagination-info">
-
-                        Mostrando
-                        <strong>{{ primerRegistro }}</strong>
-                        a
-                        <strong>{{ ultimoRegistro }}</strong>
-                        de
-                        <strong>{{ proveedoresFiltrados.length }}</strong>
-                        registros
-
-                    </div>
-
-                    <div class="pv-pagination-controls">
-
-                        <label class="pv-page-size">
-
-                            <span>Filas:</span>
-
-                            <select
-                                v-model.number="registrosPorPagina"
-                                class="fc-input"
-                                aria-label="Registros por página"
-                            >
-                                <option :value="10">10</option>
-                                <option :value="20">20</option>
-                                <option :value="50">50</option>
-                            </select>
-
-                        </label>
-
-                        <button
-                            type="button"
-                            class="pv-page-button"
-                            aria-label="Página anterior"
-                            :disabled="paginaActual === 1"
-                            @click="cambiarPagina(paginaActual - 1)"
-                        >
-                            <svg viewBox="0 0 24 24">
-                                <path :d="iconos.izquierda" />
-                            </svg>
-                        </button>
-
-                        <span class="pv-page-number">
-                            {{ paginaActual }} / {{ totalPaginas }}
-                        </span>
-
-                        <button
-                            type="button"
-                            class="pv-page-button"
-                            aria-label="Página siguiente"
-                            :disabled="paginaActual >= totalPaginas"
-                            @click="cambiarPagina(paginaActual + 1)"
-                        >
-                            <svg viewBox="0 0 24 24">
-                                <path :d="iconos.derecha" />
-                            </svg>
-                        </button>
-
-                    </div>
-
-                </div>
+                <PaginacionModulo
+                    v-model:registrosPorPagina="registrosPorPagina"
+                    :pagina-actual="paginaActual"
+                    :total-paginas="totalPaginas"
+                    :total-registros="proveedoresFiltrados.length"
+                    :primer-registro="primerRegistro"
+                    :ultimo-registro="ultimoRegistro"
+                    @cambiar-pagina="cambiarPagina"
+                />
 
             </section>
 
             <!-- INFORMACIÓN COMPLEMENTARIA -->
 
             <div class="pv-info-banner">
-
                 <div class="pv-section-icon">
                     <svg viewBox="0 0 24 24">
                         <path :d="iconos.informacion" />
@@ -1509,18 +1187,16 @@ function cambiarEstado(proveedor) {
                         de los proveedores registrados.
                     </p>
                 </div>
-
             </div>
 
         </div>
-
     </FarmaLayout>
 </template>
 
 <style scoped>
-/* ========================================
-   ESTRUCTURA GENERAL
-======================================== */
+/* ==================================================
+   ESTRUCTURA LOCAL
+================================================== */
 
 .pv-page {
     display: flex;
@@ -1568,366 +1244,18 @@ function cambiarEstado(proveedor) {
     font-family: inherit;
 }
 
-/* ========================================
-   ENCABEZADO
-======================================== */
-
-.pv-hero {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    padding: 22px 25px;
-    min-width: 0;
-    overflow: hidden;
-    background: linear-gradient(
-        110deg,
-        var(--fc-light),
-        var(--fc-white) 88%
-    );
-    border: 1px solid var(--fc-border);
-    border-radius: 14px;
-}
-
-.pv-hero-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    position: relative;
-    z-index: 1;
-}
-
-.pv-volver {
-    flex-shrink: 0;
-    font-size: 12px;
-    text-decoration: none;
-}
-
-.pv-volver svg {
-    width: 15px;
-    height: 15px;
-}
-
-.pv-hero-main {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 230px;
-    align-items: center;
-    gap: 24px;
-}
-
-.pv-hero-content {
-    min-width: 0;
-}
-
-.pv-breadcrumb {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 7px;
-    margin-bottom: 10px;
-    color: var(--fc-muted);
-    font-size: 11px;
-}
-
-.pv-breadcrumb span {
-    color: var(--fc-decoracion);
-}
-
-.pv-hero-content .fc-title {
-    margin: 0 0 9px;
-}
-
-.pv-hero-content .fc-description {
-    max-width: 650px;
-    margin: 0;
-    line-height: 1.65;
-}
-
-.pv-registro {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 9px;
-    width: 280px;
-    max-width: 100%;
-    min-height: 42px;
-    margin-top: 18px;
-}
-
-.pv-hero-art {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--fc-primary);
-}
-
-.pv-hero-art svg {
-    width: 100%;
-    height: auto;
-    max-width: 230px;
-    stroke-width: 1.6;
-}
-
-.pv-art-circle {
-    fill: var(--fc-light);
-    stroke: none;
-    opacity: .8;
-}
-
-.pv-art-body {
-    fill: var(--fc-white);
-    stroke: var(--fc-accent);
-}
-
-.pv-art-window {
-    fill: var(--fc-sidebar);
-    stroke: var(--fc-accent);
-}
-
-.pv-art-wheel {
-    fill: var(--fc-light);
-    stroke: var(--fc-primary);
-}
-
-.pv-art-cross {
-    fill: var(--fc-sidebar);
-    stroke: none;
-}
-
-.pv-art-cross-line {
-    stroke: var(--fc-primary);
-    stroke-width: 4;
-}
-
-.pv-art-ground {
-    stroke: var(--fc-decoracion);
-}
-
-/* ========================================
-   INDICADORES
-======================================== */
-
-.pv-kpis {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 13px;
-}
-
-.pv-kpi {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    justify-content: space-between;
-    gap: 8px;
-    min-width: 0;
-    min-height: 126px;
-    padding: 15px;
-    background: var(--fc-white);
-    border: 1px solid var(--fc-border);
-    border-radius: 11px;
-    text-align: left;
-}
-
-.pv-kpi-clickable {
-    cursor: pointer;
-    transition:
-        background .2s ease,
-        border-color .2s ease,
-        transform .2s ease;
-}
-
-.pv-kpi-clickable:hover {
-    transform: translateY(-2px);
-    border-color: var(--fc-decoracion);
-}
-
-.pv-kpi-selected {
-    background: linear-gradient(
-        130deg,
-        var(--fc-light),
-        var(--fc-white)
-    );
-    border-color: var(--fc-decoracion);
-}
-
-.pv-kpi-top {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 8px;
-}
-
-.pv-kpi-label {
-    color: var(--fc-muted);
-    font-size: 12px;
-    font-weight: 600;
-    line-height: 1.5;
-}
-
-.pv-kpi-icon {
-    display: grid;
-    place-items: center;
-    width: 34px;
-    height: 34px;
-    min-width: 34px;
-    flex-shrink: 0;
-    border-radius: 8px;
-    background: var(--fc-light);
-    color: var(--fc-primary);
-}
-
-.pv-kpi-icon svg {
-    width: 18px;
-    height: 18px;
-}
-
-.pv-kpi-value {
-    color: var(--fc-primary);
-    font-size: 29px;
-    font-weight: 800;
-    line-height: 1.1;
-    font-variant-numeric: tabular-nums;
-}
-
-.pv-kpi-description {
-    color: var(--fc-muted);
-    font-size: 11px;
-    line-height: 1.5;
-}
-
-/* ========================================
-   ENCABEZADOS DE TARJETAS
-======================================== */
-
-.pv-heading {
-    display: flex;
-    align-items: center;
-    gap: 11px;
-    min-width: 0;
-}
-
-.pv-heading > div:last-child {
-    min-width: 0;
-}
-
-.pv-heading .fc-section-title {
-    margin: 0;
-    font-size: 15px;
-    line-height: 1.4;
-}
-
-.pv-heading .fc-description {
-    margin: 4px 0 0;
-    font-size: 11px;
-    line-height: 1.5;
-}
-
-.pv-section-icon {
-    display: grid;
-    place-items: center;
-    width: 36px;
-    height: 36px;
-    min-width: 36px;
-    flex-shrink: 0;
-    border: 1px solid var(--fc-border);
-    border-radius: 8px;
-    background: var(--fc-light);
-    color: var(--fc-primary);
-}
-
-.pv-section-icon svg {
-    width: 18px;
-    height: 18px;
-}
-
-/* ========================================
+/* ==================================================
    FORMULARIO
-======================================== */
+================================================== */
 
-.pv-form-card {
-    padding: 0;
-    overflow: hidden;
+.pv-form-anchor {
     scroll-margin-top: 20px;
 }
 
-.pv-form-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 14px;
-    padding: 17px 20px;
-    background: linear-gradient(
-        110deg,
-        var(--fc-light),
-        var(--fc-white)
-    );
-    border-bottom: 1px solid var(--fc-border);
-}
-
-.pv-icon-button {
-    display: grid;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    min-width: 32px;
-    background: var(--fc-white);
-    color: var(--fc-primary);
-    border: 1px solid var(--fc-border);
-    border-radius: 7px;
-    cursor: pointer;
-}
-
-.pv-icon-button svg {
-    width: 15px;
-    height: 15px;
-}
-
-.pv-icon-button:hover:not(:disabled) {
-    background: var(--fc-light);
-}
-
-.pv-form {
+.pv-form-content {
     display: flex;
     flex-direction: column;
     gap: 16px;
-    padding: 20px;
-}
-
-.pv-form-section {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    padding: 15px;
-    border: 1px solid var(--fc-border);
-    border-radius: 9px;
-    background: var(--fc-white);
-}
-
-.pv-form-section-heading {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding-bottom: 11px;
-    border-bottom: 1px solid var(--fc-border);
-    color: var(--fc-primary);
-}
-
-.pv-form-section-heading svg {
-    width: 19px;
-    height: 19px;
-}
-
-.pv-form-section-heading h3 {
-    margin: 0;
-    font-size: 13px;
-    font-weight: 700;
-}
-
-.pv-form-section-heading p {
-    margin: 4px 0 0;
-    color: var(--fc-muted);
-    font-size: 11px;
-    line-height: 1.5;
 }
 
 .pv-fields {
@@ -1980,9 +1308,9 @@ function cambiarEstado(proveedor) {
     min-width: 130px;
 }
 
-/* ========================================
-   GRÁFICOS
-======================================== */
+/* ==================================================
+   DISTRIBUCIÓN DE GRÁFICOS
+================================================== */
 
 .pv-analytics {
     display: grid;
@@ -1990,178 +1318,16 @@ function cambiarEstado(proveedor) {
     gap: 14px;
 }
 
-.pv-chart-card {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    padding: 16px;
-}
-
-.pv-donut-layout {
-    display: grid;
-    grid-template-columns: 125px minmax(0, 1fr);
-    align-items: center;
-    gap: 20px;
-    padding: 18px 0;
-    flex: 1;
-}
-
-.pv-donut {
-    display: grid;
-    place-items: center;
-    width: 125px;
-    height: 125px;
-    margin: auto;
-    border-radius: 50%;
-}
-
-.pv-donut-center {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 3px;
-    width: 92px;
-    height: 92px;
-    border-radius: 50%;
-    background: var(--fc-white);
-}
-
-.pv-donut-center strong {
-    color: var(--fc-primary);
-    font-size: 27px;
-    font-weight: 800;
-    line-height: 1;
-}
-
-.pv-donut-center span {
-    color: var(--fc-muted);
-    font-size: 10px;
-}
-
-.pv-legend {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-    min-width: 0;
-    max-width: 280px;
-}
-
-.pv-legend-row {
-    display: grid;
-    grid-template-columns: 9px minmax(0, 1fr) auto 36px;
-    align-items: center;
-    gap: 7px;
-    padding: 8px 6px;
-    border: 1px solid transparent;
-    border-radius: 6px;
-    background: transparent;
-    color: var(--fc-text);
-    font-size: 11px;
-    text-align: left;
-    cursor: pointer;
-}
-
-.pv-legend-row i {
-    width: 9px;
-    height: 9px;
-    border-radius: 3px;
-}
-
-.pv-legend-row strong {
-    color: var(--fc-primary);
-    font-size: 12px;
-}
-
-.pv-legend-row small {
-    color: var(--fc-muted);
-    font-size: 10px;
-    text-align: right;
-}
-
-.pv-legend-row:hover,
-.pv-bar-item:hover,
-.pv-legend-selected {
-    background: var(--fc-light);
-    border-color: var(--fc-border);
-}
-
-.pv-chart-summary {
-    padding: 9px 6px 0;
-    color: var(--fc-muted);
-    font-size: 11px;
-    line-height: 1.5;
-}
-
-.pv-chart-summary strong {
-    color: var(--fc-primary);
-}
-
-.pv-bars {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    padding: 12px 0;
-    flex: 1;
-}
-
-.pv-bar-item {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-    width: 100%;
-    padding: 5px 6px;
-    background: transparent;
-    border: 1px solid transparent;
-    border-radius: 6px;
-    text-align: left;
-    cursor: pointer;
-}
-
-.pv-bar-label {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    color: var(--fc-text);
-    font-size: 11px;
-}
-
-.pv-bar-label strong {
-    color: var(--fc-primary);
-}
-
-.pv-bar-label small {
-    color: var(--fc-muted);
-    font-size: 10px;
-}
-
-.pv-bar-track {
-    height: 7px;
-    border-radius: 5px;
-    background: var(--fc-background);
-    border: 1px solid var(--fc-border);
-    overflow: hidden;
-}
-
-.pv-bar-fill {
-    height: 100%;
-    border-radius: 5px;
-    transition: width .25s ease;
-}
-
 .pv-chart-footer {
-    margin-top: auto;
-    padding-top: 10px;
-    border-top: 1px solid var(--fc-border);
+    margin: 0;
     color: var(--fc-muted);
     font-size: 10px;
     line-height: 1.5;
 }
 
-/* ========================================
-   LISTADO Y FILTROS
-======================================== */
+/* ==================================================
+   LISTADO
+================================================== */
 
 .pv-list-card {
     min-width: 0;
@@ -2179,6 +1345,42 @@ function cambiarEstado(proveedor) {
     border-bottom: 1px solid var(--fc-border);
 }
 
+.pv-heading {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-width: 0;
+}
+
+.pv-heading > div:last-child {
+    min-width: 0;
+}
+
+.pv-heading .fc-section-title {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.4;
+}
+
+.pv-heading .fc-description {
+    margin: 4px 0 0;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.pv-section-icon {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    flex-shrink: 0;
+    border: 1px solid var(--fc-border);
+    border-radius: 8px;
+    background: var(--fc-light);
+    color: var(--fc-primary);
+}
+
 .pv-record-count {
     display: inline-flex;
     align-items: center;
@@ -2191,6 +1393,10 @@ function cambiarEstado(proveedor) {
     font-weight: 700;
     white-space: nowrap;
 }
+
+/* ==================================================
+   FILTROS
+================================================== */
 
 .pv-filters {
     display: flex;
@@ -2303,55 +1509,9 @@ function cambiarEstado(proveedor) {
     color: var(--fc-primary);
 }
 
-/* ========================================
-   TABLA
-======================================== */
-
-.pv-table-container {
-    min-width: 0;
-    max-width: 100%;
-    margin: 0 18px;
-    overflow-x: auto;
-    border: 1px solid var(--fc-border);
-    border-radius: 8px;
-}
-
-.pv-table {
-    width: 100%;
-    min-width: 980px;
-    border-collapse: collapse;
-    font-size: 12px;
-}
-
-.pv-table th {
-    padding: 11px 12px;
-    background: var(--fc-light);
-    color: var(--fc-primary);
-    border-bottom: 1px solid var(--fc-border);
-    font-size: 11px;
-    font-weight: 700;
-    text-align: left;
-    white-space: nowrap;
-}
-
-.pv-table td {
-    padding: 12px;
-    border-bottom: 1px solid var(--fc-border);
-    color: var(--fc-text);
-    text-align: left;
-    vertical-align: middle;
-    line-height: 1.5;
-}
-
-.pv-table tbody tr:hover {
-    background: var(--fc-background);
-}
-
-.pv-table tbody tr:last-child td {
-    border-bottom: 0;
-}
-
-/* Identificación del proveedor */
+/* ==================================================
+   CONTENIDO ESPECÍFICO DE LA TABLA
+================================================== */
 
 .pv-provider-cell {
     display: flex;
@@ -2366,7 +1526,6 @@ function cambiarEstado(proveedor) {
     width: 38px;
     height: 38px;
     min-width: 38px;
-    max-width: 38px;
     flex-shrink: 0;
     border-radius: 9px;
     background: var(--fc-light);
@@ -2374,12 +1533,10 @@ function cambiarEstado(proveedor) {
 }
 
 .pv-provider-icon svg {
-    display: block;
     width: 19px;
     height: 19px;
     max-width: 19px;
     max-height: 19px;
-    flex-shrink: 0;
 }
 
 .pv-provider-info {
@@ -2405,7 +1562,6 @@ function cambiarEstado(proveedor) {
 }
 
 .pv-provider-code {
-    display: block;
     color: var(--fc-accent);
     font-size: 11px;
     font-weight: 600;
@@ -2451,7 +1607,9 @@ function cambiarEstado(proveedor) {
     overflow-wrap: anywhere;
 }
 
-/* Estados */
+/* ==================================================
+   ESTADOS
+================================================== */
 
 .pv-status {
     display: inline-flex;
@@ -2459,6 +1617,7 @@ function cambiarEstado(proveedor) {
     justify-content: center;
     gap: 6px;
     padding: 5px 9px;
+    border: 1px solid transparent;
     border-radius: 6px;
     font-size: 11px;
     font-weight: 700;
@@ -2478,12 +1637,14 @@ function cambiarEstado(proveedor) {
 }
 
 .pv-status-inactive {
-    background: var(--fc-background);
-    color: var(--fc-muted);
-    border: 1px solid var(--fc-line);
+    background: var(--fc-danger-light);
+    color: var(--fc-danger);
+    border-color: var(--fc-danger-border);
 }
 
-/* Acciones */
+/* ==================================================
+   ACCIONES DE REGISTROS
+================================================== */
 
 .pv-actions {
     display: flex;
@@ -2519,9 +1680,11 @@ function cambiarEstado(proveedor) {
     border-color: var(--fc-decoracion);
 }
 
-/* Estado vacío */
+/* ==================================================
+   LISTADO VACÍO
+================================================== */
 
-.pv-table .pv-empty-cell {
+.pv-empty-cell {
     padding: 30px 20px;
     text-align: center;
 }
@@ -2531,6 +1694,7 @@ function cambiarEstado(proveedor) {
     flex-direction: column;
     align-items: center;
     gap: 9px;
+    padding: 15px 0;
 }
 
 .pv-empty-icon {
@@ -2564,81 +1728,9 @@ function cambiarEstado(proveedor) {
     font-size: 12px;
 }
 
-/* ========================================
-   PAGINACIÓN
-======================================== */
-
-.pv-pagination {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 12px;
-    padding: 14px 18px;
-}
-
-.pv-pagination-info {
-    color: var(--fc-muted);
-    font-size: 11px;
-}
-
-.pv-pagination-info strong {
-    color: var(--fc-primary);
-}
-
-.pv-pagination-controls {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.pv-page-size {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    color: var(--fc-muted);
-    font-size: 11px;
-}
-
-.pv-page-size select {
-    width: 65px;
-    min-height: 32px;
-    padding: 5px 8px;
-    font-size: 11px;
-}
-
-.pv-page-button {
-    display: grid;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    border: 1px solid var(--fc-border);
-    border-radius: 6px;
-    background: var(--fc-white);
-    color: var(--fc-primary);
-    cursor: pointer;
-}
-
-.pv-page-button svg {
-    width: 15px;
-    height: 15px;
-}
-
-.pv-page-button:hover:not(:disabled) {
-    background: var(--fc-light);
-}
-
-.pv-page-number {
-    min-width: 40px;
-    color: var(--fc-primary);
-    font-size: 11px;
-    font-weight: 700;
-    text-align: center;
-}
-
-/* ========================================
-   INFORMACIÓN Y MENSAJES
-======================================== */
+/* ==================================================
+   MENSAJES E INFORMACIÓN
+================================================== */
 
 .pv-info-banner {
     display: flex;
@@ -2671,23 +1763,14 @@ function cambiarEstado(proveedor) {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 12px 15px;
-    border: 1px solid var(--fc-success-border);
-    border-radius: 8px;
-    background: var(--fc-success-light);
-    color: var(--fc-success);
     font-size: 12px;
 }
 
-/* ========================================
+/* ==================================================
    ADAPTACIÓN RESPONSIVA
-======================================== */
+================================================== */
 
 @container (max-width: 1050px) {
-    .pv-kpis {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
     .pv-fields {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
@@ -2697,80 +1780,11 @@ function cambiarEstado(proveedor) {
     .pv-analytics {
         grid-template-columns: 1fr;
     }
-
-    .pv-hero-main {
-        grid-template-columns: minmax(0, 1fr) 150px;
-        gap: 12px;
-    }
-
-    .pv-hero-art svg {
-        max-width: 150px;
-    }
-
-    .pv-donut-layout {
-        grid-template-columns: 125px minmax(0, 1fr);
-        max-width: 420px;
-        width: 100%;
-        margin: auto;
-    }
 }
 
 @container (max-width: 550px) {
-    .pv-hero {
-        padding: 16px;
-    }
-
-    .pv-hero-main {
-        grid-template-columns: 1fr;
-    }
-
-    .pv-hero-art {
-        display: none;
-    }
-
-    .pv-hero-top {
-        align-items: flex-start;
-        flex-wrap: wrap;
-    }
-
-    .pv-registro {
-        width: 100%;
-    }
-
-    .pv-kpis {
-        gap: 9px;
-    }
-
-    .pv-kpi {
-        min-height: 120px;
-        padding: 11px;
-    }
-
-    .pv-kpi-value {
-        font-size: 25px;
-    }
-
-    .pv-kpi-icon {
-        width: 29px;
-        height: 29px;
-        min-width: 29px;
-    }
-
-    .pv-kpi-icon svg {
-        width: 15px;
-        height: 15px;
-    }
-
     .pv-fields {
         grid-template-columns: 1fr;
-    }
-
-    .pv-form {
-        padding: 12px;
-    }
-
-    .pv-form-section {
-        padding: 12px;
     }
 
     .pv-form-actions .fc-btn {
@@ -2794,164 +1808,6 @@ function cambiarEstado(proveedor) {
         padding: 0 12px 12px;
     }
 
-    .pv-table-container {
-        margin: 0 12px;
-    }
 
-    .pv-pagination {
-        padding: 12px;
-    }
-}
-
-@container (max-width: 340px) {
-    .pv-kpis {
-        grid-template-columns: 1fr;
-    }
-
-    .pv-donut-layout {
-        grid-template-columns: 1fr;
-        justify-items: center;
-    }
-
-    .pv-legend {
-        width: 100%;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .pv-kpi-clickable,
-    .pv-bar-fill {
-        transition: none;
-    }
-
-    .pv-kpi-clickable:hover {
-        transform: none;
-    }
-}
-/* Alineación del encabezado */
-
-.pv-page .pv-hero {
-    align-items: stretch;
-    justify-content: flex-start;
-    text-align: left;
-}
-
-.pv-hero-top {
-    width: 100%;
-    justify-content: space-between;
-    align-items: center;
-}
-
-.pv-hero-main {
-    width: 100%;
-    max-width: none;
-    margin: 0;
-    grid-template-columns: minmax(0, 1fr) 230px;
-}
-
-.pv-hero-content {
-    width: 100%;
-    max-width: none;
-    margin: 0;
-    text-align: left;
-}
-
-.pv-hero-content .fc-description {
-    margin-left: 0;
-    text-align: left;
-}
-
-.pv-hero-top .pv-volver {
-    margin-left: auto;
-    align-self: flex-start;
-}
-
-/* Identificación del entorno */
-
-.pv-hero-labels {
-    display: flex;
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 9px;
-}
-
-.pv-entorno-label {
-    display: inline-flex;
-    align-items: center;
-    padding: 7px 12px;
-    background: var(--fc-white);
-    border: 1px solid var(--fc-border);
-    border-radius: 6px;
-    color: var(--fc-primary);
-    font-size: 12px;
-    font-weight: 700;
-}
-
-.pv-label-cesfam {
-    display: none;
-}
-
-:global([data-entorno="cesfam"]) .pv-label-privada {
-    display: none;
-}
-
-:global([data-entorno="cesfam"]) .pv-label-cesfam {
-    display: inline;
-}
-
-/* Indicadores de estado */
-
-.pv-kpi.pv-kpi-success {
-    background: var(--fc-success-light);
-    border-color: var(--fc-success-border);
-}
-
-.pv-kpi-success .pv-kpi-icon {
-    background: var(--fc-white);
-    color: var(--fc-success);
-}
-
-.pv-kpi-success .pv-kpi-value {
-    color: var(--fc-success);
-}
-
-.pv-kpi.pv-kpi-danger {
-    background: var(--fc-danger-light);
-    border-color: var(--fc-danger-border);
-}
-
-.pv-kpi-danger .pv-kpi-icon {
-    background: var(--fc-white);
-    color: var(--fc-danger);
-}
-
-.pv-kpi-danger .pv-kpi-value {
-    color: var(--fc-danger);
-}
-
-.pv-kpi-selected {
-    box-shadow: inset 0 0 0 1px var(--fc-accent);
-}
-
-/* Estado inactivo en la tabla */
-
-.pv-status-inactive {
-    background: var(--fc-danger-light);
-    color: var(--fc-danger);
-    border-color: var(--fc-danger-border);
-}
-
-/* Adaptación responsiva */
-
-@container (max-width: 800px) {
-    .pv-hero-main {
-        grid-template-columns: minmax(0, 1fr) 150px;
-    }
-}
-
-@container (max-width: 550px) {
-    .pv-hero-main {
-        grid-template-columns: 1fr;
-    }
 }
 </style>

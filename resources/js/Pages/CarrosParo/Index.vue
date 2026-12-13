@@ -65,5 +65,188 @@ const titulos={crear:'Nuevo carro de paro',editar:'Editar carro',configurar:'Con
 </FarmaLayout>
 </template>
 <style scoped>
-.cp{color:#302846;padding:12px 0}.cp h1{font-size:calc(28px * var(--fc-font-scale, 1));font-weight:750;margin:12px 0 4px}.cp h2{font-size:calc(19px * var(--fc-font-scale, 1));font-weight:700;margin:8px 0}.cp p{color:#716780;margin:6px 0 14px}.back{color:#7653a6;font-weight:600}.cp header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:20px 0}.cards>div,.panel,.dialog{background:white;border:1px solid #e6dff0;border-radius:14px;padding:18px}.cards strong{display:block;font-size:calc(28px * var(--fc-font-scale, 1));color:#7653a6}.cp small{display:block;color:#716780}.panel{margin:12px 0}.cp button{background:#7653a6;color:white;border:0;border-radius:8px;padding:9px 13px;font-weight:600;cursor:pointer}.cp button.secondary,.cp nav button{background:#f1ebfa;color:#62458b}.cp nav button.active{background:#7653a6;color:white}.cp button:disabled{opacity:.5;cursor:not-allowed}.actions,.cp nav{display:flex;gap:8px;flex-wrap:wrap}.cp label{display:block;font-weight:600;margin:10px 0}.cp input,.cp select,.cp textarea{display:block;width:100%;border:1px solid #d8cde8;border-radius:8px;padding:9px;margin-top:5px;background:white;color:#302846}.scroll{overflow-x:auto}.cp table{border-collapse:collapse;width:100%;font-size:calc(14px * var(--fc-font-scale, 1))}.cp th,.cp td{text-align:left;padding:12px 9px;border-bottom:1px solid #eee8f5;vertical-align:top}.cp th{background:#f6f1fc;white-space:nowrap}.tag{display:inline-block;padding:4px 8px;border-radius:12px;background:#eee8f5;white-space:nowrap}.tag.normal,.tag.operativo,.success{background:#e5f5eb;color:#246344}.tag.critico,.tag.agotado,.error{background:#fce9e9;color:#a32626}.tag.revision,.tag.reposicion{background:#fff1d5;color:#805500}.success,.error{padding:10px;border-radius:8px;margin:8px 0}.overlay{position:fixed;inset:0;z-index:1000;background:#21152c80;display:flex;align-items:center;justify-content:center;padding:16px}.dialog{width:min(100%,520px);max-height:90vh;overflow:auto}.dialog .actions{justify-content:flex-end;margin-top:18px}
+.cp {
+    color: var(--fc-heading);
+    padding: 12px 0;
+}
+
+.cp h1 {
+    font-size: calc(28px * var(--fc-font-scale, 1));
+    font-weight: 750;
+    margin: 12px 0 4px;
+}
+
+.cp h2 {
+    font-size: calc(19px * var(--fc-font-scale, 1));
+    font-weight: 700;
+    margin: 8px 0;
+}
+
+.cp p {
+    color: var(--fc-muted);
+    margin: 6px 0 14px;
+}
+
+.back {
+    color: var(--fc-accent);
+    font-weight: 600;
+}
+
+.cp header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit,minmax(150px,1fr));
+    gap: 14px;
+    margin: 20px 0;
+}
+
+.cards>div,.panel,.dialog {
+    background: white;
+    border: 1px solid var(--fc-border);
+    border-radius: 14px;
+    padding: 18px;
+}
+
+.cards strong {
+    display: block;
+    font-size: calc(28px * var(--fc-font-scale, 1));
+    color: var(--fc-accent);
+}
+
+.cp small {
+    display: block;
+    color: var(--fc-muted);
+}
+
+.panel {
+    margin: 12px 0;
+}
+
+.cp button {
+    background: var(--fc-accent);
+    color: white;
+    border: 0;
+    border-radius: 8px;
+    padding: 9px 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.cp button.secondary,.cp nav button {
+    background: var(--fc-light);
+    color: var(--fc-primary);
+}
+
+.cp nav button.active {
+    background: var(--fc-accent);
+    color: white;
+}
+
+.cp button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.actions,.cp nav {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.cp label {
+    display: block;
+    font-weight: 600;
+    margin: 10px 0;
+}
+
+.cp input,.cp select,.cp textarea {
+    display: block;
+    width: 100%;
+    border: 1px solid var(--fc-border);
+    border-radius: 8px;
+    padding: 9px;
+    margin-top: 5px;
+    background: white;
+    color: var(--fc-heading);
+}
+
+.scroll {
+    overflow-x: auto;
+}
+
+.cp table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: calc(14px * var(--fc-font-scale, 1));
+}
+
+.cp th,.cp td {
+    text-align: left;
+    padding: 12px 9px;
+    border-bottom: 1px solid var(--fc-line);
+    vertical-align: top;
+}
+
+.cp th {
+    background: var(--fc-light);
+    white-space: nowrap;
+}
+
+.tag {
+    display: inline-block;
+    padding: 4px 8px;
+    border-radius: 12px;
+    background: var(--fc-line);
+    white-space: nowrap;
+}
+
+.tag.normal,.tag.operativo,.success {
+    background: var(--fc-success-light);
+    color: var(--fc-success);
+}
+
+.tag.critico,.tag.agotado,.error {
+    background: var(--fc-danger-light);
+    color: var(--fc-danger);
+}
+
+.tag.revision,.tag.reposicion {
+    background: var(--fc-warning-light);
+    color: var(--fc-warning);
+}
+
+.success,.error {
+    padding: 10px;
+    border-radius: 8px;
+    margin: 8px 0;
+}
+
+.overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: rgba(23,43,56,.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+}
+
+.dialog {
+    width: min(100%,520px);
+    max-height: 90vh;
+    overflow: auto;
+}
+
+.dialog .actions {
+    justify-content: flex-end;
+    margin-top: 18px;
+}
 </style>

@@ -150,7 +150,7 @@ const anio = new Date().getFullYear()
     background: #FFFFFF;
     border-top: 1px solid var(--footer-border);
     color: #64748B;
-    font-family: var(--fc-font, 'Lato', Arial, sans-serif);
+    font-family: var(--fc-font, "Lato", Arial, sans-serif);
     font-size: calc(13px * var(--fc-font-scale, 1));
     line-height: 1.7;
     text-align: left;

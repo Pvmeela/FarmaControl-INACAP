@@ -3427,11 +3427,11 @@ td small {
 
 .pagina-programas,
 .modal-fondo {
-    --salud-primary: var(--fc-primary, #315F39);
-    --salud-hover: var(--fc-hover, #315F39);
-    --salud-light: var(--fc-light, #E4FDE1);
-    --salud-background: var(--fc-background, #F7FBF6);
-    --salud-border: var(--fc-border, #DCEBDD);
+    --salud-primary: var(--fc-primary, #594475);
+    --salud-hover: var(--fc-hover, #594475);
+    --salud-light: var(--fc-light, #EDE5F7);
+    --salud-background: var(--fc-background, #F8F6FC);
+    --salud-border: var(--fc-border, #DED0F0);
     --salud-text: #1E293B;
     --salud-muted: #64748B;
     font-family: var(--fc-font, Lato, Arial, sans-serif);
@@ -3439,11 +3439,11 @@ td small {
 
 /* El modal se encuentra fuera del layout por Teleport. */
 .modal-fondo {
-    --salud-primary: #315F39;
-    --salud-hover: #315F39;
-    --salud-light: #E4FDE1;
-    --salud-background: #F7FBF6;
-    --salud-border: #DCEBDD;
+    --salud-primary: #594475;
+    --salud-hover: #594475;
+    --salud-light: #EDE5F7;
+    --salud-background: #F8F6FC;
+    --salud-border: #DED0F0;
     background: #172B1D70;
     backdrop-filter: none;
 }

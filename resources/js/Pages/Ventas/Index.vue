@@ -2890,7 +2890,7 @@ button:disabled {
 
 .modulo-ventas {
     gap: 16px;
-    font-family: 'Lato', sans-serif;
+    font-family: "Lato", sans-serif;
 }
 
 .introduccion-ventas {
@@ -3167,7 +3167,7 @@ button:disabled {
     min-width: 210px;
     min-height: 50px;
     padding: 14px 24px;
-    font-family: 'Lato', sans-serif;
+    font-family: "Lato", sans-serif;
     font-size: calc(14px * var(--fc-font-scale, 1));
     font-weight: 800;
     letter-spacing: 0.4px;
