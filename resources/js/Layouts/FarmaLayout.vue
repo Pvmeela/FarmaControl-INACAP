@@ -19,6 +19,8 @@ const menuContraido = ref(false)
 const menuMovil = ref(false)
 const menuUsuario = ref(false)
 const menuCarro = ref(false)
+const menuInventario = ref(false)
+const menuRegistros = ref(false)
 const cerrandoSesion = ref(false)
 const logoDisponible = ref(true)
 
@@ -150,14 +152,32 @@ const iconos = {
 function rutaActiva(ruta) {
     const actual = page.url.split('?')[0]
 
-    const rutas = ruta === '/lotes'
-        ? ['/lotes', '/movimientos', '/transferencias', '/proveedores', '/ordenes-compra', '/reposicion-stock']
-        : [ruta]
-
-    return rutas.some(r => actual === r || actual.startsWith(r + '/'))
+    return actual === ruta || actual.startsWith(ruta + '/')
 }
 
-const carroActivo = computed(() => rutaActiva('/carros-paro'))
+const opcionesInventario = [
+    { nombre: 'Inventario y lotes', ruta: '/lotes', icono: 'inventario' },
+    { nombre: 'Proveedores', ruta: '/proveedores', icono: 'usuarios', restringido: true },
+    { nombre: 'Órdenes de compra', ruta: '/ordenes-compra', icono: 'recetas', restringido: true },
+    { nombre: 'Reposición y ajustes', ruta: '/reposicion-stock', icono: 'inventario', restringido: true },
+    { nombre: 'Movimientos', ruta: '/movimientos', icono: 'movimientos' },
+    { nombre: 'Transferencias', ruta: '/transferencias', icono: 'transferencias', restringido: true },
+]
+const inventarioVisible = computed(() => opcionesInventario.filter(m => !m.restringido || puedeConsultarDispensaciones.value))
+const registrosVisibles = computed(() => modulosVisibles.value.filter(m => ['/pacientes', '/recetas', '/programas-salud'].includes(m.ruta)))
+const inventarioActivo = computed(() => inventarioVisible.value.some(m => rutaActiva(m.ruta)))
+const registrosActivo = computed(() => registrosVisibles.value.some(m => rutaActiva(m.ruta)))
+watch(inventarioActivo, activo => { if (activo) menuInventario.value = true }, { immediate: true })
+watch(registrosActivo, activo => { if (activo) menuRegistros.value = true }, { immediate: true })
+function alternarGrupo(grupo) {
+    const estado = grupo === 'inventario' ? menuInventario : menuRegistros
+    if (menuContraido.value && window.innerWidth > 768) {
+        menuContraido.value = false
+        estado.value = true
+    } else estado.value = !estado.value
+}
+
+const carroActivo = computed(() => rutaActiva('/carros-paro') || rutaActiva('/carros-unidosis'))
 watch(carroActivo, activo => {
     if (activo) menuCarro.value = true
 }, { immediate: true })
@@ -267,7 +287,33 @@ function cerrarSesion() {
                 <p class="etiqueta-menu">GESTIÓN FARMACÉUTICA</p>
 
                 <template v-for="modulo in modulosVisibles" :key="modulo.ruta">
-                <Link
+                <div v-if="modulo.ruta === '/lotes'">
+                    <button type="button" class="enlace-menu boton-carro" :class="{ activo: inventarioActivo }" title="Inventario" :aria-expanded="menuInventario" aria-controls="submenu-inventario" @click="alternarGrupo('inventario')">
+                        <svg viewBox="0 0 24 24"><path :d="iconos.inventario" /></svg>
+                        <span>Inventario</span>
+                        <svg class="flecha-carro" :class="{ abierta: menuInventario }" viewBox="0 0 24 24"><path :d="iconos.flecha" /></svg>
+                    </button>
+                    <div v-if="menuInventario" id="submenu-inventario" class="submenu-carro">
+                        <Link v-for="opcion in inventarioVisible" :key="opcion.ruta" :href="opcion.ruta" :title="opcion.nombre" class="enlace-menu" :class="{ activo: rutaActiva(opcion.ruta) }" @click="cerrarMenus">
+                            <svg viewBox="0 0 24 24"><path :d="iconos[opcion.icono]" /></svg>
+                            <span>{{ opcion.nombre }}</span>
+                        </Link>
+                    </div>
+                </div>
+                <div v-else-if="modulo.ruta === '/recetas'">
+                    <button type="button" class="enlace-menu boton-carro" :class="{ activo: registrosActivo }" title="Registros" :aria-expanded="menuRegistros" aria-controls="submenu-registros" @click="alternarGrupo('registros')">
+                        <svg viewBox="0 0 24 24"><path :d="iconos.recetas" /></svg>
+                        <span>Registros</span>
+                        <svg class="flecha-carro" :class="{ abierta: menuRegistros }" viewBox="0 0 24 24"><path :d="iconos.flecha" /></svg>
+                    </button>
+                    <div v-if="menuRegistros" id="submenu-registros" class="submenu-carro">
+                        <Link v-for="opcion in registrosVisibles" :key="opcion.ruta" :href="opcion.ruta" :title="opcion.nombre" class="enlace-menu" :class="{ activo: rutaActiva(opcion.ruta) }" @click="cerrarMenus">
+                            <svg viewBox="0 0 24 24"><path :d="iconos[opcion.icono]" /></svg>
+                            <span>{{ opcion.nombre }}</span>
+                        </Link>
+                    </div>
+                </div>
+                <Link v-else-if="!['/pacientes', '/programas-salud'].includes(modulo.ruta)"
                     :href="modulo.ruta"
                     :title="modulo.nombre"
                     class="enlace-menu"
@@ -289,14 +335,14 @@ function cerrarSesion() {
                             <svg class="flecha-carro" :class="{ abierta: menuCarro }" viewBox="0 0 24 24"><path :d="iconos.flecha" /></svg>
                         </button>
                         <div v-if="menuCarro" id="submenu-carro" class="submenu-carro">
-                            <Link href="/carros-paro" class="enlace-menu" :class="{ activo: carroActivo }" title="Carro de paro" @click="cerrarMenus">
+                            <Link href="/carros-paro" class="enlace-menu" :class="{ activo: rutaActiva('/carros-paro') }" title="Carro de paro" @click="cerrarMenus">
                                 <svg viewBox="0 0 24 24"><path :d="iconos.cruz" /></svg>
                                 <span>Carro de paro</span>
                             </Link>
-                            <button type="button" disabled class="enlace-menu carro-pendiente" title="Carro unidosis: Próximamente">
+                            <Link href="/carros-unidosis" class="enlace-menu" :class="{ activo: rutaActiva('/carros-unidosis') }" title="Carro unidosis" @click="cerrarMenus">
                                 <svg viewBox="0 0 24 24"><path :d="iconos.medicamentos" /></svg>
-                                <span>Carro unidosis<small>Próximamente</small></span>
-                            </button>
+                                <span>Carro unidosis</span>
+                            </Link>
                         </div>
                     </div>
                 </template>

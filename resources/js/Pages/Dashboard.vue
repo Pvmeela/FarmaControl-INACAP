@@ -1,7 +1,8 @@
 
 <script setup>
-import { computed, ref } from 'vue'
-import { Head, Link, router, usePage } from '@inertiajs/vue3'
+import { computed } from 'vue'
+import FarmaLayout from '../Layouts/FarmaLayout.vue'
+import { Head, Link, usePage } from '@inertiajs/vue3'
 
 const page = usePage()
 
@@ -12,11 +13,6 @@ const props = defineProps({
     },
 })
 
-const cerrandoSesion = ref(false)
-const menuAbierto = ref(false)
-const menuContraido = ref(false)
-const menuMovil = ref(false)
-const logoDisponible = ref(true)
 
 // USUARIO Y PERMISOS
 
@@ -30,26 +26,9 @@ const rolUsuario = computed(
     () => usuario.value?.rol ?? 'Sin rol asignado'
 )
 
-const iniciales = computed(() =>
-    nombreUsuario.value
-        .trim()
-        .split(/\s+/)
-        .slice(0, 2)
-        .map(nombre => nombre.charAt(0).toUpperCase())
-        .join('')
-)
-
-const esAdministrador = computed(
-    () => rolUsuario.value === 'Administrador'
-)
-
-const puedeConsultarDispensaciones = computed(() =>
-    [
-        'Administrador',
-        'Quimico Farmaceutico',
-        'Tecnico en Farmacia',
-    ].includes(rolUsuario.value)
-)
+const puedeConsultarDispensaciones = computed(() => [
+    'Administrador', 'Quimico Farmaceutico', 'Tecnico en Farmacia'
+].includes(rolUsuario.value))
 
 // ENTORNO DE TRABAJO
 
@@ -250,6 +229,8 @@ const modulos = [
         icono: 'recetas',
         entornos: ['privada', 'cesfam'],
     },
+    { nombre: 'Carro de paro', descripcion: 'Gestión del carro de emergencia.', enlace: '/carros-paro', icono: 'dispensaciones', entornos: ['cesfam'] },
+    { nombre: 'Carro unidosis', descripcion: 'Preparación y trazabilidad de medicamentos.', enlace: '/carros-unidosis', icono: 'medicamentos', entornos: ['cesfam'] },
     {
         nombre: 'Dispensaciones',
         descripcion: 'Registro de entrega asistencial de medicamentos.',
@@ -276,7 +257,7 @@ const modulosVisibles = computed(() =>
         }
 
         if (
-            ['Dispensaciones', 'Transferencias'].includes(modulo.nombre)
+            ['Dispensaciones', 'Transferencias', 'Carro de paro', 'Carro unidosis'].includes(modulo.nombre)
         ) {
             return puedeConsultarDispensaciones.value
         }
@@ -285,389 +266,20 @@ const modulosVisibles = computed(() =>
     })
 )
 
-// NAVEGACIÓN Y SESIÓN
-
-function alternarMenu() {
-    if (window.innerWidth <= 768) {
-        menuMovil.value = !menuMovil.value
-    } else {
-        menuContraido.value = !menuContraido.value
-    }
-}
-
-function cerrarMenu() {
-    menuAbierto.value = false
-    menuMovil.value = false
-}
-
-function cerrarSesion() {
-    if (cerrandoSesion.value) return
-
-    cerrarMenu()
-    cerrandoSesion.value = true
-
-    router.post('/logout', {}, {
-        onFinish: () => {
-            cerrandoSesion.value = false
-        },
-    })
-}
 </script>
 
 <template>
 
     <Head title="Panel principal | FarmaControl" />
 
-    <div
-        class="dashboard"
-        :data-entorno="entornoActual || 'privada'"
-        :class="{
-            'menu-contraido': menuContraido,
-            'menu-movil-abierto': menuMovil
-        }"
-        @keydown.esc="cerrarMenu"
-    >
-
-        <!-- FONDO DEL MENÚ MÓVIL -->
-
-        <button
-            v-if="menuMovil"
-            class="fondo-movil"
-            aria-label="Cerrar menú lateral"
-            @click="menuMovil = false"
-        ></button>
-
-        <!-- MENÚ LATERAL -->
-
-        <aside class="sidebar">
-
-            <!-- LOGO FARMACONTROL -->
-
-            <Link href="/dashboard" class="marca">
-
-                <div class="marca-icono">
-                    <svg viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M9 3H15V9H21V15H15V21H9V15H3V9H9Z"/>
-                    </svg>
-                </div>
-
-                <div class="texto-marca">
-                    <strong>FarmaControl</strong>
-                    <small>Gestión farmacéutica</small>
-                </div>
-
-            </Link>
-
-            <!-- ENTORNO ACTIVO -->
-
-            <div class="entorno-sidebar">
-
-                <svg class="icono" viewBox="0 0 24 24">
-                    <path :d="iconos.farmacia"/>
-                </svg>
-
-                <div class="texto-entorno">
-                    <small>Entorno de trabajo</small>
-                    <strong>{{ nombreEntorno }}</strong>
-                </div>
-
+    <FarmaLayout titulo="Panel principal" subtitulo="Resumen general de la gestión farmacéutica.">
+        <template #acciones>
+            <div class="dashboard-fecha fecha">
+                <svg class="icono" viewBox="0 0 24 24"><path :d="iconos.calendario" /></svg>
+                {{ fechaActual }}
             </div>
-
-            <!-- NAVEGACIÓN PRINCIPAL -->
-
-            <nav class="navegacion" aria-label="Menú principal">
-
-                <p class="grupo-titulo">GENERAL</p>
-
-                <Link
-                    href="/dashboard"
-                    class="nav-item activo"
-                    title="Panel principal"
-                    aria-current="page"
-                    @click="cerrarMenu"
-                >
-                    <svg class="icono" viewBox="0 0 24 24">
-                        <path :d="iconos.dashboard"/>
-                    </svg>
-
-                    <span>Panel principal</span>
-                </Link>
-
-                <p class="grupo-titulo">
-                    GESTIÓN FARMACÉUTICA
-                </p>
-
-                <Link
-                    v-for="modulo in modulosVisibles"
-                    :key="modulo.enlace"
-                    :href="modulo.enlace"
-                    :title="modulo.nombre"
-                    class="nav-item"
-                    @click="cerrarMenu"
-                >
-                    <svg class="icono" viewBox="0 0 24 24">
-                        <path :d="iconos[modulo.icono]"/>
-                    </svg>
-
-                    <span>{{ modulo.nombre }}</span>
-                </Link>
-
-                <!-- ADMINISTRACIÓN -->
-
-                <template v-if="esAdministrador">
-
-                    <p class="grupo-titulo">
-                        ADMINISTRACIÓN
-                    </p>
-
-                    <Link
-                        href="/usuarios"
-                        class="nav-item"
-                        title="Usuarios y roles"
-                        @click="cerrarMenu"
-                    >
-                        <svg class="icono" viewBox="0 0 24 24">
-                            <path :d="iconos.usuarios"/>
-                        </svg>
-
-                        <span>Usuarios y roles</span>
-                    </Link>
-
-                </template>
-
-            </nav>
-
-            <!-- OPCIONES INFERIORES -->
-
-            <div class="sidebar-inferior">
-
-                <Link
-                    href="/"
-                    class="nav-item"
-                    title="Cambiar entorno"
-                >
-                    <svg class="icono" viewBox="0 0 24 24">
-                        <path :d="iconos.cambiar"/>
-                    </svg>
-
-                    <span>Cambiar entorno</span>
-                </Link>
-
-                <button
-                    type="button"
-                    class="nav-item boton-salir"
-                    title="Cerrar sesión"
-                    :disabled="cerrandoSesion"
-                    @click="cerrarSesion"
-                >
-                    <svg class="icono" viewBox="0 0 24 24">
-                        <path :d="iconos.salir"/>
-                    </svg>
-
-                    <span>
-                        {{ cerrandoSesion
-                            ? 'Cerrando sesión...'
-                            : 'Cerrar sesión' }}
-                    </span>
-                </button>
-
-                <div class="sidebar-academico">
-                    <span class="punto-academico"></span>
-                    <span>Proyecto Integrado · INACAP</span>
-                </div>
-
-            </div>
-
-        </aside>
-
-        <!-- ÁREA PRINCIPAL -->
-
-        <div class="area-principal">
-
-            <!-- ENCABEZADO SUPERIOR -->
-
-            <header class="barra-superior">
-
-                <div class="barra-izquierda">
-
-                    <button
-                        type="button"
-                        class="boton-menu"
-                        aria-label="Alternar menú lateral"
-                        @click="alternarMenu"
-                    >
-                        <svg class="icono" viewBox="0 0 24 24">
-                            <path :d="iconos.panel"/>
-                        </svg>
-                    </button>
-
-                    <div class="separador-vertical"></div>
-
-                    <div class="ruta-actual">
-                        <span>FarmaControl</span>
-
-                        <svg viewBox="0 0 24 24" class="icono">
-                            <path :d="iconos.derecha"/>
-                        </svg>
-
-                        <strong>Panel principal</strong>
-                    </div>
-
-                </div>
-
-                <div class="barra-derecha">
-
-                    <!-- LOGO INACAP -->
-
-                    <div class="logo-inacap">
-
-                        <img
-                            v-if="logoDisponible"
-                            :src="'/images/logo-inacap.png'"
-                            alt="INACAP"
-                            @error="logoDisponible = false"
-                        />
-
-                        <span v-else class="logo-alternativo">
-                            INACAP
-                        </span>
-
-                    </div>
-
-                    <div class="separador-vertical"></div>
-
-                    <!-- PERFIL DEL USUARIO -->
-
-                    <div class="perfil-contenedor">
-
-                        <button
-                            type="button"
-                            class="perfil"
-                            :aria-expanded="menuAbierto"
-                            @click="menuAbierto = !menuAbierto"
-                        >
-
-                            <div class="avatar">
-                                {{ iniciales }}
-                            </div>
-
-                            <div class="perfil-texto">
-                                <strong>{{ nombreUsuario }}</strong>
-                                <small>{{ rolUsuario }}</small>
-                            </div>
-
-                            <svg
-                                class="icono perfil-flecha"
-                                :class="{ girado: menuAbierto }"
-                                viewBox="0 0 24 24"
-                            >
-                                <path :d="iconos.abajo"/>
-                            </svg>
-
-                        </button>
-
-                        <button
-                            v-if="menuAbierto"
-                            class="fondo-menu"
-                            aria-label="Cerrar opciones de usuario"
-                            @click="menuAbierto = false"
-                        ></button>
-
-                        <Transition name="desplegar">
-
-                            <div
-                                v-if="menuAbierto"
-                                class="menu-perfil"
-                            >
-
-                                <div class="menu-perfil-datos">
-                                    <strong>{{ nombreUsuario }}</strong>
-                                    <small>{{ rolUsuario }}</small>
-                                    <small v-if="usuario?.email">
-                                        {{ usuario.email }}
-                                    </small>
-                                </div>
-
-                                <Link
-                                    v-if="esAdministrador"
-                                    href="/usuarios"
-                                    class="opcion-perfil"
-                                    @click="cerrarMenu"
-                                >
-                                    <svg class="icono" viewBox="0 0 24 24">
-                                        <path :d="iconos.usuarios"/>
-                                    </svg>
-
-                                    Usuarios y roles
-                                </Link>
-
-                                <Link
-                                    href="/"
-                                    class="opcion-perfil"
-                                    @click="cerrarMenu"
-                                >
-                                    <svg class="icono" viewBox="0 0 24 24">
-                                        <path :d="iconos.cambiar"/>
-                                    </svg>
-
-                                    Cambiar entorno
-                                </Link>
-
-                                <button
-                                    type="button"
-                                    class="opcion-perfil opcion-salir"
-                                    :disabled="cerrandoSesion"
-                                    @click="cerrarSesion"
-                                >
-                                    <svg class="icono" viewBox="0 0 24 24">
-                                        <path :d="iconos.salir"/>
-                                    </svg>
-
-                                    Cerrar sesión
-                                </button>
-
-                            </div>
-
-                        </Transition>
-
-                    </div>
-
-                </div>
-
-            </header>
-
-            <!-- CONTENIDO DEL DASHBOARD -->
-
-            <main class="contenido">
-
-                <!-- TÍTULO Y FECHA -->
-
-                <div class="encabezado-pagina">
-
-                    <div>
-                        <p class="etiqueta-pagina">
-                            ESPACIO DE TRABAJO
-                        </p>
-
-                        <h1>Panel principal</h1>
-
-                        <p class="subtitulo">
-                            Resumen general de la gestión farmacéutica.
-                        </p>
-                    </div>
-
-                    <div class="fecha">
-
-                        <svg class="icono" viewBox="0 0 24 24">
-                            <path :d="iconos.calendario"/>
-                        </svg>
-
-                        {{ fechaActual }}
-
-                    </div>
-
-                </div>
-
+        </template>
+        <div class="dashboard" :data-entorno="entornoActual || 'privada'">
                 <!-- BIENVENIDA -->
 
                 <section class="bienvenida">
@@ -996,35 +608,8 @@ function cerrarSesion() {
 
                 </section>
 
-                <!-- PIE DE PÁGINA -->
-
-                <footer class="pie-pagina">
-
-                    <p>
-                        FarmaControl · Proyecto Integrado INACAP
-                    </p>
-
-                    <p>Sistema de gestión farmacéutica académica</p>
-
-                </footer>
-
-            </main>
-
         </div>
-
-        <!-- MARCA DE AGUA PERMANENTE -->
-
-        <div class="marca-agua">
-
-            <strong>Uso académico · INACAP</strong>
-
-            <span>
-                Sistema de simulación · Sin validez legal
-            </span>
-
-        </div>
-
-    </div>
+    </FarmaLayout>
 
 </template>
 
@@ -1038,8 +623,8 @@ function cerrarSesion() {
     --ancho-sidebar: 252px;
     --alto-header: 72px;
 
-    min-height: 100vh;
-    background: var(--fc-background);
+    min-width: 0;
+    background: transparent;
     color: #1E293B;
     font-family: 'Inter', sans-serif;
 }
@@ -2444,7 +2029,7 @@ function cerrarSesion() {
    ========================================== */
 
 .dashboard[data-entorno="cesfam"] {
-    background: #F8F7FC;
+    background: transparent;
     color: #333344;
 }
 

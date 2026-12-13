@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, nextTick } from 'vue'
-import { Head, Link, useForm, usePage } from '@inertiajs/vue3'
+import { Head, useForm, usePage } from '@inertiajs/vue3'
 import FarmaLayout from '../../Layouts/FarmaLayout.vue'
 
 const props = defineProps({
@@ -23,7 +23,6 @@ const props = defineProps({
 })
 
 const page = usePage()
-const puedeConsultar = computed(() => ['Administrador', 'Quimico Farmaceutico', 'Tecnico en Farmacia'].includes(page.props.auth?.user?.rol))
 
 const esCesfam = computed(() => props.entorno === 'cesfam')
 
@@ -371,23 +370,6 @@ function guardarLote() {
 
             </section>
 
-            <nav class="accesos-inventario" aria-label="Gestión de inventario">
-                <Link v-if="puedeConsultar" href="/proveedores" class="acceso-inventario">Proveedores</Link>
-                <Link v-if="puedeConsultar"
-                    href="/ordenes-compra"
-                    class="acceso-inventario">
-                    Órdenes de compra
-                </Link>
-                <Link
-                    v-if="puedeConsultar"
-                    href="/reposicion-stock"
-                    class="acceso-inventario"
-            >
-                    Reposición y ajustes
-                </Link>
-                <Link href="/movimientos" class="acceso-inventario">Movimientos</Link>
-                <Link v-if="puedeConsultar" href="/transferencias" class="acceso-inventario">Transferencias</Link>
-            </nav>
 
             <!-- INDICADORES GENERALES -->
 
