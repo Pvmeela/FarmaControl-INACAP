@@ -1,4 +1,9 @@
 <script setup>
+import gruposTerapeuticos from '@/Data/gruposTerapeuticos.json'
+
+// FC-CLASIFICACION-TERAPEUTICA
+import compatibilidadFarmaceutica from '@/Data/compatibilidadFarmaceutica.json'
+import { watch as watchNotificacion } from 'vue'
 import { computed, ref, nextTick, watch } from 'vue'
 import { Head, router, useForm, usePage } from '@inertiajs/vue3'
 import FarmaLayout from '../../Layouts/FarmaLayout.vue'
@@ -49,6 +54,18 @@ const mostrarFormulario = ref(false)
 const mostrarEdicion = ref(false)
 const medicamentoEnEdicion = ref(null)
 const mensajeExito = ref('')
+
+// FC-NOTIFICACION-LOCAL
+watchNotificacion(mensajeExito, mensaje => {
+    if (!mensaje) return
+
+    window.dispatchEvent(new CustomEvent('fc:notificacion', {
+        detail: {
+            mensaje,
+            tipo: 'success',
+        },
+    }))
+})
 const cambiandoEstadoId = ref(null)
 const formularioRef = ref(null)
 
@@ -75,8 +92,20 @@ const datosIniciales = {
     tipo_receta: null,
 }
 
-const form = useForm({ ...datosIniciales })
-const formEditar = useForm({ ...datosIniciales })
+const datosClasificacion = {
+    grupo_terapeutico: '',
+    laboratorio: '',
+    tipo_producto: '',
+}
+
+const form = useForm({
+    ...datosIniciales,
+    ...datosClasificacion,
+})
+const formEditar = useForm({
+    ...datosIniciales,
+    ...datosClasificacion,
+})
 
 const formularioActual = computed(() =>
     mostrarEdicion.value ? formEditar : form
@@ -85,7 +114,7 @@ const formularioActual = computed(() =>
 const campos = [
     {
         nombre: 'nombre',
-        etiqueta: 'Nombre del medicamento',
+        etiqueta: 'Nombre comercial',
         ejemplo: 'Ej: Paracetamol',
         maximo: 150,
     },
@@ -110,24 +139,130 @@ const campos = [
 
 ]
 
-const opcionesForma = ['Comprimido', 'Comprimido recubierto', 'Cápsula', 'Jarabe', 'Suspensión', 'Solución oral', 'Solución inyectable', 'Solución tópica', 'Gotas', 'Crema', 'Gel', 'Ungüento', 'Polvo', 'Inhalador', 'Aerosol', 'Supositorio', 'Óvulo', 'Parche transdérmico']
-const opcionesPresentacion = ['Caja', 'Blíster', 'Frasco', 'Frasco gotario', 'Tubo', 'Ampolla', 'Vial', 'Bolsa', 'Sobre', 'Inhalador', 'Envase', 'Unidad']
-const sugerencias = {
-    Comprimido: ['Caja', 'comprimidos'], 'Comprimido recubierto': ['Caja', 'comprimidos'],
-    'Cápsula': ['Caja', 'capsulas'], Jarabe: ['Frasco', 'mL'], 'Suspensión': ['Frasco', 'mL'],
-    'Solución oral': ['Frasco', 'mL'], 'Solución inyectable': ['Ampolla', 'mL'],
-    'Solución tópica': ['Frasco', 'mL'], Gotas: ['Frasco gotario', 'mL'],
-    Crema: ['Tubo', 'g'], Gel: ['Tubo', 'g'], 'Ungüento': ['Tubo', 'g'],
-    Polvo: ['Sobre', 'g'], Inhalador: ['Inhalador', 'dosis'], Aerosol: ['Envase', 'dosis'],
-    Supositorio: ['Caja', 'unidades'], 'Óvulo': ['Caja', 'unidades'], 'Parche transdérmico': ['Caja', 'unidades'],
+
+// FC-COMPATIBILIDAD-FARMACEUTICA
+
+const opcionesForma = Object.keys(compatibilidadFarmaceutica)
+
+const reglaActual = computed(() =>
+    compatibilidadFarmaceutica[
+        formularioActual.value.forma_farmaceutica
+    ] ?? null
+)
+
+const opcionesPresentacion = computed(() =>
+    reglaActual.value?.presentaciones ?? []
+)
+
+const opcionesConcentracion = computed(() =>
+    reglaActual.value?.concentraciones ?? []
+)
+
+const partesConcentracion = ref([
+    { valor: '', unidad: '' },
+])
+
+const concentracionAnterior = ref('')
+
+function sincronizarConcentracion() {
+    formularioActual.value.concentracion =
+        partesConcentracion.value.every(
+            p => Number(p.valor) > 0 &&
+                opcionesConcentracion.value.includes(p.unidad)
+        )
+        ? partesConcentracion.value
+            .map(p => p.valor + ' ' + p.unidad)
+            .join(' + ')
+        : ''
 }
-function sugerirContenido(forma) {
-    const sugerencia = sugerencias[forma]
-    if (!sugerencia) return
+
+function agregarConcentracion() {
+    partesConcentracion.value.push({
+        valor: '',
+        unidad: '',
+    })
+
+    sincronizarConcentracion()
+}
+
+function quitarConcentracion(indice) {
+    partesConcentracion.value.splice(indice, 1)
+    sincronizarConcentracion()
+}
+
+function cambiarFormaFarmaceutica() {
     const actual = formularioActual.value
-    if (!actual.presentacion) actual.presentacion = sugerencia[0]
-    if (!actual.unidad_contenido) actual.unidad_contenido = sugerencia[1]
+
+    actual.concentracion = ''
+    actual.presentacion = ''
+    actual.cantidad_contenido = ''
+    actual.unidad_contenido = ''
+
+    partesConcentracion.value = [
+        { valor: '', unidad: '' },
+    ]
+
+    concentracionAnterior.value = ''
+
+    if (reglaActual.value?.contenidos.length === 1) {
+        actual.unidad_contenido =
+            reglaActual.value.contenidos[0]
+    }
+
+    actual.clearErrors(
+        'forma_farmaceutica',
+        'concentracion',
+        'presentacion',
+        'cantidad_contenido',
+        'unidad_contenido'
+    )
 }
+
+function cargarConcentracion(medicamento) {
+    const original = medicamento.concentracion ?? ''
+
+    const partes = original.split(/\s*\+\s*/).map(texto => {
+        const resultado = texto.trim().match(
+            /^([0-9]+(?:[.,][0-9]+)?)\s+(.+)$/
+        )
+
+        if (!resultado) return null
+
+        const unidad = resultado[2]
+            .replace(/µg|μg/g, 'mcg')
+            .replace(/ml/gi, 'mL')
+
+        return {
+            valor: resultado[1].replace(',', '.'),
+            unidad,
+        }
+    })
+
+    const compatibles = partes.every(p =>
+        p && Number(p.valor) > 0 &&
+        opcionesConcentracion.value.includes(p.unidad)
+    )
+
+    concentracionAnterior.value =
+        compatibles ? '' : original
+
+    partesConcentracion.value = compatibles
+        ? partes
+        : [{ valor: '', unidad: '' }]
+
+    sincronizarConcentracion()
+}
+
+const contenidoEntero = computed(() =>
+    [
+        'unidades',
+        'comprimidos',
+        'capsulas',
+        'dosis',
+        'sobres',
+        'ampollas',
+    ].includes(formularioActual.value.unidad_contenido)
+)
 
 const unidadesContenido = [
     { valor: 'mL', etiqueta: 'Mililitros (mL)' },
@@ -144,6 +279,12 @@ const unidadesContenido = [
     { valor: 'ampollas', etiqueta: 'Ampollas' },
     { valor: 'UI', etiqueta: 'Unidades internacionales (UI)' },
 ]
+
+const unidadesContenidoCompatibles = computed(() =>
+    unidadesContenido.filter(unidad =>
+        reglaActual.value?.contenidos.includes(unidad.valor)
+    )
+)
 
 // ICONOS
 
@@ -309,7 +450,82 @@ function claseStock(estado) {
 
 // BÚSQUEDA Y FILTROS
 
-const medicamentosFiltrados = computed(() => {
+
+// FC-CATEGORIAS-LATERALES
+
+const categoriaSeleccionada = ref('todos')
+const laboratorioSeleccionado = ref('todos')
+const principioSeleccionado = ref('todos')
+const mostrarCategorias = ref(true)
+
+const categoriasCatalogo = computed(() => {
+    const cantidades = new Map()
+
+    for (const medicamento of props.medicamentos) {
+        const categoria =
+            medicamento.grupo_terapeutico || 'Sin clasificar'
+
+        cantidades.set(
+            categoria,
+            (cantidades.get(categoria) || 0) + 1
+        )
+    }
+
+    return [
+        {
+            nombre: 'Todos los medicamentos',
+            valor: 'todos',
+            cantidad: props.medicamentos.length,
+        },
+        ...Array.from(cantidades.entries())
+            .sort((a, b) => a[0].localeCompare(b[0], 'es'))
+            .map(([nombre, cantidad]) => ({
+                nombre,
+                valor: nombre,
+                cantidad,
+            })),
+    ]
+})
+
+const productosCategoria = computed(() =>
+    props.medicamentos.filter(medicamento =>
+        categoriaSeleccionada.value === 'todos' ||
+        (medicamento.grupo_terapeutico || 'Sin clasificar') ===
+            categoriaSeleccionada.value
+    )
+)
+
+const laboratoriosCatalogo = computed(() =>
+    [...new Set(
+        productosCategoria.value
+            .map(m => m.laboratorio)
+            .filter(Boolean)
+    )].sort((a, b) => a.localeCompare(b, 'es'))
+)
+
+const principiosCatalogo = computed(() =>
+    [...new Set(
+        productosCategoria.value
+            .map(m => m.principio_activo)
+            .filter(Boolean)
+    )].sort((a, b) => a.localeCompare(b, 'es'))
+)
+
+function seleccionarCategoria(categoria) {
+    categoriaSeleccionada.value = categoria
+    laboratorioSeleccionado.value = 'todos'
+    principioSeleccionado.value = 'todos'
+    paginaActual.value = 1
+}
+
+function limpiarClasificacionCatalogo() {
+    categoriaSeleccionada.value = 'todos'
+    laboratorioSeleccionado.value = 'todos'
+    principioSeleccionado.value = 'todos'
+    paginaActual.value = 1
+}
+
+const medicamentosFiltradosOriginales = computed(() => {
     const termino = normalizar(busqueda.value)
 
     return props.medicamentos.filter(medicamento => {
@@ -385,6 +601,7 @@ const medicamentosFiltrados = computed(() => {
 })
 
 function limpiarFiltros() {
+    limpiarClasificacionCatalogo()
     busqueda.value = ''
     filtroEstado.value = 'todos'
     filtroStock.value = 'todos'
@@ -441,6 +658,10 @@ async function alternarFormulario() {
     }
 
     mostrarFormulario.value = !mostrarFormulario.value
+
+    if (mostrarFormulario.value) {
+        cargarConcentracion(form)
+    }
     mensajeExito.value = ''
 
     if (!mostrarFormulario.value) {
@@ -487,6 +708,20 @@ async function editarMedicamento(medicamento) {
         formEditar[campo.nombre] =
             medicamento[campo.nombre] ?? ''
     }
+
+    formEditar.presentacion =
+        medicamento.presentacion ?? ''
+
+    formEditar.grupo_terapeutico =
+        medicamento.grupo_terapeutico ?? ''
+
+    formEditar.laboratorio =
+        medicamento.laboratorio ?? ''
+
+    formEditar.tipo_producto =
+        medicamento.tipo_producto ?? ''
+
+    cargarConcentracion(medicamento)
 
     formEditar.cantidad_contenido =
         medicamento.cantidad_contenido ?? ''
@@ -561,6 +796,48 @@ function actualizarMedicamento() {
 }
 
 function enviarFormulario() {
+    sincronizarConcentracion()
+
+    const actual = formularioActual.value
+
+    if (!actual.concentracion) {
+        actual.setError(
+            'concentracion',
+            'Completa una concentración válida.'
+        )
+        return
+    }
+
+    if (!opcionesPresentacion.value.includes(actual.presentacion)) {
+        actual.setError(
+            'presentacion',
+            'Selecciona una presentación compatible.'
+        )
+        return
+    }
+
+    if (!reglaActual.value?.contenidos.includes(actual.unidad_contenido)) {
+        actual.setError(
+            'unidad_contenido',
+            'Selecciona una unidad compatible.'
+        )
+        return
+    }
+
+    if (
+        !(Number(actual.cantidad_contenido) > 0) ||
+        (contenidoEntero.value &&
+            !Number.isInteger(Number(actual.cantidad_contenido)))
+    ) {
+        actual.setError(
+            'cantidad_contenido',
+            contenidoEntero.value
+                ? 'Ingresa una cantidad entera mayor que cero.'
+                : 'Ingresa una cantidad mayor que cero.'
+        )
+        return
+    }
+
     if (mostrarEdicion.value) {
         actualizarMedicamento()
     } else {
@@ -676,6 +953,29 @@ function irAlCatalogo() {
 }
 
 // PAGINACIÓN
+
+const medicamentosFiltrados = computed(() =>
+    medicamentosFiltradosOriginales.value.filter(medicamento => {
+        const categoria =
+            medicamento.grupo_terapeutico || 'Sin clasificar'
+
+        return (
+            (
+                categoriaSeleccionada.value === 'todos' ||
+                categoriaSeleccionada.value === categoria
+            ) &&
+            (
+                laboratorioSeleccionado.value === 'todos' ||
+                laboratorioSeleccionado.value === medicamento.laboratorio
+            ) &&
+            (
+                principioSeleccionado.value === 'todos' ||
+                principioSeleccionado.value === medicamento.principio_activo
+            )
+        )
+    })
+)
+
 
 const paginaActual = ref(1)
 const registrosPorPagina = ref(10)
@@ -823,6 +1123,8 @@ const detallesMedicamento = computed(() => {
     ]
 })
 
+
+
 </script>
 
 <template>
@@ -913,55 +1215,273 @@ const detallesMedicamento = computed(() => {
 
                     <!-- IDENTIFICACIÓN FARMACÉUTICA -->
 
-                    <FormularioSeccion titulo="Identificación farmacéutica" descripcion="Información principal del medicamento." :icono="iconos.medicamento">
 
-                        <div class="med-campos-grid">
+<FormularioSeccion
+    titulo="Identificación farmacéutica"
+    descripcion="Información principal del medicamento."
+    :icono="iconos.medicamento"
+>
+    <div class="med-campos-grid">
+        <div class="med-campo" style="grid-column: 1 / -1">
+            <label for="med-grupo-terapeutico">
+                Grupo terapéutico
+                <span class="med-obligatorio">*</span>
+            </label>
 
-                            <div
-                                v-for="campo in campos"
-                                :key="campo.nombre"
-                                class="med-campo"
-                            >
-                                <label :for="`med-${campo.nombre}`">
-                                    {{ campo.etiqueta }}
-                                    <span class="med-obligatorio">*</span>
-                                </label>
+            <select
+                id="med-grupo-terapeutico"
+                v-model="formularioActual.grupo_terapeutico"
+                required
+            >
+                <option value="">Seleccionar grupo terapéutico</option>
 
-                                <input
-                                    :id="`med-${campo.nombre}`"
-                                    v-model="formularioActual[campo.nombre]"
-                                    type="text"
-                                    :placeholder="campo.ejemplo"
-                                    :maxlength="campo.maximo"
-                                    :list="campo.nombre === 'forma_farmaceutica' ? 'med-formas' : undefined"
-                                    @change="campo.nombre === 'forma_farmaceutica' && sugerirContenido($event.target.value)"
-                                    :aria-invalid="
-                                        !!formularioActual.errors[campo.nombre]
-                                    "
-                                    required
-                                />
+                <option
+                    v-for="grupo in gruposTerapeuticos"
+                    :key="grupo"
+                    :value="grupo"
+                >
+                    {{ grupo }}
+                </option>
+            </select>
 
-                                <span
-                                    v-if="formularioActual.errors[campo.nombre]"
-                                    class="med-error"
-                                >
-                                    {{ formularioActual.errors[campo.nombre] }}
-                                </span>
-                            </div>
+            <span
+                v-if="formularioActual.errors.grupo_terapeutico"
+                class="med-error"
+            >
+                {{ formularioActual.errors.grupo_terapeutico }}
+            </span>
+        </div>
 
-                        </div>
-                        <datalist id="med-formas">
-                            <option v-for="forma in opcionesForma" :key="forma" :value="forma" />
-                        </datalist>
-                    </FormularioSeccion>
+        <div class="med-campo">
+            <label for="med-laboratorio">
+                Laboratorio fabricante
+                <span class="med-obligatorio">*</span>
+            </label>
+
+            <input
+                id="med-laboratorio"
+                v-model="formularioActual.laboratorio"
+                type="text"
+                maxlength="150"
+                placeholder="Ingresar laboratorio"
+                required
+            />
+
+            <span
+                v-if="formularioActual.errors.laboratorio"
+                class="med-error"
+            >
+                {{ formularioActual.errors.laboratorio }}
+            </span>
+        </div>
+
+        <div class="med-campo">
+            <label for="med-tipo-producto">
+                Tipo de producto
+                <span class="med-obligatorio">*</span>
+            </label>
+
+            <select
+                id="med-tipo-producto"
+                v-model="formularioActual.tipo_producto"
+                required
+            >
+                <option value="">Seleccionar tipo</option>
+                <option value="generico">Genérico</option>
+                <option value="marca">De marca</option>
+            </select>
+
+            <span
+                v-if="formularioActual.errors.tipo_producto"
+                class="med-error"
+            >
+                {{ formularioActual.errors.tipo_producto }}
+            </span>
+        </div>
+
+        <div
+            v-for="campo in campos.filter(c =>
+                ['nombre', 'principio_activo'].includes(c.nombre)
+            )"
+            :key="campo.nombre"
+            class="med-campo"
+        >
+            <label :for="'med-' + campo.nombre">
+                {{ campo.etiqueta }}
+                <span class="med-obligatorio">*</span>
+            </label>
+
+            <input
+                :id="'med-' + campo.nombre"
+                v-model="formularioActual[campo.nombre]"
+                :placeholder="campo.ejemplo"
+                :maxlength="campo.maximo"
+                required
+            />
+
+            <span
+                v-if="formularioActual.errors[campo.nombre]"
+                class="med-error"
+            >
+                {{ formularioActual.errors[campo.nombre] }}
+            </span>
+        </div>
+
+        <div class="med-campo" style="grid-column: 1 / -1">
+            <label for="med-forma-farmaceutica">
+                Forma farmacéutica
+                <span class="med-obligatorio">*</span>
+            </label>
+
+            <select
+                id="med-forma-farmaceutica"
+                v-model="formularioActual.forma_farmaceutica"
+                @change="cambiarFormaFarmaceutica"
+                required
+            >
+                <option value="">Seleccionar forma farmacéutica</option>
+
+                <option
+                    v-if="formularioActual.forma_farmaceutica &&
+                        !opcionesForma.includes(formularioActual.forma_farmaceutica)"
+                    :value="formularioActual.forma_farmaceutica"
+                    disabled
+                >
+                    {{ formularioActual.forma_farmaceutica }} (requiere corrección)
+                </option>
+
+                <option
+                    v-for="forma in opcionesForma"
+                    :key="forma"
+                    :value="forma"
+                >
+                    {{ forma }}
+                </option>
+            </select>
+
+            <span
+                v-if="formularioActual.errors.forma_farmaceutica"
+                class="med-error"
+            >
+                {{ formularioActual.errors.forma_farmaceutica }}
+            </span>
+        </div>
+
+        <div
+            v-if="concentracionAnterior"
+            class="med-error"
+            style="grid-column: 1 / -1"
+        >
+            Concentración anterior: {{ concentracionAnterior }}.
+            Debes corregir este valor antes de guardar.
+        </div>
+
+        <template
+            v-for="(parte, indice) in partesConcentracion"
+            :key="indice"
+        >
+            <div class="med-campo">
+                <label :for="'med-concentracion-' + indice">
+                    Concentración
+                    <span v-if="indice > 0">{{ indice + 1 }}</span>
+                    <span class="med-obligatorio">*</span>
+                </label>
+
+                <input
+                    :id="'med-concentracion-' + indice"
+                    v-model="parte.valor"
+                    type="number"
+                    min="0.000001"
+                    step="0.000001"
+                    placeholder="Ej: 500"
+                    :disabled="!reglaActual"
+                    @input="sincronizarConcentracion"
+                    required
+                />
+            </div>
+
+            <div class="med-campo">
+                <label :for="'med-unidad-concentracion-' + indice">
+                    Unidad de concentración
+                    <span class="med-obligatorio">*</span>
+                </label>
+
+                <select
+                    :id="'med-unidad-concentracion-' + indice"
+                    v-model="parte.unidad"
+                    :disabled="!reglaActual"
+                    @change="sincronizarConcentracion"
+                    required
+                >
+                    <option value="">Seleccionar unidad</option>
+
+                    <option
+                        v-for="unidad in opcionesConcentracion"
+                        :key="unidad"
+                        :value="unidad"
+                    >
+                        {{ unidad }}
+                    </option>
+                </select>
+
+                <button
+                    v-if="indice > 0"
+                    type="button"
+                    class="med-boton"
+                    @click="quitarConcentracion(indice)"
+                >
+                    Quitar concentración
+                </button>
+            </div>
+        </template>
+
+        <div class="med-campo" style="grid-column: 1 / -1">
+            <span
+                v-if="formularioActual.errors.concentracion"
+                class="med-error"
+            >
+                {{ formularioActual.errors.concentracion }}
+            </span>
+
+            <span class="med-nota">
+                Las unidades disponibles dependen de la forma farmacéutica.
+            </span>
+
+            <button
+                v-if="reglaActual && partesConcentracion.length < 4"
+                type="button"
+                class="med-boton"
+                @click="agregarConcentracion"
+            >
+                + Agregar otra concentración
+            </button>
+        </div>
+    </div>
+</FormularioSeccion>
+
                     <FormularioSeccion titulo="Presentación y contenido" descripcion="Formato comercial y cantidad por envase." :icono="iconos.medicamento">
                         <div class="med-campos-grid">
                             <div class="med-campo">
                                 <label for="med-presentacion">Presentación <span class="med-obligatorio">*</span></label>
-                                <input id="med-presentacion" v-model="formularioActual.presentacion" list="med-presentaciones" placeholder="Ej: Frasco" maxlength="150" required :aria-invalid="!!formularioActual.errors.presentacion" />
-                                <datalist id="med-presentaciones">
-                                    <option v-for="opcion in opcionesPresentacion" :key="opcion" :value="opcion" />
-                                </datalist>
+
+<select
+    id="med-presentacion"
+    v-model="formularioActual.presentacion"
+    :disabled="!reglaActual"
+    required
+    :aria-invalid="!!formularioActual.errors.presentacion"
+>
+    <option value="">Seleccionar presentación</option>
+
+    <option
+        v-for="opcion in opcionesPresentacion"
+        :key="opcion"
+        :value="opcion"
+    >
+        {{ opcion }}
+    </option>
+</select>
+
                                 <span v-if="formularioActual.errors.presentacion" class="med-error">{{ formularioActual.errors.presentacion }}</span>
                             </div>
                             <div class="med-campo">
@@ -973,8 +1493,10 @@ const detallesMedicamento = computed(() => {
                                     id="med-cantidad"
                                     v-model="formularioActual.cantidad_contenido"
                                     type="number"
-                                    min="0.0001"
-                                    step="0.0001"
+                                    :min="contenidoEntero ? 1 : 0.0001"
+                                    :step="contenidoEntero ? 1 : 0.0001"
+                                    :disabled="!reglaActual"
+                                    required
                                     placeholder="Ej: 30 o 100"
                                 />
 
@@ -994,13 +1516,15 @@ const detallesMedicamento = computed(() => {
                                 <select
                                     id="med-unidad"
                                     v-model="formularioActual.unidad_contenido"
+                                    :disabled="!reglaActual"
+                                    required
                                 >
                                     <option value="">
                                         Seleccionar unidad
                                     </option>
 
                                     <option
-                                        v-for="unidad in unidadesContenido"
+                                        v-for="unidad in unidadesContenidoCompatibles"
                                         :key="unidad.valor"
                                         :value="unidad.valor"
                                     >
@@ -1461,14 +1985,137 @@ const detallesMedicamento = computed(() => {
                         <span>{{ opcion.cantidad }}</span>
                     </button>
 
-                    
+
 
                 </div>
                     </template>
                 </FiltrosModulo>
 
 
-                <TablaModulo etiqueta="Catálogo de medicamentos" ancho-minimo="1000px">
+
+
+<div class="med-catalogo-distribucion"
+    :class="{ 'med-catalogo-sin-lateral': !mostrarCategorias }">
+
+    <aside
+        v-if="mostrarCategorias"
+        class="med-categorias-lateral"
+    >
+        <div class="med-categorias-titulo">
+            <strong>Categorías</strong>
+
+            <button
+                type="button"
+                class="med-categorias-toggle"
+                aria-label="Ocultar categorías"
+                @click="mostrarCategorias = false"
+            >
+                <svg viewBox="0 0 24 24">
+                    <path d="m15 18-6-6 6-6"/>
+                </svg>
+            </button>
+        </div>
+
+        <button
+            v-for="categoria in categoriasCatalogo"
+            :key="categoria.valor"
+            type="button"
+            class="med-categoria-opcion"
+            :class="{
+                seleccionada:
+                    categoriaSeleccionada === categoria.valor
+            }"
+            :aria-pressed="
+                categoriaSeleccionada === categoria.valor
+            "
+            @click="seleccionarCategoria(categoria.valor)"
+        >
+            <svg viewBox="0 0 24 24">
+                <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10H3z"/>
+            </svg>
+
+            <span>{{ categoria.nombre }}</span>
+
+            <small>{{ categoria.cantidad }}</small>
+        </button>
+    </aside>
+
+    <div class="med-catalogo-contenido">
+
+        <div class="med-catalogo-barra">
+
+            <button
+                v-if="!mostrarCategorias"
+                type="button"
+                class="med-categorias-mostrar"
+                @click="mostrarCategorias = true"
+            >
+                <svg viewBox="0 0 24 24">
+                    <rect x="3" y="4" width="18" height="16" rx="2"/>
+                    <path d="M9 4v16"/>
+                </svg>
+
+                Categorías
+            </button>
+
+            <div class="med-catalogo-seleccion">
+                <strong>
+                    {{
+                        categoriaSeleccionada === 'todos'
+                            ? 'Todos los medicamentos'
+                            : categoriaSeleccionada
+                    }}
+                </strong>
+
+                <small>
+                    {{ medicamentosFiltrados.length }}
+                    productos encontrados
+                </small>
+            </div>
+
+        </div>
+
+        <div class="med-catalogo-filtros">
+
+            <select
+                v-model="principioSeleccionado"
+                aria-label="Filtrar por principio activo"
+                @change="paginaActual = 1"
+            >
+                <option value="todos">
+                    Todos los principios activos
+                </option>
+
+                <option
+                    v-for="principio in principiosCatalogo"
+                    :key="principio"
+                    :value="principio"
+                >
+                    {{ principio }}
+                </option>
+            </select>
+
+            <select
+                v-model="laboratorioSeleccionado"
+                aria-label="Filtrar por laboratorio"
+                @change="paginaActual = 1"
+            >
+                <option value="todos">
+                    Todos los laboratorios
+                </option>
+
+                <option
+                    v-for="laboratorio in laboratoriosCatalogo"
+                    :key="laboratorio"
+                    :value="laboratorio"
+                >
+                    {{ laboratorio }}
+                </option>
+            </select>
+
+        </div>
+
+<TablaModulo etiqueta="Catálogo de medicamentos" ancho-minimo="1000px">
 
                         <thead>
                             <tr>
@@ -1485,10 +2132,8 @@ const detallesMedicamento = computed(() => {
 
                         <tbody>
 
-                            <tr
-                                v-for="medicamento in medicamentosPaginados"
-                                :key="medicamento.id"
-                            >
+
+<tr v-for="medicamento in medicamentosPaginados" :key="medicamento.id">
 
                                 <td>
                                     <div class="med-nombre">
@@ -1515,7 +2160,24 @@ const detallesMedicamento = computed(() => {
                                                 {{ medicamento.forma_farmaceutica }}
                                             </span>
 
-                                            <small class="med-codigo">
+                                            <span class="med-laboratorio-catalogo">
+        {{ medicamento.laboratorio || 'Laboratorio por identificar' }}
+        <template v-if="medicamento.tipo_producto">
+            · {{ medicamento.tipo_producto === 'generico'
+                ? 'Genérico'
+                : 'De marca' }}
+        </template>
+    </span>
+
+    <span class="med-presentacion-catalogo">
+        {{ medicamento.presentacion }}
+        <template v-if="medicamento.cantidad_contenido">
+            · {{ Number(medicamento.cantidad_contenido) }}
+            {{ medicamento.unidad_contenido }}
+        </template>
+    </span>
+
+    <small class="med-codigo">
                                                 {{ medicamento.codigo ?? '—' }}
                                             </small>
 
@@ -1564,8 +2226,7 @@ const detallesMedicamento = computed(() => {
                                 </td>
 
                             </tr>
-
-                            <tr v-if="medicamentosFiltrados.length === 0">
+<tr v-if="medicamentosFiltrados.length === 0">
 
                                 <td colspan="6">
 
@@ -1611,6 +2272,8 @@ const detallesMedicamento = computed(() => {
                         </tbody>
 
                     </TablaModulo>
+    </div>
+</div>
 
                 <PaginacionModulo
                     v-model:registrosPorPagina="registrosPorPagina"
@@ -1626,7 +2289,7 @@ const detallesMedicamento = computed(() => {
 
             </section>
 
-        
+
             <!-- FICHA DEL MEDICAMENTO -->
 
             <FichaDetalle :abierto="!!medicamentoConsultado"
@@ -3275,4 +3938,226 @@ const detallesMedicamento = computed(() => {
     }
 }
 
+</style>
+
+
+
+
+<style scoped>
+/* FC-CATEGORIAS-LATERALES */
+
+.med-catalogo-distribucion {
+    --catalogo-pastel: #DCEBFA;
+    --catalogo-principal: #294E82;
+
+    display: grid;
+    grid-template-columns: 225px minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+    padding-top: 16px;
+}
+
+:global([data-entorno="cesfam"]) .med-catalogo-distribucion {
+    --catalogo-pastel: #EDE5F7;
+    --catalogo-principal: #594475;
+}
+
+.med-catalogo-sin-lateral {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.med-categorias-lateral {
+    background: #FFFFFF;
+    border: 1px solid #E5E7EB;
+    border-radius: 14px;
+    padding: 10px;
+    min-width: 0;
+}
+
+.med-categorias-titulo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 9px 14px;
+    color: #111827;
+    font-size: 14px;
+}
+
+.med-categorias-toggle,
+.med-categorias-mostrar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    border: 1px solid #E5E7EB;
+    border-radius: 9px;
+    background: #FFFFFF;
+    color: var(--catalogo-principal);
+    padding: 7px;
+    cursor: pointer;
+}
+
+.med-categoria-opcion {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    padding: 11px 9px;
+    margin-bottom: 3px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: transparent;
+    color: #374151;
+    text-align: left;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.med-categoria-opcion:hover {
+    background: #F8FAFC;
+}
+
+.med-categoria-opcion.seleccionada {
+    background: var(--catalogo-pastel);
+    color: var(--catalogo-principal);
+    font-weight: 800;
+}
+
+.med-categoria-opcion span {
+    flex: 1;
+    line-height: 1.4;
+}
+
+.med-categoria-opcion small {
+    flex-shrink: 0;
+    min-width: 23px;
+    padding: 3px 5px;
+    background: #F1F5F9;
+    border-radius: 6px;
+    text-align: center;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.med-categoria-opcion.seleccionada small {
+    background: #FFFFFF;
+}
+
+.med-categoria-opcion svg,
+.med-categorias-toggle svg,
+.med-categorias-mostrar svg {
+    flex-shrink: 0;
+    width: 17px;
+    height: 17px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.med-catalogo-contenido {
+    min-width: 0;
+}
+
+.med-catalogo-barra {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.med-catalogo-seleccion {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.med-catalogo-seleccion strong {
+    font-size: 15px;
+    font-weight: 800;
+    color: #111827;
+}
+
+.med-catalogo-seleccion small {
+    font-size: 12px;
+    color: #4B5563;
+}
+
+.med-catalogo-filtros {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+.med-catalogo-filtros select {
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    padding: 9px 12px;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    background: #FFFFFF;
+    color: #374151;
+    font-size: 12px;
+}
+
+.med-laboratorio-catalogo,
+.med-presentacion-catalogo {
+    display: block;
+    font-size: 11px;
+    line-height: 1.6;
+    color: #4B5563;
+}
+
+.med-laboratorio-catalogo {
+    font-weight: 700;
+}
+
+@media (max-width: 1100px) {
+    .med-catalogo-distribucion {
+        grid-template-columns: 190px minmax(0, 1fr);
+        gap: 12px;
+    }
+
+    .med-catalogo-sin-lateral {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 850px) {
+    .med-catalogo-distribucion {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .med-categorias-lateral {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        overflow-x: auto;
+    }
+
+    .med-categoria-opcion {
+        width: auto;
+        flex-shrink: 0;
+        margin: 0;
+    }
+
+    .med-categoria-opcion span {
+        white-space: nowrap;
+    }
+
+    .med-categorias-titulo {
+        flex-shrink: 0;
+        padding: 8px;
+        gap: 8px;
+    }
+}
+
+@media (max-width: 550px) {
+    .med-catalogo-filtros {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
 </style>

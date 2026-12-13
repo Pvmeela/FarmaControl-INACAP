@@ -1,4 +1,5 @@
 <script setup>
+import { watch as watchNotificacion } from 'vue'
 import { computed, ref, watch } from 'vue'
 import { Head, Link, useForm } from '@inertiajs/vue3'
 import FarmaLayout from '../../Layouts/FarmaLayout.vue'
@@ -29,6 +30,18 @@ const props = defineProps({
 })
 
 const mensajeExito = ref('')
+
+// FC-NOTIFICACION-LOCAL
+watchNotificacion(mensajeExito, mensaje => {
+    if (!mensaje) return
+
+    window.dispatchEvent(new CustomEvent('fc:notificacion', {
+        detail: {
+            mensaje,
+            tipo: 'success',
+        },
+    }))
+})
 const busqueda = ref('')
 const mostrarFormulario = ref(false)
 const filtroDestino = ref('')

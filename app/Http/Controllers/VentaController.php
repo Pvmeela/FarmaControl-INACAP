@@ -26,64 +26,60 @@ class VentaController extends Controller
     |--------------------------------------------------------------------------
     */
 
-    public function index(Request $request)
+
+    // FC-BUSQUEDA-PACIENTE-RUT
+
+    public function buscarPaciente(Request $request)
     {
-        $ventas = Venta::with([
-            'usuario',
-            'detalles.medicamento',
-            'paciente',
-            'receta',
-            'responsableAutorizacion',
-        ])
-            ->orderByDesc('fecha_venta')
-            ->orderByDesc('id')
-            ->get();
+        $datos = $request->validate([
+            'rut' => ['required', 'string', 'max:20'],
+        ]);
 
-        $medicamentos = Medicamento::where('activo', true)
-            ->orderBy('nombre')
-            ->get([
-                'id',
-                'nombre',
-                'codigo',
-                'precio_venta',
-                'concentracion',
-                'forma_farmaceutica',
-                'presentacion',
-                'cantidad_contenido',
-                'unidad_contenido',
-                'es_controlado',
-                'tipo_control',
-                'requiere_receta',
-                'tipo_receta',
-            ]);
+        $rut = strtoupper(
+            preg_replace('/[.\-\s]/', '', $datos['rut'])
+        );
 
-
-        // Stock utilizable de la vitrina privada.
-        $stockVitrina = DB::table('stock_ubicaciones as stock')
-            ->join('lotes as lote', 'lote.id', '=', 'stock.lote_id')
-            ->join('ubicaciones as ubicacion', 'ubicacion.id', '=', 'stock.ubicacion_id')
-            ->where('ubicacion.codigo', 'PRI-VIT-001')
-            ->where('ubicacion.entorno', 'privada')
-            ->where('ubicacion.activo', true)
-            ->where('lote.entorno', 'privada')
-            ->whereDate('lote.fecha_vencimiento', '>', Carbon::today())
-            ->where('stock.cantidad', '>', 0)
-            ->where('lote.cantidad_disponible', '>', 0)
-            ->groupBy('lote.medicamento_id')
-            ->selectRaw('lote.medicamento_id, SUM(stock.cantidad) as disponible')
-            ->pluck('disponible', 'medicamento_id');
-
-        foreach ($medicamentos as $medicamento) {
-            $medicamento->setAttribute(
-                'stock_vitrina',
-                (int) ($stockVitrina[$medicamento->id] ?? 0)
-            );
+        if (!preg_match('/^(\d{1,8})([\dK])$/', $rut, $partes)) {
+            return response()->json([
+                'message' => 'Ingresa un RUT válido.',
+            ], 422);
         }
 
-        $pacientes = Paciente::where('activo', true)
-            ->orderBy('apellidos')
-            ->orderBy('nombres')
-            ->get([
+        $numero = ltrim($partes[1], '0');
+
+        if ($numero === '') {
+            return response()->json([
+                'message' => 'Ingresa un RUT válido.',
+            ], 422);
+        }
+
+        $suma = 0;
+        $factor = 2;
+
+        foreach (str_split(strrev($numero)) as $digito) {
+            $suma += (int) $digito * $factor;
+            $factor = $factor === 7 ? 2 : $factor + 1;
+        }
+
+        $resultado = 11 - ($suma % 11);
+
+        $dv = match ($resultado) {
+            11 => '0',
+            10 => 'K',
+            default => (string) $resultado,
+        };
+
+        if ($dv !== $partes[2]) {
+            return response()->json([
+                'message' => 'El dígito verificador del RUT no es válido.',
+            ], 422);
+        }
+
+        $rut = $numero . '-' . $dv;
+
+        $paciente = Paciente::where('activo', true)
+            ->where('rut', $rut)
+            ->first([
                 'id',
                 'rut',
                 'nombres',
@@ -91,12 +87,19 @@ class VentaController extends Controller
                 'codigo_paciente',
             ]);
 
+        if (!$paciente) {
+            return response()->json([
+                'message' => 'No se encontró un paciente activo con ese RUT.',
+            ], 404);
+        }
+
         $recetas = Receta::with([
             'detalles.medicamento',
         ])
             ->whereHas('paciente', function ($consulta) {
                 $consulta->where('activo', true);
             })
+            ->where('paciente_id', $paciente->id)
             ->where('estado', 'vigente')
             ->whereDate(
                 'fecha_emision',
@@ -140,16 +143,31 @@ class VentaController extends Controller
             }
         }
 
+
+
+        return response()->json([
+            'paciente' => $paciente,
+            'recetas' => $recetas,
+            'beneficios' => $this->beneficiosParaPaciente($paciente),
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
+    private function beneficiosParaPaciente(?Paciente $paciente)
+    {
         $hoy = now('America/Santiago')->toDateString();
 
         $beneficios = Convenio::query()
             ->where('activo', true)
+            ->when(!$paciente, function ($consulta) {
+                $consulta->where('modalidad_acreditacion', 'directa');
+            })
             ->whereDate('fecha_inicio', '<=', $hoy)
             ->where(function ($consulta) use ($hoy) {
                 $consulta->whereNull('fecha_termino')
                     ->orWhereDate('fecha_termino', '>=', $hoy);
             })
-            ->with(['pacientes' => function ($consulta) use ($hoy) {
+            ->with(['pacientes' => function ($consulta) use ($hoy, $paciente) {
+                $consulta->where('pacientes.id', $paciente?->id ?? 0);
                 $consulta->where('pacientes.activo', true)
                     ->where('paciente_convenio.activo', true)
                     ->whereDate('paciente_convenio.fecha_inicio', '<=', $hoy)
@@ -172,6 +190,79 @@ class VentaController extends Controller
                 'codigo_interno' => $beneficio->codigo_interno,
                 'pacientes_ids' => $beneficio->pacientes->pluck('id')->values(),
             ]);
+
+
+
+        return $beneficios->filter(function ($beneficio) use ($paciente) {
+            return $beneficio['modalidad_acreditacion'] === 'directa'
+                || (
+                    $paciente &&
+                    $beneficio['pacientes_ids']->contains($paciente->id)
+                );
+        })->values();
+    }
+
+    public function index(Request $request)
+    {
+        $ventas = Venta::with([
+            'usuario',
+            'detalles.medicamento',
+            'paciente',
+            'receta',
+            'responsableAutorizacion',
+        ])
+            ->orderByDesc('fecha_venta')
+            ->orderByDesc('id')
+            ->get();
+
+        $medicamentos = Medicamento::where('activo', true)
+            ->orderBy('nombre')
+            ->get([
+                'id',
+                'nombre',
+                'codigo',
+                'precio_venta',
+                'principio_activo',
+                'laboratorio',
+                'grupo_terapeutico',
+                'tipo_producto',
+                'concentracion',
+                'forma_farmaceutica',
+                'presentacion',
+                'cantidad_contenido',
+                'unidad_contenido',
+                'es_controlado',
+                'tipo_control',
+                'requiere_receta',
+                'tipo_receta',
+            ]);
+
+
+        // Stock utilizable de la vitrina privada.
+        $stockVitrina = DB::table('stock_ubicaciones as stock')
+            ->join('lotes as lote', 'lote.id', '=', 'stock.lote_id')
+            ->join('ubicaciones as ubicacion', 'ubicacion.id', '=', 'stock.ubicacion_id')
+            ->where('ubicacion.codigo', 'PRI-VIT-001')
+            ->where('ubicacion.entorno', 'privada')
+            ->where('ubicacion.activo', true)
+            ->where('lote.entorno', 'privada')
+            ->whereDate('lote.fecha_vencimiento', '>', Carbon::today())
+            ->where('stock.cantidad', '>', 0)
+            ->where('lote.cantidad_disponible', '>', 0)
+            ->groupBy('lote.medicamento_id')
+            ->selectRaw('lote.medicamento_id, SUM(stock.cantidad) as disponible')
+            ->pluck('disponible', 'medicamento_id');
+
+        foreach ($medicamentos as $medicamento) {
+            $medicamento->setAttribute(
+                'stock_vitrina',
+                (int) ($stockVitrina[$medicamento->id] ?? 0)
+            );
+        }
+
+        $pacientes = [];
+        $recetas = [];
+        $beneficios = $this->beneficiosParaPaciente(null);
 
         return Inertia::render('Ventas/Index', [
             'beneficios' => $beneficios,
@@ -737,7 +828,7 @@ class VentaController extends Controller
         $datos = $request->validate([
             "medio_pago" => [
                 "required",
-                Rule::in(\App\Services\CajaService::MEDIOS_PAGO),
+                Rule::in(['efectivo', 'debito', 'credito']),
             ],
 
             'tipo_comprobante' => [

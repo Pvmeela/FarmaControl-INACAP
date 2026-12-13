@@ -90,7 +90,34 @@ class MedicamentoController extends Controller
         ?Medicamento $medicamento = null
     ): array {
 
+        $gruposTerapeuticos = json_decode(
+            file_get_contents(
+                resource_path('js/Data/gruposTerapeuticos.json')
+            ),
+            true,
+            512,
+            JSON_THROW_ON_ERROR
+        );
+
         $datos = $request->validate([
+
+            'grupo_terapeutico' => [
+                'required',
+                'string',
+                Rule::in($gruposTerapeuticos),
+            ],
+
+            'laboratorio' => [
+                'required',
+                'string',
+                'max:150',
+            ],
+
+            'tipo_producto' => [
+                'required',
+                Rule::in(['generico', 'marca']),
+            ],
+
 
             'nombre' => [
                 'required',
@@ -197,6 +224,21 @@ class MedicamentoController extends Controller
 
         ], [
 
+            'grupo_terapeutico.required' =>
+                'Debes seleccionar un grupo terapéutico.',
+
+            'grupo_terapeutico.in' =>
+                'El grupo terapéutico seleccionado no es válido.',
+
+            'laboratorio.required' =>
+                'Debes indicar el laboratorio fabricante.',
+
+            'tipo_producto.required' =>
+                'Debes seleccionar el tipo de producto.',
+
+            'tipo_producto.in' =>
+                'El tipo de producto no es válido.',
+
             'nombre.required' =>
                 'Debes ingresar el nombre del medicamento.',
 
@@ -231,6 +273,156 @@ class MedicamentoController extends Controller
         | Conservar datos existentes durante la edición
         |--------------------------------------------------------------------------
         */
+
+        // FC-COMPATIBILIDAD-FARMACEUTICA
+
+        $reglas = json_decode(
+            file_get_contents(
+                resource_path('js/Data/compatibilidadFarmaceutica.json')
+            ),
+            true,
+            512,
+            JSON_THROW_ON_ERROR
+        );
+
+        $forma = $datos['forma_farmaceutica'];
+        $regla = $reglas[$forma] ?? null;
+        $errores = [];
+
+        if (!$regla) {
+            throw ValidationException::withMessages([
+                'forma_farmaceutica' =>
+                    'Selecciona una forma farmacéutica válida.',
+            ]);
+        }
+
+        $concentracion = trim($datos['concentracion']);
+
+        $partes = preg_split(
+            '/\s*\+\s*/u',
+            $concentracion
+        );
+
+        foreach ($partes as $parte) {
+            if (!preg_match(
+                '/^([0-9]+(?:[.,][0-9]{1,6})?)\s+(.+)$/u',
+                $parte,
+                $coincidencias
+            )) {
+                $errores['concentracion'] =
+                    'Ingresa una concentración numérica y su unidad.';
+                break;
+            }
+
+            $valor = (float) str_replace(
+                ',',
+                '.',
+                $coincidencias[1]
+            );
+
+            $unidad = trim($coincidencias[2]);
+
+            if (
+                $valor <= 0 ||
+                !is_finite($valor) ||
+                !in_array(
+                    $unidad,
+                    $regla['concentraciones'],
+                    true
+                ) ||
+                ($unidad === '%' && $valor > 100)
+            ) {
+                $errores['concentracion'] =
+                    'La concentración no es compatible con la forma farmacéutica.';
+                break;
+            }
+        }
+
+        if (!in_array(
+            $datos['presentacion'],
+            $regla['presentaciones'],
+            true
+        )) {
+            $errores['presentacion'] =
+                'Selecciona una presentación compatible.';
+        }
+
+        $cantidad = $datos['cantidad_contenido'] ?? null;
+        $unidadContenido = $datos['unidad_contenido'] ?? null;
+
+        if ($cantidad === null || $cantidad === '') {
+            $errores['cantidad_contenido'] =
+                'Debes indicar la cantidad por envase.';
+        }
+
+        if (!in_array(
+            $unidadContenido,
+            $regla['contenidos'],
+            true
+        )) {
+            $errores['unidad_contenido'] =
+                'La unidad de contenido no es compatible.';
+        }
+
+        if (
+            $cantidad !== null &&
+            in_array(
+                $unidadContenido,
+                [
+                    'unidades',
+                    'comprimidos',
+                    'capsulas',
+                    'dosis',
+                    'sobres',
+                    'ampollas',
+                ],
+                true
+            ) &&
+            floor((float) $cantidad) !== (float) $cantidad
+        ) {
+            $errores['cantidad_contenido'] =
+                'La cantidad debe ser un número entero.';
+        }
+
+        if ($errores) {
+            throw ValidationException::withMessages($errores);
+        }
+
+        $datos['concentracion'] = str_replace(
+            ',',
+            '.',
+            $concentracion
+        );
+
+        $duplicado = Medicamento::query();
+
+        $duplicado->where(
+            'laboratorio',
+            $datos['laboratorio']
+        );
+
+        foreach ([
+            'nombre',
+            'principio_activo',
+            'concentracion',
+            'forma_farmaceutica',
+            'presentacion',
+            'cantidad_contenido',
+            'unidad_contenido',
+        ] as $campo) {
+            $duplicado->where($campo, $datos[$campo]);
+        }
+
+        if ($medicamento) {
+            $duplicado->where('id', '!=', $medicamento->id);
+        }
+
+        if ($duplicado->exists()) {
+            throw ValidationException::withMessages([
+                'nombre' =>
+                    'Ya existe un medicamento con estas mismas características.',
+            ]);
+        }
 
         $esControlado = (bool) (
             $datos['es_controlado']

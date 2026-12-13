@@ -159,6 +159,15 @@ class CajaService
 
             $usuario = User::with("rol")->findOrFail($usuarioId);
 
+
+            // FC-VALIDACION-CUADRATURA
+            if ($diferencia !== 0 && trim($observaciones ?? '') === '') {
+                throw ValidationException::withMessages([
+                    'observaciones' =>
+                        'Debes justificar la diferencia de efectivo antes de cerrar la caja.',
+                ]);
+            }
+
             $caja->update([
                 "cerrado_por" => $usuario->id,
                 "cierre_nombre" => $usuario->name,

@@ -1,4 +1,5 @@
 <script setup>
+import axiosPaciente from 'axios'
 import IndicadorModulo from '@/Components/IndicadorModulo.vue'
 import FormularioIntegrado from '@/Components/FormularioIntegrado.vue'
 import FiltrosModulo from '@/Components/FiltrosModulo.vue'
@@ -187,28 +188,74 @@ function textoPrograma(tipo) {
 
 // PACIENTES
 
-const pacientesFiltrados = computed(() => {
-    const texto = normalizar(buscarPaciente.value)
-    const rut = normalizarRut(buscarPaciente.value)
-
-    return props.pacientes.filter(paciente =>
-        activo(paciente.activo) &&
-        (
-            !texto ||
-            normalizar(nombrePaciente(paciente)).includes(texto) ||
-            (
-                rut &&
-                normalizarRut(paciente.rut).includes(rut)
-            )
-        )
-    )
-})
+const pacienteEncontrado = ref(null)
+const recetasEncontradas = ref([])
+const buscandoPaciente = ref(false)
+const errorBusquedaPaciente = ref('')
+let solicitudPaciente = 0
 
 const pacienteSeleccionado = computed(() =>
-    props.pacientes.find(paciente =>
-        mismoId(paciente.id, form.paciente_id)
-    )
+    pacienteEncontrado.value &&
+    mismoId(pacienteEncontrado.value.id, form.paciente_id)
+        ? pacienteEncontrado.value
+        : null
 )
+
+function quitarPacienteDispensacion() {
+    solicitudPaciente++
+    buscandoPaciente.value = false
+    pacienteEncontrado.value = null
+    recetasEncontradas.value = []
+    form.paciente_id = ''
+    buscarPaciente.value = ''
+    errorBusquedaPaciente.value = ''
+}
+
+async function buscarPacientePorRut() {
+    const rut = buscarPaciente.value.trim()
+
+    quitarPacienteDispensacion()
+    buscarPaciente.value = rut
+
+    if (!rutValido(rut)) {
+        errorBusquedaPaciente.value = 'Ingresa un RUT válido.'
+        return
+    }
+
+    const solicitud = ++solicitudPaciente
+    buscandoPaciente.value = true
+
+    try {
+        const respuesta = await axiosPaciente.post(
+            '/dispensaciones/buscar-paciente',
+            { rut },
+            { headers: { Accept: 'application/json' } }
+        )
+
+        if (solicitud !== solicitudPaciente) return
+
+        pacienteEncontrado.value = respuesta.data.paciente
+        recetasEncontradas.value = respuesta.data.recetas || []
+        form.paciente_id = respuesta.data.paciente.id
+        buscarPaciente.value = formatearRut(respuesta.data.paciente.rut)
+    } catch (error) {
+        if (solicitud !== solicitudPaciente) return
+
+        errorBusquedaPaciente.value =
+            error.response?.data?.errors?.rut?.[0] ||
+            error.response?.data?.message ||
+            'No fue posible consultar al paciente.'
+    } finally {
+        if (solicitud === solicitudPaciente) {
+            buscandoPaciente.value = false
+        }
+    }
+}
+
+watch(mostrarFormulario, abierto => {
+    if (!abierto) quitarPacienteDispensacion()
+})
+
 
 const estadoAlergias = computed(() =>
     pacienteSeleccionado.value?.estado_alergias || 'desconocido'
@@ -335,7 +382,7 @@ function recetaEstaVigente(receta) {
 }
 
 const recetasDisponibles = computed(() =>
-    props.recetas.filter(receta =>
+    recetasEncontradas.value.filter(receta =>
         mismoId(receta.paciente_id, form.paciente_id) &&
         recetaEstaVigente(receta)
     )
@@ -431,6 +478,63 @@ const medicamentosDisponibles = computed(() => {
         return true
     })
 })
+
+// FC-BUSCADOR-DISPENSACION
+
+const buscarMedicamento = ref('')
+
+const resultadosMedicamentos = computed(() => {
+    const palabras = normalizar(buscarMedicamento.value)
+        .split(/\s+/)
+        .filter(Boolean)
+
+    return medicamentosDisponibles.value.filter(m => {
+        const contenido = normalizar([
+            m.nombre,
+            m.codigo,
+            m.principio_activo,
+            m.laboratorio,
+            m.concentracion,
+            m.forma_farmaceutica,
+            m.presentacion
+        ].filter(Boolean).join(' '))
+
+        return palabras.every(p => contenido.includes(p))
+    }).slice(0, 8)
+})
+
+const buscadorMedicamentoHabilitado = computed(() =>
+    Boolean(
+        recetaSeleccionada.value &&
+        (modalidad.value !== 'programa' ||
+            programaSeleccionado.value) &&
+        !form.processing
+    )
+)
+
+function seleccionarMedicamento(medicamento) {
+    if (!buscadorMedicamentoHabilitado.value) return
+
+    form.medicamento_id = medicamento.id
+    buscarMedicamento.value = ''
+}
+
+function cambiarMedicamento() {
+    if (form.processing) return
+
+    form.medicamento_id = ''
+    buscarMedicamento.value = ''
+}
+
+watch(
+    () => [
+        form.paciente_id,
+        form.receta_id,
+        form.programa_id,
+        modalidad.value
+    ],
+    () => buscarMedicamento.value = ''
+)
 
 const medicamentoSeleccionado = computed(() =>
     medicamentosDisponibles.value.find(medicamento =>
@@ -843,65 +947,52 @@ function limpiarFiltros() {
                             </div>
                         </div>
 
-                        <div class="campos-dobles">
-                            <div class="campo">
-                                <label for="buscar-paciente">
-                                    Buscar paciente
-                                </label>
+                        <div class="campo">
+        <label for="buscar-paciente">RUT del paciente *</label>
 
-                                <input
-                                    id="buscar-paciente"
-                                    v-model="buscarPaciente"
-                                    placeholder="Nombre, apellido o RUT"
-                                    :disabled="form.processing"
-                                />
-                            </div>
+        <div class="fc-busqueda-paciente">
+            <input
+                id="buscar-paciente"
+                v-model="buscarPaciente"
+                placeholder="12.345.678-5"
+                maxlength="20"
+                :disabled="form.processing || buscandoPaciente || !!pacienteSeleccionado"
+                @keydown.enter.prevent="!buscandoPaciente && !pacienteSeleccionado && buscarPacientePorRut()"
+            />
 
-                            <div class="campo">
-                                <label for="paciente">
-                                    Paciente *
-                                </label>
+            <button
+                v-if="!pacienteSeleccionado"
+                type="button"
+                class="boton principal"
+                :disabled="form.processing || buscandoPaciente"
+                @click="buscarPacientePorRut"
+            >
+                {{ buscandoPaciente ? 'Buscando...' : 'Buscar paciente' }}
+            </button>
 
-                                <select
-                                    id="paciente"
-                                    v-model="form.paciente_id"
-                                    :disabled="form.processing"
-                                    required
-                                >
-                                    <option value="">
-                                        Selecciona un paciente
-                                    </option>
+            <button
+                v-else
+                type="button"
+                class="boton secundario"
+                :disabled="form.processing"
+                @click="quitarPacienteDispensacion"
+            >
+                Cambiar paciente
+            </button>
+        </div>
 
-                                    <option
-                                        v-if="pacienteSeleccionado &&
-                                            !pacientesFiltrados.some(
-                                                p => mismoId(
-                                                    p.id,
-                                                    pacienteSeleccionado.id
-                                                )
-                                            )"
-                                        :value="pacienteSeleccionado.id"
-                                    >
-                                        {{ nombrePaciente(pacienteSeleccionado) }}
-                                    </option>
+        <small class="ayuda">
+            Ingresa el RUT completo, con o sin puntos.
+        </small>
 
-                                    <option
-                                        v-for="paciente in pacientesFiltrados"
-                                        :key="paciente.id"
-                                        :value="paciente.id"
-                                    >
-                                        {{ nombrePaciente(paciente) }}
-                                        — {{ formatearRut(paciente.rut) }}
-                                    </option>
-                                </select>
+        <small v-if="errorBusquedaPaciente" class="error" role="alert">
+            {{ errorBusquedaPaciente }}
+        </small>
 
-                                <small class="error">
-                                    {{ form.errors.paciente_id }}
-                                </small>
-                            </div>
-                        </div>
+        <small class="error">{{ form.errors.paciente_id }}</small>
+    </div>
 
-                        <div
+    <div
                             v-if="pacienteSeleccionado"
                             class="paciente-ficha"
                         >
@@ -1184,30 +1275,95 @@ function limpiarFiltros() {
                                     Medicamento *
                                 </label>
 
-                                <select
-                                    id="medicamento"
-                                    v-model="form.medicamento_id"
-                                    :disabled="!recetaSeleccionada ||
-                                        (modalidad === 'programa' &&
-                                        !programaSeleccionado) ||
-                                        form.processing"
-                                    required
-                                >
-                                    <option value="">
-                                        Selecciona un medicamento
-                                    </option>
+                                <div class="fc-selector-dispensacion">
 
-                                    <option
-                                        v-for="medicamento in medicamentosDisponibles"
-                                        :key="medicamento.id"
-                                        :value="medicamento.id"
-                                    >
-                                        {{ nombreMedicamento(medicamento) }}
-                                        — Pendiente:
-                                        {{ cantidadPendiente(medicamento.id) }}
-                                        | Stock: {{ stockMedicamento(medicamento) }}
-                                    </option>
-                                </select>
+        <template v-if="!medicamentoSeleccionado">
+
+            <input
+                id="medicamento"
+                v-model="buscarMedicamento"
+                placeholder="Nombre, código o principio activo"
+                :disabled="!buscadorMedicamentoHabilitado"
+                autocomplete="off"
+                @keydown.enter.prevent
+            />
+
+            <div
+                v-if="buscadorMedicamentoHabilitado"
+                class="fc-resultados-dispensacion"
+            >
+                <button
+                    v-for="medicamento in resultadosMedicamentos"
+                    :key="medicamento.id"
+                    type="button"
+                    class="fc-resultado-medicamento"
+                    @click="seleccionarMedicamento(medicamento)"
+                >
+                    <div class="fc-resultado-identidad">
+                        <strong>
+                            {{ nombreMedicamento(medicamento) }}
+                        </strong>
+
+                        <small>
+                            {{ medicamento.codigo }}
+                            · {{ presentacionMedicamento(medicamento) }}
+                        </small>
+
+                        <small v-if="medicamento.laboratorio">
+                            {{ medicamento.laboratorio }}
+                        </small>
+
+                        <div class="fc-resultado-saldos">
+                            <span class="fc-saldo-receta">
+                                Saldo: {{ cantidadPendiente(medicamento.id) }}
+                            </span>
+
+                            <span
+                                :class="stockMedicamento(medicamento) > 0
+                                    ? 'fc-stock-disponible'
+                                    : 'fc-stock-agotado'"
+                            >
+                                Stock: {{ stockMedicamento(medicamento) }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <span class="fc-seleccionar-medicamento">+</span>
+                </button>
+
+                <small
+                    v-if="!resultadosMedicamentos.length"
+                    class="ayuda"
+                >
+                    No se encontraron medicamentos autorizados
+                    que coincidan con la búsqueda.
+                </small>
+            </div>
+
+        </template>
+
+        <div v-else class="fc-medicamento-elegido">
+            <div>
+                <strong>
+                    {{ nombreMedicamento(medicamentoSeleccionado) }}
+                </strong>
+
+                <small>
+                    {{ presentacionMedicamento(medicamentoSeleccionado) }}
+                </small>
+            </div>
+
+            <button
+                type="button"
+                class="boton secundario"
+                :disabled="form.processing"
+                @click="cambiarMedicamento"
+            >
+                Cambiar
+            </button>
+        </div>
+
+    </div>
 
                                 <small class="error">
                                     {{ form.errors.medicamento_id }}
@@ -1717,18 +1873,51 @@ function limpiarFiltros() {
                                     Cantidad a dispensar *
                                 </label>
 
-                                <input
-                                    id="cantidad"
-                                    v-model.number="form.cantidad"
-                                    type="number"
-                                    min="1"
-                                    step="1"
-                                    :max="maximoEntregable"
-                                    :disabled="!medicamentoSeleccionado ||
-                                        maximoEntregable < 1 ||
-                                        form.processing"
-                                    required
-                                />
+                                <div class="fc-cantidad-dispensacion">
+
+        <button
+            type="button"
+            aria-label="Disminuir cantidad"
+            :disabled="form.processing ||
+                !medicamentoSeleccionado ||
+                Number(form.cantidad) <= 1 ||
+                maximoEntregable < 1"
+            @click="form.cantidad = Math.max(
+                1, Math.floor(Number(form.cantidad) || 1) - 1
+            )"
+        >
+            −
+        </button>
+
+        <input
+            id="cantidad"
+            v-model.number="form.cantidad"
+            type="number"
+            min="1"
+            step="1"
+            :max="maximoEntregable"
+            :disabled="!medicamentoSeleccionado ||
+                maximoEntregable < 1 ||
+                form.processing"
+            required
+        />
+
+        <button
+            type="button"
+            aria-label="Aumentar cantidad"
+            :disabled="form.processing ||
+                !medicamentoSeleccionado ||
+                maximoEntregable < 1 ||
+                Number(form.cantidad) >= maximoEntregable"
+            @click="form.cantidad = Math.min(
+                maximoEntregable,
+                Math.max(1, Math.floor(Number(form.cantidad) || 0) + 1)
+            )"
+        >
+            +
+        </button>
+
+    </div>
 
                                 <small class="ayuda">
                                     Máximo autorizado:
@@ -1749,7 +1938,18 @@ function limpiarFiltros() {
                                 </small>
                             </div>
 
-                            <div class="costo-entrega">
+                            <div
+        v-if="medicamentoSeleccionado"
+        class="fc-saldo-posterior"
+    >
+        <span>Saldo de receta después de la entrega</span>
+        <strong>
+            {{ Math.max(0, pendienteReceta - (Number(form.cantidad) || 0)) }}
+        </strong>
+        <small>Unidades pendientes estimadas</small>
+    </div>
+
+    <div class="costo-entrega">
                                 <span>Costo para el paciente</span>
                                 <strong>$0</strong>
                                 <small>Entrega asistencial gratuita</small>
@@ -3822,4 +4022,183 @@ a:focus-visible {
 
 
 .dispensaciones-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(175px,1fr)); gap:16px; }
+</style>
+
+<style scoped>
+.fc-busqueda-paciente {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.fc-busqueda-paciente input {
+    flex: 1;
+    min-width: 0;
+}
+
+.fc-busqueda-paciente button {
+    flex-shrink: 0;
+    min-height: 44px;
+}
+
+@media (max-width: 600px) {
+    .fc-busqueda-paciente {
+        flex-direction: column;
+        align-items: stretch;
+    }
+}
+</style>
+
+<style scoped>
+
+.fc-selector-dispensacion {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+}
+
+.fc-resultados-dispensacion {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 340px;
+    overflow-y: auto;
+}
+
+.fc-resultado-medicamento,
+.fc-medicamento-elegido {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px;
+    border: 1px solid #EDE5F7;
+    border-radius: 14px;
+    background: #FFFFFF;
+    text-align: left;
+    width: 100%;
+}
+
+.fc-resultado-medicamento {
+    cursor: pointer;
+}
+
+.fc-resultado-medicamento:hover,
+.fc-resultado-medicamento:focus-visible {
+    background: #F8F6FC;
+    border-color: #8570B5;
+}
+
+.fc-resultado-identidad,
+.fc-medicamento-elegido > div {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+}
+
+.fc-resultado-identidad strong,
+.fc-medicamento-elegido strong {
+    color: #111827;
+    font-size: 14px;
+}
+
+.fc-resultado-identidad small,
+.fc-medicamento-elegido small {
+    color: #4B5563;
+    font-size: 12px;
+}
+
+.fc-resultado-saldos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+}
+
+.fc-resultado-saldos span {
+    padding: 5px 9px;
+    border-radius: 7px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.fc-saldo-receta {
+    background: #EDE5F7;
+    color: #594475;
+}
+
+.fc-stock-disponible {
+    background: #DCFCE7;
+    color: #166534;
+}
+
+.fc-stock-agotado {
+    background: #FEE2E2;
+    color: #B91C1C;
+}
+
+.fc-seleccionar-medicamento {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    background: #EDE5F7;
+    color: #594475;
+    font-size: 22px;
+}
+
+.fc-cantidad-dispensacion {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    align-items: stretch;
+    gap: 8px;
+}
+
+.fc-cantidad-dispensacion button {
+    background: #EDE5F7;
+    color: #594475;
+    border: 1px solid #C9B9E8;
+    border-radius: 12px;
+    font-size: 22px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.fc-cantidad-dispensacion button:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+.fc-cantidad-dispensacion input {
+    width: 100%;
+    min-width: 0;
+    text-align: center;
+}
+
+.fc-saldo-posterior {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+    padding: 16px;
+    border: 1px solid #EDE5F7;
+    border-radius: 14px;
+    background: #F8F6FC;
+}
+
+.fc-saldo-posterior span,
+.fc-saldo-posterior small {
+    color: #4B5563;
+    font-size: 12px;
+}
+
+.fc-saldo-posterior strong {
+    color: #594475;
+    font-size: 25px;
+}
+
 </style>

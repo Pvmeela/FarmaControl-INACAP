@@ -1,4 +1,5 @@
 <script setup>
+import NotificacionesGlobales from '@/Components/NotificacionesGlobales.vue'
 // FC-CAMBIO-ENTORNO-DIRECTO
 import { computed as computedEntorno } from 'vue'
 import { usePage as usePageEntorno } from '@inertiajs/vue3'
@@ -454,6 +455,8 @@ onUnmounted(() => {
 </script>
 
 <template>
+    <NotificacionesGlobales />
+
     <div
         class="farma-layout"
         :data-entorno="entorno || 'privada'"

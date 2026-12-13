@@ -1,4 +1,6 @@
 <script setup>
+import FichaDetalle from '@/Components/FichaDetalle.vue'
+import { watch as watchNotificacion } from 'vue'
 import IndicadorModulo from '@/Components/IndicadorModulo.vue'
 import GraficoModulo from '@/Components/GraficoModulo.vue'
 import FormularioSeccion from '@/Components/FormularioSeccion.vue'
@@ -58,10 +60,94 @@ const nombreSalida = computed(() =>
 const mostrarFormulario = ref(false)
 const formularioRef = ref(null)
 const mensajeExito = ref('')
+
+// FC-NOTIFICACION-LOCAL
+watchNotificacion(mensajeExito, mensaje => {
+    if (!mensaje) return
+
+    window.dispatchEvent(new CustomEvent('fc:notificacion', {
+        detail: {
+            mensaje,
+            tipo: 'success',
+        },
+    }))
+})
 const busqueda = ref('')
 const filtroEstado = ref('todos')
 const filtroExistencias = ref('todos')
 const filtroUbicacion = ref('todos')
+
+// FC-CATEGORIAS-LOTES
+
+const categoriaSeleccionada = ref('todos')
+const laboratorioSeleccionado = ref('todos')
+const principioSeleccionado = ref('todos')
+const mostrarCategorias = ref(true)
+
+function categoriaLote(lote) {
+    return lote.medicamento?.grupo_terapeutico ||
+        'Sin clasificar'
+}
+
+const categoriasCatalogo = computed(() => {
+    const cantidades = new Map()
+
+    for (const lote of props.lotes) {
+        const categoria = categoriaLote(lote)
+
+        cantidades.set(
+            categoria,
+            (cantidades.get(categoria) || 0) + 1
+        )
+    }
+
+    return [
+        {
+            nombre: 'Todos los lotes',
+            valor: 'todos',
+            cantidad: props.lotes.length,
+        },
+        ...Array.from(cantidades.entries())
+            .sort((a, b) =>
+                a[0].localeCompare(b[0], 'es')
+            )
+            .map(([nombre, cantidad]) => ({
+                nombre,
+                valor: nombre,
+                cantidad,
+            })),
+    ]
+})
+
+const lotesCategoria = computed(() =>
+    props.lotes.filter(lote =>
+        categoriaSeleccionada.value === 'todos' ||
+        categoriaLote(lote) === categoriaSeleccionada.value
+    )
+)
+
+const laboratoriosCatalogo = computed(() =>
+    [...new Set(
+        lotesCategoria.value
+            .map(lote => lote.medicamento?.laboratorio)
+            .filter(Boolean)
+    )].sort((a, b) => a.localeCompare(b, 'es'))
+)
+
+const principiosCatalogo = computed(() =>
+    [...new Set(
+        lotesCategoria.value
+            .map(lote => lote.medicamento?.principio_activo)
+            .filter(Boolean)
+    )].sort((a, b) => a.localeCompare(b, 'es'))
+)
+
+function seleccionarCategoria(categoria) {
+    categoriaSeleccionada.value = categoria
+    laboratorioSeleccionado.value = 'todos'
+    principioSeleccionado.value = 'todos'
+    paginaActual.value = 1
+}
 
 function fechaHoy() {
     const partes = new Intl.DateTimeFormat('es-CL', {
@@ -282,6 +368,10 @@ const lotesFiltrados = computed(() => {
     return props.lotes.filter(lote => {
         const coincideBusqueda = [
             lote.medicamento?.nombre,
+            lote.medicamento?.principio_activo,
+            lote.medicamento?.laboratorio,
+            lote.medicamento?.grupo_terapeutico,
+            lote.medicamento?.forma_farmaceutica,
             lote.medicamento?.codigo,
             lote.codigo_interno,
             lote.medicamento?.concentracion,
@@ -321,21 +411,57 @@ const lotesFiltrados = computed(() => {
                 cantidad === 0
             )
 
+        const coincideCategoria =
+            categoriaSeleccionada.value === 'todos' ||
+            categoriaLote(lote) === categoriaSeleccionada.value
+
+        const coincideLaboratorio =
+            laboratorioSeleccionado.value === 'todos' ||
+            lote.medicamento?.laboratorio ===
+                laboratorioSeleccionado.value
+
+        const coincidePrincipio =
+            principioSeleccionado.value === 'todos' ||
+            lote.medicamento?.principio_activo ===
+                principioSeleccionado.value
+
         return coincideBusqueda &&
             coincideEstado &&
             coincideUbicacion &&
-            coincideExistencias
+            coincideExistencias &&
+            coincideCategoria &&
+            coincideLaboratorio &&
+            coincidePrincipio
     })
 })
 
-const filtrosActivos = computed(() => !!busqueda.value || [filtroEstado.value, filtroExistencias.value, filtroUbicacion.value].some(v => v !== 'todos'))
+const filtrosActivos = computed(() =>
+    !!busqueda.value ||
+    [
+        filtroEstado.value,
+        filtroExistencias.value,
+        filtroUbicacion.value,
+        categoriaSeleccionada.value,
+        laboratorioSeleccionado.value,
+        principioSeleccionado.value,
+    ].some(v => v !== 'todos')
+)
 const paginaActual = ref(1)
 const registrosPorPagina = ref(10)
 const totalPaginas = computed(() => Math.max(1, Math.ceil(lotesFiltrados.value.length / registrosPorPagina.value)))
 const primerRegistro = computed(() => lotesFiltrados.value.length ? (paginaActual.value - 1) * registrosPorPagina.value + 1 : 0)
 const ultimoRegistro = computed(() => Math.min(paginaActual.value * registrosPorPagina.value, lotesFiltrados.value.length))
 const lotesPaginados = computed(() => lotesFiltrados.value.slice(Math.max(0, primerRegistro.value - 1), ultimoRegistro.value))
-watch([busqueda, filtroEstado, filtroExistencias, filtroUbicacion, registrosPorPagina], () => { paginaActual.value = 1 })
+watch([
+    busqueda,
+    filtroEstado,
+    filtroExistencias,
+    filtroUbicacion,
+    categoriaSeleccionada,
+    laboratorioSeleccionado,
+    principioSeleccionado,
+    registrosPorPagina
+], () => { paginaActual.value = 1 })
 watch(totalPaginas, n => { paginaActual.value = Math.min(paginaActual.value, n) })
 const datosExistencias = computed(() => [
     { etiqueta: 'Utilizables', valor: stockUtilizable.value, clave: 'utilizables' },
@@ -348,6 +474,9 @@ const datosUbicaciones = computed(() => [
 ])
 
 function limpiarFiltros() {
+    categoriaSeleccionada.value = 'todos'
+    laboratorioSeleccionado.value = 'todos'
+    principioSeleccionado.value = 'todos'
     busqueda.value = ''
     filtroEstado.value = 'todos'
     filtroExistencias.value = 'todos'
@@ -399,6 +528,19 @@ function guardarLote() {
         },
     })
 }
+
+// FC-LOTES-COMPACTO
+
+const loteConsultado = ref(null)
+
+function abrirFichaLote(lote) {
+    loteConsultado.value = lote
+}
+
+function cerrarFichaLote() {
+    loteConsultado.value = null
+}
+
 </script>
 
 <template>
@@ -441,7 +583,7 @@ function guardarLote() {
                     : 'Registrar lote' }}
             </button>
 
-    
+
 
 </EncabezadoModulo>
 
@@ -788,7 +930,59 @@ function guardarLote() {
 
                 <!-- FILTROS -->
 
-                <FiltrosModulo v-model="busqueda" placeholder="Buscar código, medicamento o lote..." :filtros-activos="filtrosActivos" @limpiar="limpiarFiltros">
+
+
+                <!-- TABLA -->
+
+                <div class="med-catalogo-distribucion"
+    :class="{ 'med-catalogo-sin-lateral': !mostrarCategorias }">
+
+    <aside
+        v-if="mostrarCategorias"
+        class="med-categorias-lateral"
+    >
+        <div class="med-categorias-titulo">
+            <strong>Categorías</strong>
+
+            <button
+                type="button"
+                class="med-categorias-toggle"
+                aria-label="Ocultar categorías"
+                @click="mostrarCategorias = false"
+            >
+                <svg viewBox="0 0 24 24">
+                    <path d="m15 18-6-6 6-6"/>
+                </svg>
+            </button>
+        </div>
+
+        <button
+            v-for="categoria in categoriasCatalogo"
+            :key="categoria.valor"
+            type="button"
+            class="med-categoria-opcion"
+            :class="{
+                seleccionada:
+                    categoriaSeleccionada === categoria.valor
+            }"
+            :aria-pressed="
+                categoriaSeleccionada === categoria.valor
+            "
+            @click="seleccionarCategoria(categoria.valor)"
+        >
+            <svg viewBox="0 0 24 24">
+                <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10H3z"/>
+            </svg>
+
+            <span>{{ categoria.nombre }}</span>
+
+            <small>{{ categoria.cantidad }}</small>
+        </button>
+    </aside>
+
+    <div class="med-catalogo-contenido">
+        <div class="lotes-filtros-integrados">
+            <FiltrosModulo v-model="busqueda" placeholder="Buscar código, medicamento o lote..." :filtros-activos="filtrosActivos" @limpiar="limpiarFiltros">
 
                     <select
                         v-model="filtroUbicacion"
@@ -853,188 +1047,259 @@ function guardarLote() {
                     </select>
 
                     </FiltrosModulo>
+        </div>
 
-                <!-- TABLA -->
+        <div class="med-catalogo-barra">
 
-                <TablaModulo etiqueta="Lotes registrados" ancho-minimo="1100px">
-                        <thead>
-                            <tr>
-                                <th>Código interno</th>
-                                <th>Medicamento</th>
-                                <th>Número de lote</th>
-                                <th>Recepción</th>
-                                <th>Vencimiento</th>
-                                <th>Cantidad inicial</th>
-                                <th>Bodega</th>
-                                <th>
-                                    {{ esCesfam
-                                        ? 'Dispensación'
-                                        : 'Vitrina' }}
-                                </th>
-                                <th v-if="stockOtrasUbicaciones > 0">
-                                    Otras ubicaciones
-                                </th>
-                                <th>Stock total</th>
-                                <th>Estado</th>
-                            </tr>
-                        </thead>
+            <button
+                v-if="!mostrarCategorias"
+                type="button"
+                class="med-categorias-mostrar"
+                @click="mostrarCategorias = true"
+            >
+                <svg viewBox="0 0 24 24">
+                    <rect x="3" y="4" width="18" height="16" rx="2"/>
+                    <path d="M9 4v16"/>
+                </svg>
 
-                        <tbody>
-                            <tr
-                                v-for="lote in lotesPaginados"
-                                :key="lote.id"
-                            >
-                                <td>
-                                    <span class="codigo-interno">
-                                        {{ lote.codigo_interno }}
-                                    </span>
-                                </td>
+                Categorías
+            </button>
 
-                                <td>
-                                    <div class="medicamento-nombre">
-                                        <div class="medicamento-icono">
-                                            <svg viewBox="0 0 24 24">
-                                                <path :d="iconos.medicamento" />
-                                            </svg>
-                                        </div>
+            <div class="med-catalogo-seleccion">
+                <strong>
+                    {{
+                        categoriaSeleccionada === 'todos'
+                            ? 'Todos los lotes'
+                            : categoriaSeleccionada
+                    }}
+                </strong>
 
-                                        <div>
-                                            <strong>
-                                                {{ lote.medicamento?.nombre
-                                                    ?? 'Sin medicamento' }}
-                                            </strong>
+                <small>
+                    {{ lotesFiltrados.length }}
+    {{ lotesFiltrados.length === 1
+        ? 'lote encontrado'
+        : 'lotes encontrados' }}
+                </small>
+            </div>
 
-                                            <small
-                                                v-if="textoPresentacion(lote.medicamento)"
-                                                class="contenido-lote"
-                                            >
-                                                {{ textoPresentacion(lote.medicamento) }}
-                                            </small>
+        </div>
 
-                                            <small>
-                                                {{ lote.medicamento?.codigo
-                                                    ?? '—' }}
-                                            </small>
-                                        </div>
-                                    </div>
-                                </td>
+        <div class="med-catalogo-filtros">
 
-                                <td>
-                                    <span class="numero-lote">
-                                        {{ lote.numero_lote }}
-                                    </span>
-                                </td>
+            <select
+                v-model="principioSeleccionado"
+                aria-label="Filtrar por principio activo"
+                @change="paginaActual = 1"
+            >
+                <option value="todos">
+                    Todos los principios activos
+                </option>
 
-                                <td>
-                                    {{ fecha(lote.fecha_recepcion) }}
-                                </td>
+                <option
+                    v-for="principio in principiosCatalogo"
+                    :key="principio"
+                    :value="principio"
+                >
+                    {{ principio }}
+                </option>
+            </select>
 
-                                <td>
-                                    {{ fecha(lote.fecha_vencimiento) }}
-                                </td>
+            <select
+                v-model="laboratorioSeleccionado"
+                aria-label="Filtrar por laboratorio"
+                @change="paginaActual = 1"
+            >
+                <option value="todos">
+                    Todos los laboratorios
+                </option>
 
-                                <td>
-                                    {{ numero(lote.cantidad_inicial) }}
-                                    <small class="unidad">unidades</small>
-                                </td>
+                <option
+                    v-for="laboratorio in laboratoriosCatalogo"
+                    :key="laboratorio"
+                    :value="laboratorio"
+                >
+                    {{ laboratorio }}
+                </option>
+            </select>
 
-                                <td>
-                                    <span
-                                        class="stock-etiqueta"
-                                        :class="{
-                                            'stock-cero':
-                                                Number(lote.stock_bodega) === 0
-                                        }"
-                                    >
-                                        {{ numero(lote.stock_bodega) }}
-                                    </span>
+        </div>
 
-                                    <small class="unidad">unidades</small>
-                                </td>
 
-                                <td>
-                                    <span
-                                        class="stock-etiqueta"
-                                        :class="{
-                                            'stock-cero':
-                                                Number(lote.stock_salida) === 0
-                                        }"
-                                    >
-                                        {{ numero(lote.stock_salida) }}
-                                    </span>
+<TablaModulo
+    etiqueta="Lotes registrados"
+    ancho-minimo="740px"
+>
+    <thead>
+        <tr>
+            <th>Medicamento / lote</th>
+            <th>Vencimiento</th>
+            <th>Bodega</th>
+            <th>{{ esCesfam ? 'Dispensación' : 'Vitrina' }}</th>
+            <th v-if="stockOtrasUbicaciones > 0">Otras</th>
+            <th>Total</th>
+            <th>Detalle</th>
+        </tr>
+    </thead>
 
-                                    <small class="unidad">unidades</small>
-                                </td>
+    <tbody>
+        <tr
+            v-for="lote in lotesPaginados"
+            :key="lote.id"
+        >
+            <td>
+                <div class="lote-producto-compacto">
+                    <div class="medicamento-icono">
+                        <svg viewBox="0 0 24 24">
+                            <path :d="iconos.medicamento"/>
+                        </svg>
+                    </div>
 
-                                <td v-if="stockOtrasUbicaciones > 0">
-                                    {{ numero(lote.stock_otras_ubicaciones) }}
-                                </td>
+                    <div class="lote-producto-texto">
+                        <button
+                            type="button"
+                            class="lote-nombre-enlace"
+                            @click="abrirFichaLote(lote)"
+                        >
+                            {{ lote.medicamento?.nombre
+                                || 'Sin medicamento' }}
+                        </button>
 
-                                <td>
-                                    <strong class="existencia">
-                                        {{ numero(lote.cantidad_disponible) }}
-                                    </strong>
+                        <small>
+                            {{
+                                [
+                                    lote.medicamento?.concentracion,
+                                    lote.medicamento?.forma_farmaceutica
+                                ].filter(Boolean).join(' · ')
+                            }}
+                        </small>
 
-                                    <small class="unidad">unidades</small>
+                        <small v-if="lote.medicamento?.laboratorio">
+                            {{ lote.medicamento.laboratorio }}
+                        </small>
 
-                                    <small
-                                        v-if="Number(lote.diferencia_stock) !== 0"
-                                        class="error"
-                                    >
-                                        Requiere revisión
-                                    </small>
-                                </td>
+                        <small class="lote-identificador">
+                            {{ lote.numero_lote }}
+                        </small>
+                    </div>
+                </div>
+            </td>
 
-                                <td>
-                                    <EstadoModulo :texto="estadoLote(lote).texto" :tipo="({vigente: 'success', proximo_vencer: 'warning', vencido: 'danger'})[lote.estado_vencimiento] || 'neutral'" />
+            <td>
+                <div class="lote-vencimiento-compacto">
+                    <strong>
+                        {{ fecha(lote.fecha_vencimiento) }}
+                    </strong>
 
-                                    <small
-                                        v-if="lote.medicamento?.activo === false"
-                                        class="unidad"
-                                    >
-                                        Medicamento inactivo
-                                    </small>
-                                </td>
-                            </tr>
+                    <EstadoModulo
+                        :texto="estadoLote(lote).texto"
+                        :tipo="({
+                            vigente: 'success',
+                            proximo_vencer: 'warning',
+                            vencido: 'danger'
+                        })[lote.estado_vencimiento] || 'neutral'"
+                    />
 
-                            <tr v-if="lotesFiltrados.length === 0">
-                                <td
-                                    :colspan="stockOtrasUbicaciones > 0
-                                        ? 11
-                                        : 10"
-                                >
-                                    <div class="sin-resultados">
-                                        <div class="icono-seccion">
-                                            <svg viewBox="0 0 24 24">
-                                                <path :d="iconos.inventario" />
-                                            </svg>
-                                        </div>
+                    <small
+                        v-if="lote.medicamento?.activo === false"
+                        class="error"
+                    >
+                        Medicamento inactivo
+                    </small>
+                </div>
+            </td>
 
-                                        <strong>
-                                            {{ totalLotes === 0
-                                                ? 'No hay lotes registrados'
-                                                : 'No se encontraron resultados' }}
-                                        </strong>
+            <td>
+                <span
+                    class="stock-etiqueta"
+                    :class="{
+                        'stock-cero': Number(lote.stock_bodega) === 0
+                    }"
+                >
+                    {{ numero(lote.stock_bodega) }}
+                </span>
+            </td>
 
-                                        <p>
-                                            {{ totalLotes === 0
-                                                ? 'Registra un lote para comenzar.'
-                                                : 'Intenta modificar los filtros.' }}
-                                        </p>
+            <td>
+                <span
+                    class="stock-etiqueta"
+                    :class="{
+                        'stock-cero': Number(lote.stock_salida) === 0
+                    }"
+                >
+                    {{ numero(lote.stock_salida) }}
+                </span>
+            </td>
 
-                                        <button
-                                            v-if="totalLotes > 0"
-                                            type="button"
-                                            class="boton-secundario"
-                                            @click="limpiarFiltros"
-                                        >
-                                            Limpiar filtros
-                                        </button>
-                                    </div>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </TablaModulo>
+            <td v-if="stockOtrasUbicaciones > 0">
+                {{ numero(lote.stock_otras_ubicaciones) }}
+            </td>
+
+            <td>
+                <strong class="existencia">
+                    {{ numero(lote.cantidad_disponible) }}
+                </strong>
+
+                <small
+                    v-if="Number(lote.diferencia_stock) !== 0"
+                    class="error"
+                >
+                    Requiere revisión
+                </small>
+            </td>
+
+            <td>
+                <button
+                    type="button"
+                    class="lote-boton-detalle"
+                    title="Ver detalle del lote"
+                    aria-label="Ver detalle del lote"
+                    @click="abrirFichaLote(lote)"
+                >
+                    <svg viewBox="0 0 24 24">
+                        <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/>
+                        <circle cx="12" cy="12" r="3"/>
+                    </svg>
+                </button>
+            </td>
+        </tr>
+
+        <tr v-if="lotesFiltrados.length === 0">
+            <td :colspan="stockOtrasUbicaciones > 0 ? 7 : 6">
+                <div class="sin-resultados">
+                    <div class="icono-seccion">
+                        <svg viewBox="0 0 24 24">
+                            <path :d="iconos.inventario"/>
+                        </svg>
+                    </div>
+
+                    <strong>
+                        {{ totalLotes === 0
+                            ? 'No hay lotes registrados'
+                            : 'No se encontraron resultados' }}
+                    </strong>
+
+                    <p>
+                        {{ totalLotes === 0
+                            ? 'Registra un lote para comenzar.'
+                            : 'Intenta modificar los filtros.' }}
+                    </p>
+
+                    <button
+                        v-if="totalLotes > 0"
+                        type="button"
+                        class="boton-secundario"
+                        @click="limpiarFiltros"
+                    >
+                        Limpiar filtros
+                    </button>
+                </div>
+            </td>
+        </tr>
+    </tbody>
+</TablaModulo>
+
+    </div>
+</div>
 
                 <PaginacionModulo v-model:registrosPorPagina="registrosPorPagina" :pagina-actual="paginaActual" :total-paginas="totalPaginas" :total-registros="lotesFiltrados.length" :primer-registro="primerRegistro" :ultimo-registro="ultimoRegistro" @cambiar-pagina="paginaActual = $event" />
             </section>
@@ -1073,7 +1338,140 @@ function guardarLote() {
                 </div>
             </section>
         </div>
-    </FarmaLayout>
+
+<FichaDetalle
+    :abierto="!!loteConsultado"
+    titulo="Ficha del lote"
+    :descripcion="loteConsultado?.medicamento?.nombre || ''"
+    :codigo="loteConsultado?.numero_lote || ''"
+    @cerrar="cerrarFichaLote"
+>
+    <div
+        v-if="loteConsultado"
+        class="lote-ficha-contenido"
+    >
+        <section class="lote-ficha-seccion">
+            <h3>Información farmacéutica</h3>
+
+            <div class="lote-ficha-grid">
+                <div>
+                    <small>Nombre comercial</small>
+                    <strong>{{ loteConsultado.medicamento?.nombre || '—' }}</strong>
+                </div>
+
+                <div>
+                    <small>Principio activo</small>
+                    <strong>{{ loteConsultado.medicamento?.principio_activo || '—' }}</strong>
+                </div>
+
+                <div>
+                    <small>Grupo terapéutico</small>
+                    <strong>{{ loteConsultado.medicamento?.grupo_terapeutico || 'Sin clasificar' }}</strong>
+                </div>
+
+                <div>
+                    <small>Laboratorio</small>
+                    <strong>{{ loteConsultado.medicamento?.laboratorio || 'Sin identificar' }}</strong>
+                </div>
+
+                <div>
+                    <small>Concentración</small>
+                    <strong>{{ loteConsultado.medicamento?.concentracion || '—' }}</strong>
+                </div>
+
+                <div>
+                    <small>Forma farmacéutica</small>
+                    <strong>{{ loteConsultado.medicamento?.forma_farmaceutica || '—' }}</strong>
+                </div>
+
+                <div>
+                    <small>Presentación</small>
+                    <strong>{{ textoPresentacion(loteConsultado.medicamento) || '—' }}</strong>
+                </div>
+
+                <div>
+                    <small>Código del medicamento</small>
+                    <strong>{{ loteConsultado.medicamento?.codigo || '—' }}</strong>
+                </div>
+            </div>
+        </section>
+
+        <section class="lote-ficha-seccion">
+            <h3>Trazabilidad del lote</h3>
+
+            <div class="lote-ficha-grid">
+                <div>
+                    <small>Código interno</small>
+                    <strong>{{ loteConsultado.codigo_interno || '—' }}</strong>
+                </div>
+
+                <div>
+                    <small>Número de lote</small>
+                    <strong>{{ loteConsultado.numero_lote }}</strong>
+                </div>
+
+                <div>
+                    <small>Fecha de recepción</small>
+                    <strong>{{ fecha(loteConsultado.fecha_recepcion) }}</strong>
+                </div>
+
+                <div>
+                    <small>Fecha de vencimiento</small>
+                    <strong>{{ fecha(loteConsultado.fecha_vencimiento) }}</strong>
+                </div>
+
+                <div>
+                    <small>Cantidad inicial</small>
+                    <strong>{{ numero(loteConsultado.cantidad_inicial) }} unidades</strong>
+                </div>
+
+                <div>
+                    <small>Estado del lote</small>
+                    <EstadoModulo
+                        :texto="estadoLote(loteConsultado).texto"
+                        :tipo="({
+                            vigente: 'success',
+                            proximo_vencer: 'warning',
+                            vencido: 'danger'
+                        })[loteConsultado.estado_vencimiento] || 'neutral'"
+                    />
+                </div>
+            </div>
+        </section>
+
+        <section class="lote-ficha-seccion">
+            <h3>Existencias por ubicación</h3>
+
+            <div class="lote-ficha-grid">
+                <div
+                    v-for="stock in loteConsultado.stocks || []"
+                    :key="stock.id"
+                >
+                    <small>{{ stock.ubicacion?.nombre || 'Ubicación' }}</small>
+                    <strong>{{ numero(stock.cantidad) }} unidades</strong>
+                </div>
+
+                <div>
+                    <small>Existencias físicas</small>
+                    <strong>{{ numero(loteConsultado.cantidad_disponible) }} unidades</strong>
+                </div>
+
+                <div>
+                    <small>Existencias utilizables</small>
+                    <strong>{{ numero(loteConsultado.cantidad_utilizable) }} unidades</strong>
+                </div>
+            </div>
+
+            <p
+                v-if="Number(loteConsultado.diferencia_stock) !== 0"
+                class="error"
+            >
+                Se detectó una diferencia de existencias que requiere revisión.
+            </p>
+        </section>
+    </div>
+</FichaDetalle>
+</FarmaLayout>
 </template>
 
 <style scoped>
@@ -2071,4 +2469,379 @@ td small {
     }
 }
 
+</style>
+
+<style scoped>
+/* FC-LOTES-COMPACTO */
+
+.med-catalogo-distribucion {
+    --catalogo-pastel: #DCEBFA;
+    --catalogo-principal: #294E82;
+
+    display: grid;
+    grid-template-columns: 180px minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+    padding-top: 16px;
+}
+
+:global([data-entorno="cesfam"]) .med-catalogo-distribucion {
+    --catalogo-pastel: #EDE5F7;
+    --catalogo-principal: #594475;
+}
+
+.med-catalogo-sin-lateral {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.med-categorias-lateral {
+    background: #FFFFFF;
+    border: 1px solid #E5E7EB;
+    border-radius: 14px;
+    padding: 10px;
+    min-width: 0;
+}
+
+.med-categorias-titulo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 9px 14px;
+    color: #111827;
+    font-size: 14px;
+}
+
+.med-categorias-toggle,
+.med-categorias-mostrar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    border: 1px solid #E5E7EB;
+    border-radius: 9px;
+    background: #FFFFFF;
+    color: var(--catalogo-principal);
+    padding: 7px;
+    cursor: pointer;
+}
+
+.med-categoria-opcion {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    padding: 11px 9px;
+    margin-bottom: 3px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: transparent;
+    color: #374151;
+    text-align: left;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.med-categoria-opcion:hover {
+    background: #F8FAFC;
+}
+
+.med-categoria-opcion.seleccionada {
+    background: var(--catalogo-pastel);
+    color: var(--catalogo-principal);
+    font-weight: 800;
+}
+
+.med-categoria-opcion span {
+    flex: 1;
+    line-height: 1.4;
+}
+
+.med-categoria-opcion small {
+    flex-shrink: 0;
+    min-width: 23px;
+    padding: 3px 5px;
+    background: #F1F5F9;
+    border-radius: 6px;
+    text-align: center;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.med-categoria-opcion.seleccionada small {
+    background: #FFFFFF;
+}
+
+.med-categoria-opcion svg,
+.med-categorias-toggle svg,
+.med-categorias-mostrar svg {
+    flex-shrink: 0;
+    width: 17px;
+    height: 17px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.med-catalogo-contenido {
+    min-width: 0;
+}
+
+.med-catalogo-barra {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.med-catalogo-seleccion {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.med-catalogo-seleccion strong {
+    font-size: 15px;
+    font-weight: 800;
+    color: #111827;
+}
+
+.med-catalogo-seleccion small {
+    font-size: 12px;
+    color: #4B5563;
+}
+
+.med-catalogo-filtros {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+.med-catalogo-filtros select {
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    padding: 9px 12px;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    background: #FFFFFF;
+    color: #374151;
+    font-size: 12px;
+}
+
+.med-laboratorio-catalogo,
+.med-presentacion-catalogo {
+    display: block;
+    font-size: 11px;
+    line-height: 1.6;
+    color: #4B5563;
+}
+
+.med-laboratorio-catalogo {
+    font-weight: 700;
+}
+
+@media (max-width: 550px) {
+    .med-catalogo-filtros {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.med-catalogo-distribucion {
+    gap: 12px;
+    width: 100%;
+    min-width: 0;
+    align-items: start;
+}
+
+.med-catalogo-sin-lateral {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.med-catalogo-contenido {
+    width: 100%;
+    min-width: 0;
+}
+
+.med-categorias-lateral {
+    padding: 8px;
+}
+
+.med-categoria-opcion {
+    font-size: 12px;
+    padding: 10px 7px;
+}
+
+.lotes-filtros-integrados {
+    min-width: 0;
+    margin-bottom: 14px;
+}
+
+.lotes-filtros-integrados :deep(input),
+.lotes-filtros-integrados :deep(select) {
+    max-width: 100%;
+    min-width: 0;
+}
+
+.lote-producto-compacto {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 165px;
+}
+
+.lote-producto-compacto .medicamento-icono {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+}
+
+.lote-producto-texto {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+}
+
+.lote-nombre-enlace {
+    background: transparent;
+    border: 0;
+    padding: 0;
+    font-weight: 800;
+    font-size: 13px;
+    color: #111827;
+    text-align: left;
+    cursor: pointer;
+}
+
+.lote-nombre-enlace:hover {
+    text-decoration: underline;
+    color: var(--catalogo-principal);
+}
+
+.lote-producto-texto small {
+    font-size: 11px;
+    color: #4B5563;
+    line-height: 1.4;
+}
+
+.lote-identificador {
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.lote-vencimiento-compacto {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+}
+
+.lote-vencimiento-compacto strong {
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.med-catalogo-contenido :deep(th),
+.med-catalogo-contenido :deep(td) {
+    padding: 12px 10px !important;
+}
+
+.lote-boton-detalle {
+    width: 34px;
+    height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #E2E8F0;
+    border-radius: 9px;
+    background: #FFFFFF;
+    color: var(--catalogo-principal);
+    cursor: pointer;
+}
+
+.lote-boton-detalle:hover {
+    background: var(--catalogo-pastel);
+}
+
+.lote-boton-detalle svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.lote-ficha-contenido {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.lote-ficha-seccion {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 14px;
+    overflow: hidden;
+}
+
+.lote-ficha-seccion h3 {
+    margin: 0;
+    padding: 14px 16px;
+    background: #DCEBFA;
+    font-size: 15px;
+    color: #111827;
+}
+
+:global([data-entorno="cesfam"]) .lote-ficha-seccion h3 {
+    background: #EDE5F7;
+}
+
+.lote-ficha-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    padding: 16px;
+}
+
+.lote-ficha-grid > div {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 12px;
+    border: 1px solid #E5E7EB;
+    border-radius: 10px;
+    background: #FFFFFF;
+    overflow-wrap: anywhere;
+}
+
+.lote-ficha-grid small {
+    font-size: 12px;
+    color: #4B5563;
+}
+
+.lote-ficha-grid strong {
+    font-size: 14px;
+    color: #111827;
+}
+
+@media (max-width: 650px) {
+    .med-catalogo-distribucion {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .med-categorias-lateral {
+        max-height: 220px;
+        overflow-y: auto;
+    }
+
+    .lote-ficha-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
 </style>

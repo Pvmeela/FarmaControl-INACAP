@@ -11,6 +11,9 @@ class Medicamento extends Model
     protected $fillable = [
         'nombre',
         'principio_activo',
+        'grupo_terapeutico',
+        'laboratorio',
+        'tipo_producto',
         'concentracion',
         'forma_farmaceutica',
         'presentacion',

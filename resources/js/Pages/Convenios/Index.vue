@@ -561,12 +561,6 @@ function estadoPaciente(p) {
                                 <option value="" disabled>
                                     Seleccionar documento
                                 </option>
-                                <option value="tne">
-                                    Tarjeta Nacional Estudiantil (TNE)
-                                </option>
-                                <option value="credencial_estudiantil">
-                                    Credencial estudiantil
-                                </option>
                                 <option value="tne_o_credencial">
                                     TNE o credencial estudiantil
                                 </option>

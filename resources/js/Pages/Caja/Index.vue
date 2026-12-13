@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3'
 import FarmaLayout from '@/Layouts/FarmaLayout.vue'
 import EncabezadoModulo from '@/Components/EncabezadoModulo.vue'
@@ -45,6 +45,9 @@ const props = defineProps({
 })
 
 const page = usePage()
+
+// FC-CAJA-MEJORADA
+const confirmarCierre = ref(false)
 
 const apertura = useForm({
     monto_apertura: '',
@@ -97,7 +100,11 @@ const pagos = computed(() => [
     }
 ])
 
-const datosPagos = computed(() => pagos.value.map(pago => ({ etiqueta: pago.nombre, valor: Number(pago.total), clave: pago.nombre })))
+const datosPagos = computed(() => pagos.value
+    .filter(pago =>
+        pago.nombre !== 'Transferencia' ||
+        Number(pago.total) > 0
+    ).map(pago => ({ etiqueta: pago.nombre, valor: Number(pago.total), clave: pago.nombre })))
 
 function moneda(valor) {
     return new Intl.NumberFormat('es-CL', {
@@ -112,6 +119,7 @@ function fecha(valor) {
     if (!valor) return '—'
 
     return new Intl.DateTimeFormat('es-CL', {
+        timeZone: 'America/Santiago',
         dateStyle: 'short',
         timeStyle: 'short'
     }).format(new Date(valor))
@@ -125,16 +133,34 @@ function abrirCaja() {
     })
 }
 
+const cierreValido = computed(() =>
+    cierre.efectivo_declarado !== '' &&
+    Number.isFinite(Number(cierre.efectivo_declarado)) &&
+    Number(cierre.efectivo_declarado) >= 0 &&
+    Number(cierre.efectivo_declarado) <= 999999999999.99 &&
+    (diferencia.value === 0 ||
+        cierre.observaciones.trim().length > 0)
+)
+
 function cerrarCaja() {
     if (!props.cajaActual || cierre.processing) return
 
-    if (!window.confirm(
-        '¿Confirmas el cierre de caja? Esta operación finalizará la jornada.'
-    )) return
+    if (!cierreValido.value) return
+
+    if (!confirmarCierre.value) {
+        confirmarCierre.value = true
+        return
+    }
 
     cierre.post(`/caja/${props.cajaActual.id}/cerrar`, {
         preserveScroll: true,
-        onSuccess: () => cierre.reset()
+        onSuccess: () => {
+            confirmarCierre.value = false
+            cierre.reset()
+        },
+        onError: () => {
+            confirmarCierre.value = false
+        }
     })
 }
 </script>
@@ -355,6 +381,8 @@ function cerrarCaja() {
                                     id="efectivo-declarado"
                                     placeholder="Ej. 35.000"
                                     v-model="cierre.efectivo_declarado"
+        :disabled="cierre.processing"
+        @input="confirmarCierre = false"
                                     type="number"
                                     min="0"
                                     max="999999999999.99"
@@ -375,11 +403,20 @@ function cerrarCaja() {
                             <div class="caja-campo">
                                 <label for="observaciones-cierre">
                                     Observaciones del cierre
+        <span
+            v-if="cierre.efectivo_declarado !== '' && diferencia !== 0"
+            class="caja-obligatorio"
+        >
+            *
+        </span>
                                 </label>
 
                                 <textarea
                                     id="observaciones-cierre"
                                     v-model="cierre.observaciones"
+        :required="cierre.efectivo_declarado !== '' && diferencia !== 0"
+        :disabled="cierre.processing"
+        @input="confirmarCierre = false"
                                     rows="3"
                                     maxlength="1000"
                                     placeholder="Ej. Cierre sin diferencias"
@@ -397,14 +434,47 @@ function cerrarCaja() {
                                 {{ cierre.errors.caja }}
                             </p>
 
-                            <button
+
+<div
+    v-if="confirmarCierre"
+    class="caja-confirmacion"
+    role="status"
+>
+    <strong>¿Finalizar la jornada?</strong>
+
+    <p>
+        Se registrarán los totales de ventas,
+        el efectivo declarado y la diferencia de caja.
+        Esta caja no podrá recibir nuevas ventas.
+    </p>
+
+    <div class="caja-confirmacion-datos">
+        <span>Efectivo declarado</span>
+        <strong>{{ moneda(cierre.efectivo_declarado) }}</strong>
+
+        <span>Diferencia</span>
+        <strong>{{ moneda(diferencia) }}</strong>
+    </div>
+
+    <button
+        type="button"
+        class="caja-cancelar-cierre"
+        :disabled="cierre.processing"
+        @click="confirmarCierre = false"
+    >
+        Cancelar cierre
+    </button>
+</div>
+
+<button
                                 type="submit"
                                 class="fc-btn fc-btn-primary caja-boton"
-                                :disabled="cierre.processing"
+                                :disabled="cierre.processing || !cierreValido"
+
                             >
                                 {{ cierre.processing
                                     ? 'Cerrando caja...'
-                                    : 'Confirmar cierre de caja' }}
+                                    : confirmarCierre ? 'Finalizar jornada' : 'Confirmar cierre de caja' }}
                             </button>
                         </form>
                     </FormularioIntegrado>
@@ -826,4 +896,62 @@ function cerrarCaja() {
 }
 
 
+</style>
+
+
+<style scoped>
+/* FC-CAJA-MEJORADA */
+
+.caja-obligatorio {
+    color: #B91C1C;
+    font-weight: 800;
+}
+
+.caja-confirmacion {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+    border: 1px solid #A9C9ED;
+    border-radius: 14px;
+    background: #F4F8FD;
+}
+
+.caja-confirmacion > strong {
+    color: #111827;
+    font-size: 15px;
+    font-weight: 800;
+}
+
+.caja-confirmacion p {
+    color: #4B5563;
+    font-size: 13px;
+    line-height: 1.6;
+    margin: 0;
+}
+
+.caja-confirmacion-datos {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 10px;
+    padding: 12px;
+    border-radius: 10px;
+    background: #FFFFFF;
+    font-size: 13px;
+    color: #374151;
+}
+
+.caja-cancelar-cierre {
+    padding: 10px 14px;
+    border: 1px solid #A9C9ED;
+    border-radius: 10px;
+    background: #FFFFFF;
+    color: #294E82;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.caja-cancelar-cierre:hover {
+    background: #DCEBFA;
+}
 </style>

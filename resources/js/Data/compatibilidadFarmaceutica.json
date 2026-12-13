@@ -1,0 +1,327 @@
+{
+    "Comprimido": {
+        "concentraciones": [
+            "mg",
+            "g",
+            "mcg",
+            "UI"
+        ],
+        "presentaciones": [
+            "Caja",
+            "Blíster",
+            "Frasco",
+            "Unidad"
+        ],
+        "contenidos": [
+            "comprimidos"
+        ]
+    },
+    "Comprimido recubierto": {
+        "concentraciones": [
+            "mg",
+            "g",
+            "mcg",
+            "UI"
+        ],
+        "presentaciones": [
+            "Caja",
+            "Blíster",
+            "Frasco",
+            "Unidad"
+        ],
+        "contenidos": [
+            "comprimidos"
+        ]
+    },
+    "Cápsula": {
+        "concentraciones": [
+            "mg",
+            "g",
+            "mcg",
+            "UI"
+        ],
+        "presentaciones": [
+            "Caja",
+            "Blíster",
+            "Frasco",
+            "Unidad"
+        ],
+        "contenidos": [
+            "capsulas"
+        ]
+    },
+    "Jarabe": {
+        "concentraciones": [
+            "mg/mL",
+            "mg/5 mL",
+            "g/L",
+            "mcg/mL",
+            "UI/mL",
+            "%"
+        ],
+        "presentaciones": [
+            "Frasco"
+        ],
+        "contenidos": [
+            "mL",
+            "L"
+        ]
+    },
+    "Suspensión": {
+        "concentraciones": [
+            "mg/mL",
+            "mg/5 mL",
+            "g/L",
+            "mcg/mL",
+            "UI/mL",
+            "%"
+        ],
+        "presentaciones": [
+            "Frasco",
+            "Sobre"
+        ],
+        "contenidos": [
+            "mL",
+            "L",
+            "sobres"
+        ]
+    },
+    "Solución oral": {
+        "concentraciones": [
+            "mg/mL",
+            "mg/5 mL",
+            "g/L",
+            "mcg/mL",
+            "UI/mL",
+            "%"
+        ],
+        "presentaciones": [
+            "Frasco",
+            "Frasco gotario",
+            "Ampolla"
+        ],
+        "contenidos": [
+            "mL",
+            "L"
+        ]
+    },
+    "Solución inyectable": {
+        "concentraciones": [
+            "mg/mL",
+            "mg/5 mL",
+            "g/L",
+            "mcg/mL",
+            "UI/mL",
+            "%",
+            "mg/ampolla",
+            "mg/vial",
+            "UI/vial"
+        ],
+        "presentaciones": [
+            "Ampolla",
+            "Vial",
+            "Bolsa",
+            "Jeringa prellenada"
+        ],
+        "contenidos": [
+            "mL",
+            "L",
+            "ampollas",
+            "unidades"
+        ]
+    },
+    "Solución tópica": {
+        "concentraciones": [
+            "mg/mL",
+            "mg/5 mL",
+            "g/L",
+            "mcg/mL",
+            "UI/mL",
+            "%"
+        ],
+        "presentaciones": [
+            "Frasco",
+            "Frasco gotario",
+            "Envase"
+        ],
+        "contenidos": [
+            "mL",
+            "L"
+        ]
+    },
+    "Gotas": {
+        "concentraciones": [
+            "mg/mL",
+            "mg/5 mL",
+            "g/L",
+            "mcg/mL",
+            "UI/mL",
+            "%"
+        ],
+        "presentaciones": [
+            "Frasco gotario",
+            "Frasco"
+        ],
+        "contenidos": [
+            "mL"
+        ]
+    },
+    "Crema": {
+        "concentraciones": [
+            "%",
+            "mg/g",
+            "mcg/g",
+            "UI/g"
+        ],
+        "presentaciones": [
+            "Tubo",
+            "Pote",
+            "Envase"
+        ],
+        "contenidos": [
+            "g",
+            "kg"
+        ]
+    },
+    "Gel": {
+        "concentraciones": [
+            "%",
+            "mg/g",
+            "mcg/g",
+            "UI/g"
+        ],
+        "presentaciones": [
+            "Tubo",
+            "Pote",
+            "Envase"
+        ],
+        "contenidos": [
+            "g",
+            "kg"
+        ]
+    },
+    "Ungüento": {
+        "concentraciones": [
+            "%",
+            "mg/g",
+            "mcg/g",
+            "UI/g"
+        ],
+        "presentaciones": [
+            "Tubo",
+            "Pote",
+            "Envase"
+        ],
+        "contenidos": [
+            "g",
+            "kg"
+        ]
+    },
+    "Polvo": {
+        "concentraciones": [
+            "mg",
+            "g",
+            "mcg",
+            "UI",
+            "mg/g",
+            "mg/vial",
+            "UI/vial",
+            "mg/5 mL"
+        ],
+        "presentaciones": [
+            "Sobre",
+            "Frasco",
+            "Caja",
+            "Vial"
+        ],
+        "contenidos": [
+            "g",
+            "mg",
+            "kg",
+            "sobres",
+            "unidades"
+        ]
+    },
+    "Inhalador": {
+        "concentraciones": [
+            "mcg/dosis",
+            "mg/dosis",
+            "mcg",
+            "mg"
+        ],
+        "presentaciones": [
+            "Inhalador",
+            "Envase"
+        ],
+        "contenidos": [
+            "dosis"
+        ]
+    },
+    "Aerosol": {
+        "concentraciones": [
+            "mcg/dosis",
+            "mg/dosis",
+            "mg/mL",
+            "mg/5 mL",
+            "g/L",
+            "mcg/mL",
+            "UI/mL",
+            "%"
+        ],
+        "presentaciones": [
+            "Envase",
+            "Frasco"
+        ],
+        "contenidos": [
+            "dosis",
+            "mL"
+        ]
+    },
+    "Supositorio": {
+        "concentraciones": [
+            "mg",
+            "g",
+            "mcg",
+            "UI"
+        ],
+        "presentaciones": [
+            "Caja",
+            "Blíster",
+            "Unidad"
+        ],
+        "contenidos": [
+            "unidades"
+        ]
+    },
+    "Óvulo": {
+        "concentraciones": [
+            "mg",
+            "g",
+            "mcg",
+            "UI"
+        ],
+        "presentaciones": [
+            "Caja",
+            "Blíster",
+            "Unidad"
+        ],
+        "contenidos": [
+            "unidades"
+        ]
+    },
+    "Parche transdérmico": {
+        "concentraciones": [
+            "mg",
+            "mcg/h",
+            "mg/24 h"
+        ],
+        "presentaciones": [
+            "Caja",
+            "Sobre",
+            "Unidad"
+        ],
+        "contenidos": [
+            "unidades"
+        ]
+    }
+}

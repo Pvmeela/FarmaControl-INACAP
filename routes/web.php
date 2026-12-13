@@ -521,6 +521,12 @@ Route::middleware([
             'index'
         ])->name('ventas.index');
 
+        Route::post('/ventas/buscar-paciente', [
+            VentaController::class,
+            'buscarPaciente'
+        ])->middleware('throttle:30,1')
+          ->name('ventas.buscar-paciente');
+
         // Registrar venta simulada.
 
         Route::post('/ventas', [
@@ -745,6 +751,16 @@ Route::middleware([
                 'rol:Administrador,Quimico Farmaceutico,Tecnico en Farmacia'
             )
             ->name('dispensaciones.index');
+
+        Route::post('/dispensaciones/buscar-paciente', [
+            DispensacionController::class,
+            'buscarPaciente'
+        ])
+            ->middleware([
+                'rol:Administrador,Quimico Farmaceutico,Tecnico en Farmacia',
+                'throttle:30,1',
+            ])
+            ->name('dispensaciones.buscar-paciente');
 
         // Registrar dispensaciones.
 

@@ -25,9 +25,49 @@ class DispensacionController extends Controller
     |--------------------------------------------------------------------------
     */
 
-    public function index()
+
+    public function buscarPaciente(Request $request)
     {
-        $pacientes = Paciente::where('activo', true)
+        $request->validate([
+            'rut' => ['required', 'string', 'max:20'],
+        ]);
+
+        $limpio = strtoupper(preg_replace(
+            '/[.\-\s]/', '', $request->rut
+        ));
+
+        if (!preg_match('/^[0-9]{1,8}[0-9K]$/', $limpio)) {
+            throw ValidationException::withMessages([
+                'rut' => 'Ingresa un RUT válido.',
+            ]);
+        }
+
+        $numero = ltrim(substr($limpio, 0, -1), '0');
+        $dv = substr($limpio, -1);
+        $suma = 0;
+        $factor = 2;
+
+        foreach (str_split(strrev($numero)) as $digito) {
+            $suma += (int) $digito * $factor;
+            $factor = $factor === 7 ? 2 : $factor + 1;
+        }
+
+        $resultado = 11 - ($suma % 11);
+        $esperado = match ($resultado) {
+            11 => '0',
+            10 => 'K',
+            default => (string) $resultado,
+        };
+
+        if ($numero === '' || $dv !== $esperado) {
+            throw ValidationException::withMessages([
+                'rut' => 'El RUT ingresado no es válido.',
+            ]);
+        }
+
+        $rut = $numero . '-' . $dv;
+
+        $pacientes = Paciente::where('activo', true)->where('rut', $rut)
             ->with([
                 'programas' => function ($consulta) {
                     $consulta
@@ -50,18 +90,25 @@ class DispensacionController extends Controller
             ->orderBy('apellidos')
             ->get();
 
+        $paciente = $pacientes->first();
+
+        if (!$paciente) {
+            return response()->json([
+                'message' => 'No se encontró un paciente activo con ese RUT.',
+            ], 404)->header('Cache-Control', 'private, no-store');
+        }
+
         $recetas = Receta::with([
             'paciente',
             'detalles.medicamento',
         ])
+            ->where('paciente_id', $paciente->id)
+            ->where('estado', 'vigente')
+            ->whereDate('fecha_emision', '<=', Carbon::today())
+            ->whereDate('fecha_vencimiento', '>=', Carbon::today())
             ->orderByDesc('fecha_emision')
             ->orderByDesc('id')
             ->get();
-
-        $medicamentos = Medicamento::where('activo', true)
-            ->orderBy('nombre')
-            ->get();
-
 
         $servicioSaldo = app(SaldoRecetaService::class);
 
@@ -88,6 +135,25 @@ class DispensacionController extends Controller
                 );
             }
         }
+
+
+
+        return response()->json([
+            'paciente' => $paciente,
+            'recetas' => $recetas,
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
+    public function index()
+    {
+        $pacientes = collect();
+
+        $recetas = collect();
+
+        $medicamentos = Medicamento::where('activo', true)
+            ->orderBy('nombre')
+            ->get();
+
 
         $stockDisponible = DB::table('stock_ubicaciones as stock')
             ->join('lotes as lote', 'lote.id', '=', 'stock.lote_id')

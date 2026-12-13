@@ -1,4 +1,5 @@
 <script setup>
+import { watch as watchNotificacion } from 'vue'
 import AlertaModulo from '@/Components/AlertaModulo.vue'
 import EstadoModulo from '@/Components/EstadoModulo.vue'
 import TablaModulo from '@/Components/TablaModulo.vue'
@@ -32,6 +33,18 @@ const mostrarContrasena = ref(false)
 const usuarioEnEdicion = ref(null)
 const formularioRef = ref(null)
 const mensajeExito = ref('')
+
+// FC-NOTIFICACION-LOCAL
+watchNotificacion(mensajeExito, mensaje => {
+    if (!mensaje) return
+
+    window.dispatchEvent(new CustomEvent('fc:notificacion', {
+        detail: {
+            mensaje,
+            tipo: 'success',
+        },
+    }))
+})
 const mensajeError = ref('')
 const cambiandoEstadoId = ref(null)
 

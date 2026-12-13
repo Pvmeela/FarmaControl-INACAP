@@ -1,4 +1,5 @@
 <script setup>
+import axiosBusquedaPaciente from 'axios'
 import AlertaModulo from '@/Components/AlertaModulo.vue'
 import EstadoModulo from '@/Components/EstadoModulo.vue'
 import FiltrosModulo from '@/Components/FiltrosModulo.vue'
@@ -153,8 +154,79 @@ function textoPresentacion(m) {
     ].filter(Boolean).join(' · ')
 }
 
+// FC-BUSQUEDA-PACIENTE-RUT
+
+const rutBusqueda = ref('')
+const pacienteEncontrado = ref(null)
+const recetasEncontradas = ref([])
+const beneficiosEncontrados = ref([])
+const buscandoPaciente = ref(false)
+const errorBusquedaPaciente = ref('')
+
+let solicitudPaciente = 0
+
+function quitarPaciente() {
+    solicitudPaciente++
+    buscandoPaciente.value = false
+    pacienteEncontrado.value = null
+    recetasEncontradas.value = []
+    beneficiosEncontrados.value = []
+    rutBusqueda.value = ''
+    errorBusquedaPaciente.value = ''
+    form.paciente_id = ''
+    cambiarPaciente()
+}
+
+async function buscarPacientePorRut() {
+    const rut = rutBusqueda.value.trim()
+
+    if (!rut || buscandoPaciente.value || form.processing) {
+        return
+    }
+
+    quitarPaciente()
+    rutBusqueda.value = rut
+
+    const solicitud = ++solicitudPaciente
+
+    buscandoPaciente.value = true
+
+    try {
+        const { data } = await axiosBusquedaPaciente.post(
+            '/ventas/buscar-paciente',
+            { rut },
+            { headers: { Accept: 'application/json' } }
+        )
+
+        if (solicitud !== solicitudPaciente) return
+
+        pacienteEncontrado.value = data.paciente
+        recetasEncontradas.value = data.recetas || []
+        beneficiosEncontrados.value = data.beneficios || []
+
+        form.paciente_id = data.paciente.id
+        rutBusqueda.value = data.paciente.rut
+
+        cambiarPaciente()
+
+    } catch (error) {
+        if (solicitud !== solicitudPaciente) return
+
+        errorBusquedaPaciente.value =
+            error.response?.status === 429
+                ? 'Demasiadas búsquedas. Intenta nuevamente en un minuto.'
+                : error.response?.data?.message ||
+                    'No fue posible consultar al paciente.'
+
+    } finally {
+        if (solicitud === solicitudPaciente) {
+            buscandoPaciente.value = false
+        }
+    }
+}
+
 const recetasPaciente = computed(() =>
-    props.recetas.filter(r =>
+    recetasEncontradas.value.filter(r =>
         form.paciente_id &&
         String(r.paciente_id) === String(form.paciente_id)
     )
@@ -174,7 +246,10 @@ function detalleReceta(id) {
 
 
 const beneficiosPaciente = computed(() =>
-    props.beneficios.filter(beneficio => {
+    (pacienteEncontrado.value
+        ? beneficiosEncontrados.value
+        : props.beneficios
+    ).filter(beneficio => {
 
         if (beneficio.modalidad_acreditacion === 'directa') {
             return true
@@ -427,6 +502,10 @@ const unidadesSeleccionadas = computed(() =>
 // VALIDACIÓN DE VENTA
 
 const ventaValida = computed(() =>
+
+    ['efectivo', 'debito', 'credito'].includes(form.medio_pago) &&
+
+    (form.medio_pago !== 'efectivo' || efectivoSuficiente.value) &&
     form.items.length > 0 &&
 
     (!form.receta_id || Boolean(form.paciente_id)) &&
@@ -645,6 +724,9 @@ function registrarVenta() {
         preserveScroll: true,
 
         onSuccess: () => {
+            montoRecibido.value = ''
+            consultasMedicamentos.value.clear()
+            quitarPaciente()
             mostrarFormulario.value = false
             form.reset()
             form.items = [nuevoItem()]
@@ -675,6 +757,127 @@ function irHistorial() {
         block: 'start',
     })
 }
+
+// FC-MEDIOS-PAGO
+
+const mediosPagoVenta = [
+    {
+        valor: 'efectivo',
+        nombre: 'Efectivo',
+        icono: 'M3 5h18v14H3z M3 9a4 4 0 0 0 4-4 M17 5a4 4 0 0 0 4 4 M3 15a4 4 0 0 1 4 4 M17 19a4 4 0 0 1 4-4 M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
+    },
+    {
+        valor: 'debito',
+        nombre: 'Débito',
+        icono: 'M3 5h18v14H3z M3 10h18 M7 15h4',
+    },
+    {
+        valor: 'credito',
+        nombre: 'Crédito',
+        icono: 'M3 5h18v14H3z M3 10h18 M7 15h4 M15 15h2',
+    },
+]
+
+
+// FC-PUNTO-VENTA-COMPACTO
+
+const consultasMedicamentos = ref(new Map())
+const montoRecibido = ref('')
+
+function normalizarBusquedaVenta(valor) {
+    return String(valor ?? '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .trim()
+}
+
+function resultadosMedicamentosVenta(item, indice) {
+    const consulta = normalizarBusquedaVenta(
+        consultasMedicamentos.value.get(item)
+    )
+
+    if (!consulta) return []
+
+    const palabras = consulta.split(/\s+/)
+
+    return props.medicamentos.filter(m => {
+        const texto = normalizarBusquedaVenta([
+            m.nombre,
+            m.principio_activo,
+            m.codigo,
+            m.laboratorio,
+            m.concentracion,
+            m.forma_farmaceutica,
+            m.presentacion
+        ].filter(Boolean).join(' '))
+
+        return palabras.every(p => texto.includes(p)) &&
+            !medicamentoOcupado(m.id, indice) &&
+            Number(m.stock_vitrina) > 0
+    }).slice(0, 8)
+}
+
+function seleccionarMedicamentoVenta(item, medicamento) {
+    item.medicamento_id = medicamento.id
+    item.cantidad = 1
+
+    consultasMedicamentos.value.delete(item)
+}
+
+function cambiarMedicamentoVenta(item) {
+    item.medicamento_id = ''
+    item.cantidad = 1
+
+    consultasMedicamentos.value.delete(item)
+}
+
+function modificarCantidadVenta(item, diferencia) {
+    const cantidad = Number(item.cantidad || 1)
+    const limite = limiteCantidad(item)
+
+    if (limite < 1) return
+
+    item.cantidad = Math.max(
+        1,
+        Math.min(limite, cantidad + diferencia)
+    )
+}
+
+const recibidoCentavos = computed(() =>
+    Math.round(Number(montoRecibido.value || 0) * 100)
+)
+
+const efectivoSuficiente = computed(() =>
+    montoRecibido.value !== '' &&
+    Number.isSafeInteger(recibidoCentavos.value) &&
+    Number(montoRecibido.value) >= 0 &&
+    recibidoCentavos.value >= totalFinalCentavos.value
+)
+
+const vueltoCentavos = computed(() =>
+    Math.max(
+        0,
+        recibidoCentavos.value - totalFinalCentavos.value
+    )
+)
+
+const faltanteCentavos = computed(() =>
+    Math.max(
+        0,
+        totalFinalCentavos.value - recibidoCentavos.value
+    )
+)
+
+function dineroEfectivo(centavos) {
+    return new Intl.NumberFormat('es-CL', {
+        style: 'currency',
+        currency: 'CLP',
+        minimumFractionDigits: centavos % 100 === 0 ? 0 : 2,
+        maximumFractionDigits: 2
+    }).format(centavos / 100)
+}
+
 </script>
 
 <template>
@@ -720,7 +923,7 @@ function irHistorial() {
                         <path :d="iconos.agregar" />
                     </svg>
 
-                    REGISTRAR VENTA
+                    Registrar venta
                 </button>
             </div>
 </EncabezadoModulo>
@@ -830,18 +1033,42 @@ function irHistorial() {
 
                         <div class="campo">
                             <label for="medio-pago">Medio de pago</label>
-                            <select
-                                id="medio-pago"
-                                v-model="form.medio_pago"
-                                :disabled="form.processing"
-                                required
-                            >
-                                <option value="">Seleccionar medio de pago</option>
-                                <option value="efectivo">Efectivo</option>
-                                <option value="debito">Tarjeta de débito</option>
-                                <option value="credito">Tarjeta de crédito</option>
-                                <option value="transferencia">Transferencia</option>
-                            </select>
+
+<div class="venta-medios-pago"
+    role="group"
+    aria-label="Medio de pago">
+
+    <button
+        v-for="medio in mediosPagoVenta"
+        :key="medio.valor"
+        type="button"
+        class="venta-medio-pago"
+        :class="{
+            seleccionado: form.medio_pago === medio.valor
+        }"
+        :aria-pressed="form.medio_pago === medio.valor"
+        :disabled="form.processing"
+        @click="form.medio_pago = medio.valor"
+    >
+        <div class="venta-medio-icono">
+            <svg viewBox="0 0 24 24">
+                <path :d="medio.icono"/>
+            </svg>
+        </div>
+
+        <span>{{ medio.nombre }}</span>
+
+        <span class="venta-medio-check">
+            <svg
+                v-if="form.medio_pago === medio.valor"
+                viewBox="0 0 24 24"
+            >
+                <path d="m5 12 4 4L19 6"/>
+            </svg>
+        </span>
+    </button>
+</div>
+
                             <p v-if="form.errors.medio_pago" class="error">
                                 {{ form.errors.medio_pago }}
                             </p>
@@ -972,23 +1199,100 @@ function irHistorial() {
                             </div>
 
                                 <div class="campo">
-                                    <label for="paciente-venta">Paciente</label>
-                                    <select
-                                        id="paciente-venta"
-                                        v-model="form.paciente_id"
-                                        :class="{ 'fc-selector-vacio': !form.paciente_id }"
-                                        :disabled="form.processing"
-                                        @change="cambiarPaciente"
-                                    >
-                                        <option value="">Sin paciente asociado</option>
-                                        <option
-                                            v-for="p in pacientes"
-                                            :key="p.id"
-                                            :value="p.id"
-                                        >
-                                            {{ p.rut }} · {{ p.nombres }} {{ p.apellidos }}
-                                        </option>
-                                    </select>
+                                    <label for="paciente-venta">RUT del paciente</label>
+
+<div class="venta-buscador-paciente">
+
+    <div
+        v-if="!pacienteEncontrado"
+        class="venta-busqueda-rut"
+    >
+        <input
+            id="paciente-venta"
+            v-model="rutBusqueda"
+            type="text"
+            maxlength="20"
+            placeholder="Ej. 12.345.678-5"
+            autocomplete="off"
+            :disabled="buscandoPaciente || form.processing"
+            @keydown.enter.prevent="buscarPacientePorRut"
+            @input="errorBusquedaPaciente = ''"
+        />
+
+        <button
+            type="button"
+            class="venta-boton-buscar"
+            :disabled="
+                !rutBusqueda.trim() ||
+                buscandoPaciente ||
+                form.processing
+            "
+            @click="buscarPacientePorRut"
+        >
+            <svg viewBox="0 0 24 24">
+                <circle cx="11" cy="11" r="7"/>
+                <path d="m16 16 5 5"/>
+            </svg>
+
+            {{ buscandoPaciente ? 'Buscando...' : 'Buscar' }}
+        </button>
+    </div>
+
+    <div
+        v-if="pacienteEncontrado"
+        class="venta-paciente-identificado"
+    >
+        <div class="venta-paciente-icono">
+            <svg viewBox="0 0 24 24">
+                <circle cx="12" cy="8" r="4"/>
+                <path d="M4 21v-2a8 8 0 0 1 16 0v2"/>
+            </svg>
+        </div>
+
+        <div class="venta-paciente-datos">
+            <strong>
+                {{ pacienteEncontrado.nombres }}
+                {{ pacienteEncontrado.apellidos }}
+            </strong>
+
+            <small>{{ pacienteEncontrado.rut }}</small>
+
+            <small class="venta-paciente-confirmado">
+                Paciente identificado
+            </small>
+        </div>
+
+        <button
+            type="button"
+            class="venta-quitar-paciente"
+            aria-label="Quitar paciente"
+            title="Quitar paciente"
+            :disabled="form.processing"
+            @click="quitarPaciente"
+        >
+            <svg viewBox="0 0 24 24">
+                <path d="m6 6 12 12M18 6 6 18"/>
+            </svg>
+        </button>
+    </div>
+
+    <p
+        v-if="errorBusquedaPaciente"
+        class="error"
+        role="alert"
+    >
+        {{ errorBusquedaPaciente }}
+    </p>
+
+    <small
+        v-if="!pacienteEncontrado"
+        class="venta-paciente-ayuda"
+    >
+        Opcional para ventas sin paciente asociado.
+    </small>
+
+</div>
+
                                     <p v-if="form.errors.paciente_id" class="error">
                                         {{ form.errors.paciente_id }}
                                     </p>
@@ -1100,39 +1404,134 @@ function irHistorial() {
                                         <span class="obligatorio">*</span>
                                     </label>
 
-                                    <select
-                                        :id="`medicamento-${indice}`"
-                                        v-model="item.medicamento_id"
-                                        :disabled="form.processing"
-                                        required
-                                        :class="{
-                                            'input-error':
-                                                form.errors[
-                                                    `items.${indice}.medicamento_id`
-                                                ]
-                                        }"
-                                    >
-                                        <option value="">
-                                            Seleccionar medicamento
-                                        </option>
 
-                                        <option
-                                            v-for="medicamento in medicamentos"
-                                            :key="medicamento.id"
-                                            :value="medicamento.id"
-                                            :disabled="
-                                                medicamentoOcupado(
-                                                    medicamento.id,
-                                                    indice
-                                                )
-                                            "
-                                        >
-                                            {{ medicamento.nombre }}
-                                            ({{ medicamento.codigo }})
-                                            · Stock: {{ medicamento.stock_vitrina }}
-                                            {{ medicamento.es_controlado ? ' · Controlado' : medicamento.requiere_receta ? ' · Con receta' : '' }}
-                                        </option>
-                                    </select>
+<div class="pv-buscador">
+
+    <template v-if="!item.medicamento_id">
+
+        <div class="pv-busqueda">
+            <svg viewBox="0 0 24 24">
+                <path :d="iconos.buscar"/>
+            </svg>
+
+            <input
+                :id="`medicamento-${indice}`"
+                :value="consultasMedicamentos.get(item) || ''"
+                type="search"
+                placeholder="Nombre, principio activo o código..."
+                autocomplete="off"
+                :disabled="form.processing"
+                @input="consultasMedicamentos.set(item, $event.target.value)"
+                @keydown.enter.prevent
+            />
+        </div>
+
+        <div
+            v-if="consultasMedicamentos.get(item)?.trim()"
+            class="pv-resultados"
+        >
+            <button
+                v-for="medicamento in resultadosMedicamentosVenta(item, indice)"
+                :key="medicamento.id"
+                type="button"
+                class="pv-resultado"
+                :disabled="form.processing"
+                @click="seleccionarMedicamentoVenta(item, medicamento)"
+            >
+                <div class="pv-producto-icono">
+                    <svg viewBox="0 0 24 24">
+                        <path :d="iconos.medicamento"/>
+                    </svg>
+                </div>
+
+                <div class="pv-producto-datos">
+                    <strong>{{ medicamento.nombre }}</strong>
+
+                    <small>{{ textoPresentacion(medicamento) }}</small>
+
+                    <small v-if="medicamento.laboratorio">
+                        {{ medicamento.laboratorio }}
+                    </small>
+
+                    <small>{{ medicamento.codigo }}</small>
+
+                    <span class="pv-stock">
+                        {{ medicamento.stock_vitrina }} disponibles
+                    </span>
+
+                    <span
+                        v-if="medicamento.es_controlado || medicamento.requiere_receta"
+                        class="pv-receta"
+                    >
+                        {{ medicamento.es_controlado
+                            ? 'Medicamento controlado'
+                            : 'Requiere receta' }}
+                    </span>
+                </div>
+
+                <div class="pv-producto-precio">
+                    <strong>
+                        {{ Number(medicamento.precio_venta) > 0
+                            ? dinero(medicamento.precio_venta)
+                            : 'Sin precio' }}
+                    </strong>
+
+                    <span>+ Agregar</span>
+                </div>
+            </button>
+
+            <p
+                v-if="resultadosMedicamentosVenta(item, indice).length === 0"
+                class="pv-sin-resultados"
+            >
+                No se encontraron medicamentos disponibles.
+            </p>
+        </div>
+
+        <small v-else class="pv-ayuda">
+            Busca por nombre comercial, principio activo,
+            laboratorio o código.
+        </small>
+
+    </template>
+
+    <div v-else class="pv-seleccionado">
+
+        <div class="pv-producto-icono">
+            <svg viewBox="0 0 24 24">
+                <path :d="iconos.medicamento"/>
+            </svg>
+        </div>
+
+        <div class="pv-producto-datos">
+            <strong>
+                {{ medicamentoSeleccionado(item.medicamento_id)?.nombre }}
+            </strong>
+
+            <small>
+                {{ textoPresentacion(
+                    medicamentoSeleccionado(item.medicamento_id)
+                ) }}
+            </small>
+
+            <small>
+                {{ medicamentoSeleccionado(item.medicamento_id)?.codigo }}
+            </small>
+        </div>
+
+        <button
+            type="button"
+            class="pv-cambiar"
+            :disabled="form.processing"
+            @click="cambiarMedicamentoVenta(item)"
+        >
+            Cambiar
+        </button>
+
+    </div>
+
+</div>
+
 
                                     <p
                                         v-if="
@@ -1160,7 +1559,19 @@ function irHistorial() {
                                         <span class="obligatorio">*</span>
                                     </label>
 
-                                    <input
+
+<div class="pv-cantidad">
+
+    <button
+        type="button"
+        aria-label="Disminuir cantidad"
+        :disabled="form.processing || !item.medicamento_id || Number(item.cantidad) <= 1"
+        @click="modificarCantidadVenta(item, -1)"
+    >
+        −
+    </button>
+
+    <input
                                         :id="`cantidad-${indice}`"
                                         v-model.number="item.cantidad"
                                         :disabled="form.processing"
@@ -1176,6 +1587,18 @@ function irHistorial() {
                                                 ]
                                         }"
                                     />
+
+    <button
+        type="button"
+        aria-label="Aumentar cantidad"
+        :disabled="form.processing || !item.medicamento_id || Number(item.cantidad) >= limiteCantidad(item)"
+        @click="modificarCantidadVenta(item, 1)"
+    >
+        +
+    </button>
+
+</div>
+
 
                                     <p
                                         v-if="
@@ -1449,11 +1872,18 @@ function irHistorial() {
                             </div>
 
                             <div class="desglose-tributario">
-
                                 <div>
                                     <span>Subtotal antes del descuento</span>
                                     <strong>{{ dinero(totalCentavos / 100) }}</strong>
                                 </div>
+
+                                <div>
+                                    <span>Descuento {{ porcentajeBeneficio > 0 ? `(${porcentajeBeneficio} %)` : '' }}</span>
+                                    <strong class="fc-descuento-aplicado">
+                                        {{ descuentoPesos > 0 ? '−' : '' }}{{ dinero(descuentoPesos) }}
+                                    </strong>
+                                </div>
+
                                 <div>
                                     <span>Monto neto</span>
                                     <strong>{{ dinero(netoPesos) }}</strong>
@@ -1462,11 +1892,6 @@ function irHistorial() {
                                 <div>
                                     <span>IVA (19 %)</span>
                                     <strong>{{ dinero(ivaPesos) }}</strong>
-                                </div>
-
-                                <div>
-                                    <span>Descuento {{ porcentajeBeneficio > 0 ? `(${porcentajeBeneficio} %)` : "" }}</span>
-                                    <strong class="fc-descuento-aplicado">{{ dinero(descuentoPesos) }}</strong>
                                 </div>
                             </div>
 
@@ -1481,9 +1906,79 @@ function irHistorial() {
                                 <small>Pesos chilenos · IVA incluido</small>
                             </div>
 
-                            <button
+
+<div
+    v-if="form.medio_pago === 'efectivo' && total > 0"
+    class="pv-pago-efectivo"
+>
+    <h3>Pago en efectivo</h3>
+
+    <label for="monto-recibido-venta">
+        Monto recibido
+    </label>
+
+    <div class="pv-monto-recibido">
+        <span>$</span>
+
+        <input
+            id="monto-recibido-venta"
+            v-model.number="montoRecibido"
+            type="number"
+            min="0"
+            step="1"
+            placeholder="Ingresa el monto"
+            :disabled="form.processing"
+            @keydown.enter.prevent
+        />
+    </div>
+
+    <div class="pv-montos-rapidos">
+        <button
+            v-for="monto in [1000, 5000, 10000, 20000]"
+            :key="monto"
+            type="button"
+            :disabled="form.processing"
+            @click="montoRecibido = monto"
+        >
+            {{ dinero(monto) }}
+        </button>
+    </div>
+
+    <button
+        type="button"
+        class="pv-monto-exacto"
+        :disabled="form.processing"
+        @click="montoRecibido = Math.ceil(total)"
+    >
+        Pagar monto exacto
+    </button>
+
+    <div
+        v-if="montoRecibido !== ''"
+        class="pv-vuelto"
+        :class="efectivoSuficiente ? 'suficiente' : 'insuficiente'"
+        aria-live="polite"
+    >
+        <span>
+            {{ efectivoSuficiente
+                ? 'Vuelto a entregar'
+                : 'Monto faltante' }}
+        </span>
+
+        <strong>
+            {{ dineroEfectivo(
+                efectivoSuficiente
+                    ? vueltoCentavos
+                    : faltanteCentavos
+            ) }}
+        </strong>
+    </div>
+</div>
+
+<button
                                 type="submit"
                                 class="boton-confirmar"
+
                                 :disabled="
                                     form.processing ||
                                     !ventaValida
@@ -1512,8 +2007,11 @@ function irHistorial() {
                                 v-if="!ventaValida"
                                 class="ayuda-resumen"
                             >
-                                Selecciona medicamentos con precio
-                                válido e indica cantidades correctas.
+                                {{ !form.medio_pago
+        ? 'Selecciona un medio de pago.'
+        : form.medio_pago === 'efectivo' && !efectivoSuficiente
+            ? 'Ingresa un monto recibido suficiente.'
+            : 'Revisa los medicamentos, cantidades y requisitos de la venta.' }}
                             </p>
 
                             <div class="aviso-academico">
@@ -1807,13 +2305,16 @@ function irHistorial() {
     </FarmaLayout>
 </template>
 
+<style scoped src="../../../css/compartidos/homologacion-visual.css"></style>
+
+<style scoped src="../../../css/compartidos/diseno-unificado.css"></style>
+
+<style scoped src="../../../css/compartidos/interfaz-premium.css"></style>
+
+<style scoped src="../../../css/compartidos/homologacion-paneles.css"></style>
+
 <style scoped>
-.modulo-ventas {
-    display: flex;
-    flex-direction: column;
-    gap: 24px;
-    min-width: 0;
-}
+
 
 svg {
     width: 20px;
@@ -1841,8 +2342,6 @@ button:disabled {
     flex-wrap: wrap;
     gap: 10px;
 }
-
-/* BOTONES */
 
 .boton-principal,
 .boton-secundario {
@@ -1894,133 +2393,6 @@ button:disabled {
     text-decoration: underline;
 }
 
-/* MENSAJE DE ÉXITO */
-
-.mensaje-exito {
-    display: flex;
-    align-items: center;
-    gap: 13px;
-    padding: 17px;
-    border: 1px solid #bbf7d0;
-    border-radius: 11px;
-    background: #ecfdf5;
-    color: #166534;
-}
-
-.icono-exito {
-    display: grid;
-    place-items: center;
-    width: 36px;
-    height: 36px;
-    flex-shrink: 0;
-    border-radius: 50%;
-    background: #d1fae5;
-}
-
-.mensaje-exito strong {
-    font-size: calc(13px * var(--fc-font-scale, 1));
-}
-
-.mensaje-exito p {
-    margin-top: 3px;
-    font-size: calc(12px * var(--fc-font-scale, 1));
-}
-
-/* INDICADORES */
-
-.indicadores {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 17px;
-}
-
-.tarjeta-indicador {
-    min-width: 0;
-    padding: 22px;
-    border: 1px solid var(--fc-border);
-    border-radius: 14px;
-    background: white;
-    box-shadow: 0 3px 15px rgba(15, 23, 42, 0.03);
-    transition: transform 0.2s, box-shadow 0.2s;
-}
-
-.tarjeta-indicador:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.07);
-}
-
-.indicador-superior {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-}
-
-.indicador-superior > span {
-    color: #64748b;
-    font-size: calc(12px * var(--fc-font-scale, 1));
-    font-weight: 600;
-}
-
-.icono-indicador {
-    display: grid;
-    place-items: center;
-    width: 42px;
-    height: 42px;
-    flex-shrink: 0;
-    border-radius: 11px;
-}
-
-.icono-indicador.principal {
-    background: var(--fc-light);
-    color: var(--fc-accent);
-}
-
-.icono-indicador.azul {
-    background: #eff6ff;
-    color: #2563eb;
-}
-
-.icono-indicador.verde {
-    background: #ecfdf5;
-    color: #059669;
-}
-
-.valor-indicador {
-    display: block;
-    margin: 14px 0 6px;
-    color: var(--fc-primary);
-    font-size: clamp(24px, 2.5vw, 34px);
-    font-weight: 750;
-    letter-spacing: -1px;
-    overflow-wrap: anywhere;
-}
-
-.tarjeta-indicador p {
-    color: #64748b;
-    font-size: calc(11px * var(--fc-font-scale, 1));
-    line-height: 1.6;
-}
-
-/* PUNTO DE VENTA */
-
-.punto-venta {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(270px, 330px);
-    align-items: start;
-    gap: 22px;
-    scroll-margin-top: 95px;
-}
-
-.tarjeta {
-    min-width: 0;
-    overflow: hidden;
-    border: 1px solid var(--fc-border);
-    border-radius: 14px;
-    background: white;
-    box-shadow: 0 3px 15px rgba(15, 23, 42, 0.03);
-}
-
 .tarjeta-encabezado {
     display: flex;
     align-items: center;
@@ -2041,18 +2413,6 @@ button:disabled {
     gap: 12px;
 }
 
-.icono-seccion {
-    display: grid;
-    place-items: center;
-    width: 42px;
-    height: 42px;
-    flex-shrink: 0;
-    background: #FFFFFF !important;
-    background-image: none !important;
-    border-radius: 10px !important;
-    color: var(--fc-primary) !important;
-}
-
 .tarjeta-encabezado h2 {
     font-size: calc(16px * var(--fc-font-scale, 1));
     color: #111827 !important;
@@ -2067,22 +2427,8 @@ button:disabled {
     line-height: 1.6;
 }
 
-.contenido-productos {
-    padding: 22px;
-}
-
-/* CAMPOS */
-
 .campo {
     min-width: 0;
-}
-
-.campo label {
-    display: block;
-    margin-bottom: 9px;
-    color: #475569;
-    font-size: calc(12px * var(--fc-font-scale, 1));
-    font-weight: 600;
 }
 
 .obligatorio {
@@ -2135,27 +2481,6 @@ button:disabled {
     line-height: 1.6;
 }
 
-/* TIPO DE COMPROBANTE */
-
-.tipos-comprobante {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-}
-
-.opcion-comprobante {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-width: 0;
-    padding: 15px 12px;
-    border: 1px solid #e2e8f0;
-    border-radius: 10px;
-    background: white;
-    color: #64748b;
-    text-align: left;
-}
-
 .opcion-comprobante:hover:not(:disabled) {
     border-color: var(--fc-accent);
 }
@@ -2195,16 +2520,6 @@ button:disabled {
     border: 4px solid var(--fc-accent);
 }
 
-/* MEDICAMENTOS */
-
-.separador {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    margin: 25px 0 14px;
-}
-
 .separador h3 {
     color: var(--fc-primary);
     font-size: calc(13px * var(--fc-font-scale, 1));
@@ -2214,22 +2529,6 @@ button:disabled {
 .separador span {
     color: #64748b;
     font-size: calc(11px * var(--fc-font-scale, 1));
-}
-
-.producto {
-    margin-bottom: 14px;
-    padding: 17px;
-    border: 1px solid #e2e8f0;
-    border-radius: 11px;
-    background: #f8fafc;
-}
-
-.producto-encabezado {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    margin-bottom: 17px;
 }
 
 .producto-titulo {
@@ -2272,30 +2571,6 @@ button:disabled {
     background: #fee2e2;
 }
 
-.campos-producto {
-    display: grid;
-    grid-template-columns:
-        minmax(0, 2fr)
-        minmax(70px, 0.8fr)
-        minmax(95px, 1fr);
-    align-items: start;
-    gap: 12px;
-}
-
-.precio-unitario {
-    display: flex;
-    align-items: center;
-    min-height: 43px;
-    padding: 10px 12px;
-    border: 1px solid var(--fc-border);
-    border-radius: 8px;
-    background: var(--fc-light);
-    color: var(--fc-primary);
-    font-size: calc(13px * var(--fc-font-scale, 1));
-    font-weight: 700;
-    overflow-wrap: anywhere;
-}
-
 .producto-inferior {
     display: flex;
     align-items: center;
@@ -2330,21 +2605,6 @@ button:disabled {
     font-weight: 700;
 }
 
-.boton-agregar {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    width: 100%;
-    padding: 13px;
-    border: 1px dashed var(--fc-accent);
-    border-radius: 9px;
-    background: var(--fc-light);
-    color: var(--fc-accent);
-    font-size: calc(12px * var(--fc-font-scale, 1));
-    font-weight: 600;
-}
-
 .boton-agregar:hover:not(:disabled) {
     background: white;
     box-shadow: 0 3px 12px rgba(15, 23, 42, 0.06);
@@ -2354,8 +2614,6 @@ button:disabled {
     width: 17px;
     height: 17px;
 }
-
-/* ALERTAS */
 
 .alerta-precio {
     display: flex;
@@ -2384,56 +2642,6 @@ button:disabled {
     background: #fef2f2;
     color: #b91c1c;
     font-size: calc(12px * var(--fc-font-scale, 1));
-}
-
-/* RESUMEN DE VENTA */
-
-.panel-resumen {
-    position: sticky;
-    top: 90px;
-    display: flex;
-    flex-direction: column;
-    gap: 17px;
-    min-width: 0;
-}
-
-.resumen-encabezado {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 21px;
-    background: linear-gradient(
-        125deg,
-        var(--fc-primary),
-        var(--fc-accent)
-    );
-    color: white;
-}
-
-.icono-resumen {
-    display: grid;
-    place-items: center;
-    width: 40px;
-    height: 40px;
-    flex-shrink: 0;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: 10px;
-    background: rgba(255, 255, 255, 0.1);
-}
-
-.resumen-encabezado h2 {
-    font-size: calc(15px * var(--fc-font-scale, 1));
-    font-weight: 700;
-}
-
-.resumen-encabezado p {
-    margin-top: 4px;
-    color: rgba(255, 255, 255, 0.8);
-    font-size: calc(11px * var(--fc-font-scale, 1));
-}
-
-.resumen-contenido {
-    padding: 20px;
 }
 
 .carrito-vacio {
@@ -2510,14 +2718,6 @@ button:disabled {
     font-weight: 700;
 }
 
-.resumen-detalles {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    padding: 17px 0;
-    border-top: 1px solid #edf0f5;
-}
-
 .resumen-detalles > div {
     display: flex;
     align-items: center;
@@ -2529,50 +2729,6 @@ button:disabled {
 
 .resumen-detalles strong {
     color: var(--fc-primary);
-}
-
-.total-venta {
-    padding: 20px 16px;
-    border: 1px solid var(--fc-border);
-    border-radius: 11px;
-    background: var(--fc-light);
-}
-
-.total-venta > span {
-    display: block;
-    color: var(--fc-primary);
-    font-size: calc(12px * var(--fc-font-scale, 1));
-    font-weight: 600;
-}
-
-.total-venta strong {
-    display: block;
-    margin: 7px 0;
-    color: var(--fc-primary);
-    font-size: calc(33px * var(--fc-font-scale, 1));
-    font-weight: 800;
-    letter-spacing: -1px;
-    overflow-wrap: anywhere;
-}
-
-.total-venta small {
-    color: #64748b;
-    font-size: calc(10px * var(--fc-font-scale, 1));
-}
-
-.boton-confirmar {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 9px;
-    width: 100%;
-    margin-top: 17px;
-    padding: 15px 12px;
-    border-radius: 9px;
-    background: var(--fc-accent);
-    color: white;
-    font-size: calc(12px * var(--fc-font-scale, 1));
-    font-weight: 650;
 }
 
 .boton-confirmar:hover:not(:disabled) {
@@ -2614,27 +2770,6 @@ button:disabled {
     font-size: calc(10px * var(--fc-font-scale, 1));
 }
 
-/* PANEL FEFO */
-
-.panel-fefo {
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
-    padding: 18px;
-    border: 1px solid var(--fc-border);
-    border-radius: 12px;
-    background: white;
-}
-
-.panel-fefo .icono-seccion {
-    width: 35px;
-    height: 35px;
-    background: #FFFFFF !important;
-    background-image: none !important;
-    border-radius: 10px !important;
-    color: var(--fc-primary) !important;
-}
-
 .panel-fefo h3 {
     color: var(--fc-primary);
     font-size: calc(12px * var(--fc-font-scale, 1));
@@ -2648,15 +2783,6 @@ button:disabled {
     line-height: 1.8;
 }
 
-.enlace {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    color: var(--fc-accent);
-    font-size: calc(11px * var(--fc-font-scale, 1));
-    font-weight: 600;
-}
-
 .enlace:hover {
     text-decoration: underline;
 }
@@ -2665,8 +2791,6 @@ button:disabled {
     width: 14px;
     height: 14px;
 }
-
-/* HISTORIAL */
 
 .historial {
     scroll-margin-top: 95px;
@@ -2689,60 +2813,9 @@ button:disabled {
     padding: 18px 22px;
 }
 
-.buscador {
-    display: flex;
-    align-items: center;
-    flex: 1;
-    min-width: 220px;
-    gap: 9px;
-    padding: 0 12px;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    color: #94a3b8;
-}
-
-.buscador:focus-within {
-    border-color: var(--fc-accent);
-    box-shadow: 0 0 0 3px var(--fc-light);
-}
-
-.buscador svg {
-    width: 17px;
-    height: 17px;
-}
-
-.buscador input {
-    width: 100%;
-    min-width: 0;
-    min-height: 43px;
-    border: none;
-    outline: none;
-    color: #334155;
-    font-size: calc(12px * var(--fc-font-scale, 1));
-}
-
-.buscador input::placeholder {
-    color: #94a3b8;
-}
-
 .filtros select {
     width: auto;
     min-width: 190px;
-}
-
-/* TABLA */
-
-.tabla-contenedor {
-    width: 100%;
-    overflow-x: auto;
-}
-
-.tabla {
-    width: 100%;
-    min-width: 1050px;
-    border-collapse: collapse;
-    text-align: left;
-    font-size: calc(12px * var(--fc-font-scale, 1));
 }
 
 .tabla thead {
@@ -2781,32 +2854,6 @@ button:disabled {
 .fecha {
     white-space: nowrap;
     font-size: calc(11px * var(--fc-font-scale, 1));
-}
-
-.tipo-documento {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 10px;
-    border-radius: 7px;
-    font-size: calc(10px * var(--fc-font-scale, 1));
-    font-weight: 600;
-    white-space: nowrap;
-}
-
-.tipo-documento svg {
-    width: 14px;
-    height: 14px;
-}
-
-.tipo-documento.boleta {
-    background: #eff6ff;
-    color: #1d4ed8;
-}
-
-.tipo-documento.factura {
-    background: #f3e8ff;
-    color: #7e22ce;
 }
 
 .medicamentos-tabla {
@@ -2902,8 +2949,6 @@ button:disabled {
     font-size: calc(11px * var(--fc-font-scale, 1));
 }
 
-/* ESTADO VACÍO */
-
 .sin-resultados {
     display: flex;
     flex-direction: column;
@@ -2922,8 +2967,6 @@ button:disabled {
     color: #64748b;
     font-size: calc(12px * var(--fc-font-scale, 1));
 }
-
-/* ANIMACIONES */
 
 .spinner {
     width: 17px;
@@ -2952,71 +2995,13 @@ button:disabled {
     transform: translateY(-8px);
 }
 
-/* RESPONSIVE */
-
-@media (max-width: 1200px) {
-    .punto-venta {
-        grid-template-columns:
-            minmax(0, 1fr)
-            minmax(245px, 285px);
-        gap: 16px;
-    }
-
-    .campos-producto {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .campo-medicamento {
-        grid-column: 1 / -1;
-    }
-
-    .tarjeta-indicador {
-        padding: 17px;
-    }
-}
-
-@media (max-width: 1000px) {
-    .punto-venta {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    .panel-resumen {
-        position: static;
-    }
-
-    .campos-producto {
-        grid-template-columns:
-            minmax(0, 2fr)
-            minmax(80px, 1fr)
-            minmax(100px, 1fr);
-    }
-
-    .campo-medicamento {
-        grid-column: auto;
-    }
-}
-
 @media (max-width: 650px) {
     .indicadores {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 10px;
     }
 
-    .tarjeta-indicador:last-child {
-        grid-column: 1 / -1;
-    }
-
-    .indicador-superior > span {
-        font-size: calc(11px * var(--fc-font-scale, 1));
-    }
-
-    .icono-indicador {
-        width: 33px;
-        height: 33px;
-    }
-
     .tarjeta-encabezado,
-    .contenido-productos,
     .filtros {
         padding: 16px;
         background: var(--fc-light) !important;
@@ -3026,19 +3011,6 @@ button:disabled {
         border-bottom: 1px solid var(--fc-border) !important;
     }
 
-    .campos-producto {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .campo-medicamento {
-        grid-column: 1 / -1;
-    }
-
-    .opcion-comprobante {
-        padding: 12px 9px;
-        gap: 7px;
-    }
-
     .opcion-comprobante svg {
         width: 16px;
         height: 16px;
@@ -3046,11 +3018,6 @@ button:disabled {
 
     .opcion-comprobante small {
         font-size: 8px;
-    }
-
-    .buscador {
-        flex-basis: 100%;
-        min-width: 0;
     }
 
     .filtros select {
@@ -3072,76 +3039,33 @@ button:disabled {
     }
 }
 
-/* FC-VENTAS-COMPACTO */
-
 .modulo-ventas {
+    min-width: 0;
+    flex-direction: column;
+    display: flex;
     gap: 16px;
     font-family: "Lato", sans-serif;
 }
 
-.introduccion-ventas {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    padding: 18px;
-    background: var(--fc-light);
-    border: 1px solid var(--fc-border);
-    border-radius: 8px;
-}
-
-.introduccion-ventas h2 {
-    font-size: calc(17px * var(--fc-font-scale, 1));
-    font-weight: 700;
-    color: var(--fc-primary);
-}
-
-.introduccion-ventas p {
-    margin-top: 4px;
-    font-size: calc(12px * var(--fc-font-scale, 1));
-    color: #64748b;
-}
-
 .indicadores {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    display: grid;
     gap: 12px;
 }
 
-.tarjeta-indicador {
-    padding: 15px 17px;
-    border-radius: 8px;
-    box-shadow: none;
-}
-
-.tarjeta-indicador:hover {
-    transform: none;
-    box-shadow: none;
-}
-
-.valor-indicador {
-    margin: 8px 0 4px;
-    font-size: calc(27px * var(--fc-font-scale, 1));
-}
-
-.icono-indicador,
 .icono-seccion {
+    color: var(--fc-primary) !important;
+    border-radius: 10px !important;
+    background-image: none !important;
+    background: #FFFFFF !important;
+    flex-shrink: 0;
+    place-items: center;
+    display: grid;
     width: 34px;
     height: 34px;
-    border-radius: 6px;
 }
 
-.icono-indicador.azul,
-.icono-indicador.verde {
-    background: var(--fc-light);
-    color: var(--fc-primary);
-}
-
-.tarjeta {
-    border-radius: 8px;
-    box-shadow: none;
-}
-
-.tarjeta-encabezado,
-.contenido-productos,
-.resumen-contenido {
+.tarjeta-encabezado {
     padding: 17px;
     background: var(--fc-light) !important;
     background-image: none !important;
@@ -3152,85 +3076,37 @@ button:disabled {
 
 .campo input,
 .campo select,
-.filtros select,
-.buscador,
-.precio-unitario {
+.filtros select {
     min-height: 39px;
     border-radius: 14px !important;
 }
 
-.campo label {
-    margin-bottom: 6px;
-}
-
-.producto {
-    padding: 14px;
-    border-radius: 5px;
-    background: white;
-}
-
-.opcion-comprobante {
-    border-radius: 4px;
-    padding: 12px;
-}
-
-.resumen-encabezado {
-    background: var(--fc-light);
-    color: var(--fc-primary);
-    padding: 16px;
-    border-bottom: 1px solid var(--fc-border);
-}
-
-.resumen-encabezado p {
-    color: #64748b;
-}
-
-.icono-resumen {
-    background: white;
-    border: 1px solid var(--fc-border);
-    border-radius: 5px;
-}
-
-.total-venta {
-    border-radius: 5px;
-    padding: 14px;
-}
-
-.total-venta strong {
-    font-size: calc(29px * var(--fc-font-scale, 1));
-}
-
 .boton-principal,
 .boton-secundario,
-.boton-confirmar,
 .boton-agregar,
 .boton-comprobante {
     border-radius: 5px;
 }
 
 .boton-agregar {
+    font-weight: 600;
+    font-size: calc(12px * var(--fc-font-scale, 1));
+    color: var(--fc-accent);
+    background: var(--fc-light);
+    border-radius: 9px;
+    border: 1px dashed var(--fc-accent);
+    width: 100%;
+    gap: 8px;
+    justify-content: center;
+    align-items: center;
+    display: flex;
     padding: 10px;
-}
-
-.datos-receta {
-    margin-top: 18px;
-    padding: 14px;
-    background: #f8fafc;
-    border: 1px solid var(--fc-border);
-    border-radius: 5px;
 }
 
 .datos-receta h3 {
     font-size: calc(13px * var(--fc-font-scale, 1));
     font-weight: 700;
     color: var(--fc-primary);
-}
-
-.campos-receta {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-    margin: 14px 0;
 }
 
 .receta-informacion {
@@ -3297,6 +3173,10 @@ button:disabled {
 }
 
 .tabla {
+    font-size: calc(12px * var(--fc-font-scale, 1));
+    text-align: left;
+    border-collapse: collapse;
+    width: 100%;
     min-width: 1150px;
 }
 
@@ -3312,60 +3192,16 @@ button:disabled {
 }
 
 .enlace {
+    font-weight: 600;
+    font-size: calc(11px * var(--fc-font-scale, 1));
+    color: var(--fc-accent);
+    gap: 5px;
+    align-items: center;
+    display: inline-flex;
     padding: 7px 10px;
     border: 1px solid var(--fc-border);
     border-radius: 4px;
     background: white;
-}
-
-@media (max-width: 650px) {
-    .campos-receta {
-        grid-template-columns: 1fr;
-    }
-}
-
-
-/* FC-VENTAS-IVA */
-
-.desglose-tributario {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    padding: 15px 0;
-    margin-bottom: 12px;
-    border-top: 1px solid var(--fc-border);
-}
-
-.desglose-tributario > div {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    font-size: calc(12px * var(--fc-font-scale, 1));
-    color: #64748b;
-}
-
-.desglose-tributario strong {
-    color: var(--fc-primary);
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-}
-
-
-/* FC-BOTON-REGISTRAR-VENTA */
-
-.boton-nueva-venta {
-    min-width: 210px;
-    min-height: 50px;
-    padding: 14px 24px;
-    font-family: "Lato", sans-serif;
-    font-size: calc(14px * var(--fc-font-scale, 1));
-    font-weight: 800;
-    letter-spacing: 0.4px;
-    border-radius: 5px;
-    background: var(--fc-accent);
-    color: white;
-    gap: 10px;
 }
 
 .boton-nueva-venta svg {
@@ -3376,73 +3212,6 @@ button:disabled {
 
 .boton-nueva-venta:hover:not(:disabled) {
     background: var(--fc-hover);
-}
-
-@media (max-width: 650px) {
-    .boton-nueva-venta {
-        flex: 1;
-        min-width: 180px;
-    }
-}
-
-/* FC-HOMOLOGACION-VISUAL */
-
-
-</style>
-
-<style scoped src="../../../css/compartidos/homologacion-visual.css"></style>
-
-<style scoped>
-
-
-
-/* FC-DISENO-UNIFICADO-FINAL */
-
-
-</style>
-
-<style scoped src="../../../css/compartidos/diseno-unificado.css"></style>
-
-<style scoped>
-
-
-
-/* FC-INTERFAZ-PREMIUM */
-
-
-</style>
-
-<style scoped src="../../../css/compartidos/interfaz-premium.css"></style>
-
-<style scoped>
-
-
-
-
-/* FC-HOMOLOGACION-CONVENIOS */
-
-
-</style>
-
-<style scoped src="../../../css/compartidos/homologacion-paneles.css"></style>
-
-<style scoped>
-
-
-/* FIN FC-HOMOLOGACION-CONVENIOS */
-
-
-/* FC-VENTAS-BENEFICIOS */
-
-.campos-receta {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
-}
-
-.campo-beneficio-venta {
-    grid-column: 1 / -1;
-    order: 10;
 }
 
 .fc-selector-vacio {
@@ -3498,17 +3267,6 @@ button:disabled {
     font-size: 12px;
     color: #166534;
 }
-
-.fc-descuento-aplicado {
-    color: #166534 !important;
-}
-
-@media (max-width: 700px) {
-    .campos-receta {
-        grid-template-columns: 1fr;
-    }
-}
-
 
 .fc-acreditacion-venta {
     display: flex;
@@ -3568,4 +3326,879 @@ button:disabled {
     accent-color: var(--fc-primary, #294E82);
 }
 
+.punto-venta {
+        display: grid;
+        grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+        align-items: start;
+        gap: 18px;
+        scroll-margin-top: 95px;
+    }
+
+.tarjeta {
+        min-width: 0;
+        overflow: hidden;
+        border: 1px solid var(--fc-border);
+        border-radius: 17px;
+        background: #ffffff;
+        box-shadow: none;
+    }
+
+.contenido-productos {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        padding: 20px;
+        background: #ffffff !important;
+        border-radius: 0 !important;
+        border-bottom: 0 !important;
+    }
+
+.resumen-encabezado h2 {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 800;
+        color: #111827 !important;
+        text-transform: none;
+    }
+
+.resumen-encabezado p {
+        margin: 4px 0 0;
+        color: #4B5563 !important;
+        font-size: 12px;
+    }
+
+.icono-resumen {
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        flex-shrink: 0;
+        background: #ffffff !important;
+        color: var(--fc-primary);
+        border: 0;
+        border-radius: 10px;
+    }
+
+.datos-receta {
+        margin: 0;
+        padding: 16px;
+        background: #ffffff;
+        border: 1px solid var(--fc-border);
+        border-radius: 12px;
+    }
+
+.campos-receta {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        margin: 14px 0;
+    }
+
+.campo-beneficio-venta {
+        grid-column: 1 / -1;
+        order: 10;
+    }
+
+.campo label {
+        display: block;
+        margin-bottom: 6px;
+        color: #374151;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+.tipos-comprobante {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+.opcion-comprobante {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+        padding: 12px;
+        border: 1px solid var(--fc-border);
+        border-radius: 12px;
+        background: #ffffff;
+        color: #4B5563;
+        text-align: left;
+    }
+
+.producto {
+        margin: 0;
+        padding: 14px;
+        border: 1px solid var(--fc-border);
+        border-radius: 12px;
+        background: #ffffff;
+    }
+
+.producto-encabezado {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 12px;
+    }
+
+.campos-producto {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        align-items: start;
+        gap: 12px;
+    }
+
+.campo-medicamento {
+        grid-column: 1 / -1;
+    }
+
+.separador {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin: 4px 0 0;
+    }
+
+.precio-unitario {
+        display: flex;
+        align-items: center;
+        min-height: 46px;
+        padding: 10px 12px;
+        border: 1px solid var(--fc-border);
+        border-radius: 14px;
+        background: var(--fc-light);
+        color: var(--fc-primary);
+        font-size: 14px;
+        font-weight: 700;
+        overflow-wrap: anywhere;
+    }
+
+.resumen-detalles {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding: 16px 0;
+        border-top: 1px solid #E5E7EB;
+    }
+
+.desglose-tributario {
+        display: flex;
+        flex-direction: column;
+        gap: 13px;
+        padding: 16px 0;
+        margin-bottom: 12px;
+        border-top: 1px solid #E5E7EB;
+    }
+
+.desglose-tributario > div {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        font-size: 13px;
+        color: #4B5563;
+    }
+
+.desglose-tributario strong {
+        color: #111827;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+    }
+
+.total-venta {
+        padding: 22px 20px;
+        border: 1px solid var(--fc-border);
+        border-radius: 14px;
+        background: var(--fc-light);
+    }
+
+.total-venta > span {
+        display: block;
+        color: #111827;
+        font-size: 14px;
+        font-weight: 700;
+    }
+
+.total-venta strong {
+        display: block;
+        margin: 8px 0;
+        color: var(--fc-primary);
+        font-size: clamp(32px, 3vw, 44px);
+        font-weight: 900;
+        letter-spacing: -1px;
+        font-variant-numeric: tabular-nums;
+        overflow-wrap: anywhere;
+    }
+
+.total-venta small {
+        color: #4B5563;
+        font-size: 11px;
+    }
+
+.boton-confirmar {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        width: 100%;
+        min-height: 48px;
+        margin-top: 16px;
+        padding: 13px;
+        border-radius: 12px;
+        background: var(--fc-primary);
+        color: #ffffff !important;
+        font-size: 13px;
+        font-weight: 700;
+    }
+
+.panel-fefo {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 16px;
+        border: 1px solid var(--fc-border);
+        border-radius: 14px;
+        background: #ffffff;
+    }
+
+.panel-fefo .icono-seccion {
+        width: 40px;
+        height: 40px;
+        background: var(--fc-light) !important;
+        color: var(--fc-primary) !important;
+        border-radius: 10px;
+    }
+
+.fc-descuento-aplicado {
+        color: #166534 !important;
+        font-weight: 700;
+    }
+
+.boton-nueva-venta {
+        min-height: 46px;
+        padding: 12px 20px;
+        font-size: 13px;
+        font-weight: 700;
+        border-radius: 12px;
+        background: var(--fc-primary);
+        color: #ffffff !important;
+        text-transform: none;
+    }
+
+@media (max-width: 1050px) {
+    .punto-venta {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .panel-resumen {
+        position: static;
+    }
+}
+
+@media (max-width: 650px) {
+    .contenido-productos,
+    .resumen-contenido {
+        padding: 14px;
+    }
+
+    .campos-receta {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .tipos-comprobante {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .indicadores {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .total-venta strong {
+        font-size: 34px;
+    }
+}
+
+.panel-resumen {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 16px;
+        min-width: 0;
+        position: sticky;
+        top: 90px;
+    }
+
+.tarjeta.resumen {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        width: 100%;
+        min-width: 0;
+        overflow: hidden;
+        background: white !important;
+        border: 1px solid var(--fc-border);
+        border-radius: 17px;
+    }
+
+.resumen-encabezado {
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        flex-wrap: nowrap !important;
+        width: 100% !important;
+        height: auto !important;
+        min-height: 80px !important;
+        gap: 12px;
+        padding: 18px 20px;
+        background: var(--fc-light) !important;
+        border-radius: 17px 17px 0 0 !important;
+        border-bottom: 1px solid var(--fc-border);
+    }
+
+.resumen-encabezado > div:last-child {
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: center !important;
+        align-items: flex-start !important;
+        flex: 1;
+        min-width: 0;
+        margin: 0 !important;
+    }
+
+.resumen-contenido {
+        display: block !important;
+        width: 100% !important;
+        min-width: 0;
+        padding: 20px;
+        background: white !important;
+        border-radius: 0 !important;
+        border: none !important;
+    }
+
+@media (max-width: 1050px) {
+    .panel-resumen {
+        position: static !important;
+    }
+}
+
+</style>
+
+
+<style scoped>
+/* FC-MEDIOS-PAGO */
+
+.venta-medios-pago {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    width: 100%;
+}
+
+.venta-medio-pago {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-height: 100px;
+    padding: 12px 8px;
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 13px;
+    color: #374151;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background .18s, border-color .18s;
+}
+
+.venta-medio-pago:hover {
+    background: #F4F8FD;
+    border-color: #A9C9ED;
+}
+
+.venta-medio-pago.seleccionado {
+    background: #DCEBFA;
+    border-color: #507DB5;
+    color: #294E82;
+}
+
+.venta-medio-icono {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    background: #F4F8FD;
+    border-radius: 11px;
+    color: #294E82;
+}
+
+.seleccionado .venta-medio-icono {
+    background: #FFFFFF;
+}
+
+.venta-medio-icono svg,
+.venta-medio-check svg {
+    width: 23px;
+    height: 23px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.venta-medio-check {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    border: 1px solid #CBD5E1;
+    border-radius: 50%;
+    background: #FFFFFF;
+}
+
+.seleccionado .venta-medio-check {
+    background: #294E82;
+    border-color: #294E82;
+    color: #FFFFFF;
+}
+
+.venta-medio-check svg {
+    width: 11px;
+    height: 11px;
+    stroke-width: 2.5;
+}
+
+.venta-medio-pago:disabled {
+    opacity: .6;
+    cursor: not-allowed;
+}
+
+.venta-medio-pago:focus-visible {
+    outline: 2px solid #507DB5;
+    outline-offset: 2px;
+}
+</style>
+
+
+<style scoped>
+/* FC-BUSQUEDA-PACIENTE-RUT */
+
+.venta-buscador-paciente {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.venta-busqueda-rut {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+}
+
+.venta-busqueda-rut input {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+}
+
+.venta-boton-buscar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 10px 14px;
+    border: 0;
+    border-radius: 12px;
+    background: #294E82;
+    color: #FFFFFF;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.venta-boton-buscar:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.venta-paciente-identificado {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border: 1px solid #A9C9ED;
+    border-radius: 13px;
+    background: #F4F8FD;
+}
+
+.venta-paciente-icono {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+    border-radius: 11px;
+    background: #DCEBFA;
+    color: #294E82;
+}
+
+.venta-paciente-datos {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.venta-paciente-datos strong {
+    font-size: 14px;
+    color: #111827;
+}
+
+.venta-paciente-datos small,
+.venta-paciente-ayuda {
+    font-size: 12px;
+    color: #4B5563;
+}
+
+.venta-paciente-datos .venta-paciente-confirmado {
+    color: #15803D;
+    font-weight: 700;
+}
+
+.venta-quitar-paciente {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    background: #FFFFFF;
+    color: #374151;
+    cursor: pointer;
+}
+
+.venta-boton-buscar svg,
+.venta-paciente-icono svg,
+.venta-quitar-paciente svg {
+    width: 19px;
+    height: 19px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+@media (max-width: 480px) {
+    .venta-busqueda-rut {
+        flex-direction: column;
+    }
+}
+</style>
+
+
+<style scoped>
+/* FC-PUNTO-VENTA-COMPACTO */
+
+.pv-buscador {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.pv-busqueda {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 0 12px;
+    border: 1px solid #CBD5E1;
+    border-radius: 12px;
+    background: #FFFFFF;
+}
+
+.pv-busqueda:focus-within {
+    border-color: #507DB5;
+    box-shadow: 0 0 0 3px #DCEBFA;
+}
+
+.pv-busqueda input {
+    width: 100%;
+    min-width: 0;
+    padding: 12px 0;
+    border: 0 !important;
+    box-shadow: none !important;
+    background: transparent;
+    outline: none;
+}
+
+.pv-busqueda svg,
+.pv-producto-icono svg {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    color: #294E82;
+}
+
+.pv-resultados {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    max-height: 340px;
+    overflow-y: auto;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 6px;
+    background: #FFFFFF;
+}
+
+.pv-resultado,
+.pv-seleccionado {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-width: 0;
+    padding: 11px;
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+    background: #FFFFFF;
+    text-align: left;
+}
+
+.pv-resultado {
+    cursor: pointer;
+}
+
+.pv-resultado:hover {
+    background: #F4F8FD;
+    border-color: #A9C9ED;
+}
+
+.pv-seleccionado {
+    background: #F4F8FD;
+    border-color: #A9C9ED;
+}
+
+.pv-producto-icono {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    border-radius: 10px;
+    background: #DCEBFA;
+}
+
+.pv-producto-datos {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.pv-producto-datos strong {
+    font-size: 13px;
+    color: #111827;
+}
+
+.pv-producto-datos small,
+.pv-ayuda,
+.pv-sin-resultados {
+    font-size: 11px;
+    color: #4B5563;
+}
+
+.pv-stock {
+    font-size: 11px;
+    font-weight: 700;
+    color: #15803D;
+}
+
+.pv-receta {
+    font-size: 11px;
+    font-weight: 700;
+    color: #B45309;
+}
+
+.pv-producto-precio {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    color: #294E82;
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.pv-producto-precio span {
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.pv-cambiar {
+    padding: 7px 9px;
+    border: 1px solid #A9C9ED;
+    border-radius: 8px;
+    background: #FFFFFF;
+    color: #294E82;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.pv-cantidad {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+}
+
+.pv-cantidad input {
+    flex: 1;
+    width: 100%;
+    min-width: 35px;
+    text-align: center;
+    padding: 10px 3px !important;
+    appearance: textfield;
+}
+
+.pv-cantidad input::-webkit-inner-spin-button,
+.pv-cantidad input::-webkit-outer-spin-button {
+    appearance: none;
+    margin: 0;
+}
+
+.pv-cantidad button {
+    width: 30px;
+    height: 36px;
+    flex-shrink: 0;
+    border: 1px solid #A9C9ED;
+    border-radius: 8px;
+    background: #DCEBFA;
+    color: #294E82;
+    font-size: 19px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.pv-cantidad button:disabled {
+    opacity: .4;
+    cursor: not-allowed;
+}
+
+.pv-pago-efectivo {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    padding: 15px;
+    margin: 15px 0;
+    border: 1px solid #E2E8F0;
+    border-radius: 13px;
+    background: #FFFFFF;
+}
+
+.pv-pago-efectivo h3 {
+    font-size: 15px;
+    font-weight: 800;
+    margin: 0;
+}
+
+.pv-pago-efectivo label {
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.pv-monto-recibido {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px;
+    border: 1px solid #CBD5E1;
+    border-radius: 10px;
+}
+
+.pv-monto-recibido input {
+    width: 100%;
+    min-width: 0;
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 12px 0;
+    background: transparent;
+}
+
+.pv-montos-rapidos {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.pv-montos-rapidos button,
+.pv-monto-exacto {
+    padding: 9px;
+    border: 1px solid #A9C9ED;
+    border-radius: 8px;
+    background: #F4F8FD;
+    color: #294E82;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.pv-monto-exacto {
+    background: #DCEBFA;
+}
+
+.pv-vuelto {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 13px;
+    border-radius: 10px;
+}
+
+.pv-vuelto span {
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.pv-vuelto strong {
+    font-size: 25px;
+    font-weight: 800;
+}
+
+.pv-vuelto.suficiente {
+    background: #DCFCE7;
+    color: #166534;
+}
+
+.pv-vuelto.insuficiente {
+    background: #FEE2E2;
+    color: #B91C1C;
+}
 </style>
