@@ -1,4 +1,12 @@
 <script setup>
+import IndicadorModulo from '@/Components/IndicadorModulo.vue'
+import AlertaModulo from '@/Components/AlertaModulo.vue'
+import FiltrosModulo from '@/Components/FiltrosModulo.vue'
+import TablaModulo from '@/Components/TablaModulo.vue'
+import EstadoModulo from '@/Components/EstadoModulo.vue'
+import AccionesTabla from '@/Components/AccionesTabla.vue'
+import FichaDetalle from '@/Components/FichaDetalle.vue'
+import FormularioIntegrado from '@/Components/FormularioIntegrado.vue'
 import EncabezadoModulo from '@/Components/EncabezadoModulo.vue'
 
 
@@ -369,60 +377,16 @@ function estadoPaciente(p) {
 
 
 
-            <div v-if="mensaje" class="aviso exito">
-                {{ mensaje }}
-                <button
-                    type="button"
-                    @click="mensaje = ''"
-                >Cerrar</button>
-            </div>
+            <AlertaModulo v-if="mensaje" tipo="success" :mensaje="mensaje" cerrable @cerrar="mensaje = ''" />
 
-            <div
-                v-if="page.props.errors?.activo"
-                class="aviso error"
-            >
-                {{ page.props.errors.activo }}
-            </div>
+            <AlertaModulo v-if="page.props.errors?.activo" tipo="danger" :mensaje="page.props.errors.activo" />
 
-            <section
-                v-if="mostrarFormulario"
-                class="panel formulario-unificado"
-            >
-
-<div class="encabezado-formulario">
-    <div class="identidad-formulario">
-        <div class="icono-formulario">
-            <svg viewBox="0 0 24 24" class="icono-lineal">
-                <path d="M9 5H5v16h14V5h-4M9 3h6v4H9zM12 10v7M8.5 13.5h7"/>
-            </svg>
-        </div>
-
-        <div>
-            <h2>{{ editando ? 'Editar beneficio' : 'Nuevo beneficio' }}</h2>
-            <p>Completa los antecedentes del beneficio.</p>
-        </div>
-    </div>
-
-    <span v-if="!editando" class="fecha-formulario">
-        Registro: {{ new Date().toLocaleDateString('es-CL', {
-            timeZone: 'America/Santiago',
-            day: '2-digit',
-            month: '2-digit',
-            year: 'numeric'
-        }).replace(/-/g, '/') }}
-    </span>
-</div>
-
-
-                <form @submit.prevent="guardar">
+            <FormularioIntegrado v-if="mostrarFormulario" :titulo="editando ? 'Editar beneficio' : 'Nuevo beneficio'" descripcion="Completa los antecedentes del beneficio." :icono="iconos.carpeta" :procesando="form.processing" mostrar-cerrar @cerrar="cerrar">
+<form @submit.prevent="guardar">
                     <div class="form-grid">
 
 
-<div class="titulo-formulario completo">
-    <svg viewBox="0 0 24 24" class="icono-lineal">
-        <path d="M3 21h18M5 21V3h14v18M9 7h1M14 7h1M9 11h1M14 11h1M10 21v-6h4v6"/>
-    </svg> Información del beneficio
-</div>
+<div class="titulo-formulario completo"><svg viewBox="0 0 24 24" class="icono-lineal"><path d="M3 21h18M5 21V3h14v18M9 7h1M14 7h1M9 11h1M14 11h1M10 21v-6h4v6" /></svg> Información del beneficio</div>
 
 
                         <div class="campo">
@@ -452,11 +416,7 @@ function estadoPaciente(p) {
                         </div>
 
 
-<div class="titulo-formulario completo">
-    <svg viewBox="0 0 24 24" class="icono-lineal">
-        <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11zM9 12l2 2 4-4"/>
-    </svg> Configuración de cobertura
-</div>
+<div class="titulo-formulario completo"><svg viewBox="0 0 24 24" class="icono-lineal"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11zM9 12l2 2 4-4" /></svg> Configuración de cobertura</div>
 
 
                         <div class="campo">
@@ -496,11 +456,7 @@ function estadoPaciente(p) {
                         </div>
 
 
-<div class="titulo-formulario completo">
-    <svg viewBox="0 0 24 24" class="icono-lineal">
-        <path d="M3 5h18v16H3zM7 3v4M17 3v4M3 10h18M8 14h2M14 14h2"/>
-    </svg> Vigencia y condiciones
-</div>
+<div class="titulo-formulario completo"><svg viewBox="0 0 24 24" class="icono-lineal"><path d="M3 5h18v16H3zM7 3v4M17 3v4M3 10h18M8 14h2M14 14h2" /></svg> Vigencia y condiciones</div>
 
 
                         <div class="campo">
@@ -562,40 +518,12 @@ function estadoPaciente(p) {
                         </button>
                     </div>
                 </form>
-            </section>
+            </FormularioIntegrado>
 
 
-            <section class="indicadores">
-                <article
-                    v-for="(item, i) in indicadores"
-                    :key="item.nombre"
-                    class="indicador"
-                    :data-tipo="clavesIndicadores[i]"
-                >
-                    <div class="indicador-superior">
-                        <div class="icono-indicador">
-                            <svg viewBox="0 0 24 24" class="svg-icono">
-                                <path :d="iconos[clavesIndicadores[i]]" />
-                            </svg>
-                        </div>
-
-                        <span class="indicador-etiqueta">
-                            {{ i === 3 ? 'VIGENCIA' : 'BENEFICIOS' }}
-                        </span>
-                    </div>
-
-                    <div class="indicador-datos">
-                        <strong>{{ item.valor }}</strong>
-                        <span>{{ item.nombre }}</span>
-                    </div>
-
-                    <div class="indicador-pie">
-                        {{ i === 3
-                            ? 'Habilitados y dentro de vigencia'
-                            : 'Total de registros' }}
-                    </div>
-                </article>
-            </section>
+            <section class="convenios-kpis">
+<IndicadorModulo v-for="(item, i) in indicadores" :key="item.nombre" :titulo="item.nombre" :valor="item.valor" :icono="iconos[clavesIndicadores[i]]" :tipo="i === 3 ? 'success' : 'neutral'" :descripcion="i === 3 ? 'Habilitados y dentro de vigencia' : 'Total de registros'" />
+</section>
 
 
 
@@ -651,20 +579,8 @@ function estadoPaciente(p) {
                     </button>
                 </div>
 
-                <div class="filtros">
-                    <div class="buscador">
-                        <svg viewBox="0 0 24 24" class="svg-icono">
-                            <path :d="iconos.buscar" />
-                        </svg>
-
-                        <input
-                            v-model="busqueda"
-                            aria-label="Buscar beneficio"
-                            placeholder="Buscar por código, beneficio o institución..."
-                        />
-                    </div>
-
-                    <select
+                <FiltrosModulo v-model="busqueda" placeholder="Buscar por código, beneficio o institución..." :filtros-activos="!!(busqueda || filtroTipo || filtroEstado)" @limpiar="busqueda = ''; filtroTipo = ''; filtroEstado = ''">
+<select
                         v-model="filtroEstado"
                         aria-label="Filtrar por estado"
                     >
@@ -674,19 +590,10 @@ function estadoPaciente(p) {
                         <option>Vencido</option>
                         <option>Inactivo</option>
                     </select>
-
-                    <button
-                        class="btn secundario"
-                        type="button"
-                        @click="busqueda = ''; filtroTipo = ''; filtroEstado = ''"
-                    >
-                        Limpiar filtros
-                    </button>
-                </div>
+</FiltrosModulo>
 
 
-                <div class="tabla-scroll">
-                    <table class="tabla-beneficios">
+                <TablaModulo etiqueta="Registros de beneficios y afiliaciones" ancho-minimo="1080px">
                         <thead>
                             <tr>
                                 <th>Beneficio e institución</th>
@@ -775,54 +682,13 @@ function estadoPaciente(p) {
                                 </td>
 
                                 <td>
-                                    <span
-                                        class="estado"
-                                        :class="estado(c).toLowerCase()"
-                                    >
-                                        <i></i>
-                                        {{ estado(c) }}
-                                    </span>
+                                    <EstadoModulo :texto="estado(c)" :tipo="({ Vigente: 'success', Programado: 'primary', Vencido: 'warning', Inactivo: 'neutral' })[estado(c)]" />
                                 </td>
 
                                 <td>
-                                    <div class="acciones">
-                                        <button
-                                            type="button"
-                                            class="btn-icono"
-                                            title="Editar beneficio"
-                                            aria-label="Editar beneficio"
-                                            @click="editar(c)"
-                                        >
-                                            <svg viewBox="0 0 24 24" class="svg-icono">
-                                                <path :d="iconos.editar" />
-                                            </svg>
-                                        </button>
-
-                                        <button
-                                            type="button"
-                                            class="btn-icono"
-                                            title="Gestionar afiliados"
-                                            aria-label="Gestionar afiliados"
-                                            @click="abrirPacientes(c)"
-                                        >
-                                            <svg viewBox="0 0 24 24" class="svg-icono">
-                                                <path :d="iconos.pacientes" />
-                                            </svg>
-                                        </button>
-
-                                        <button
-                                            type="button"
-                                            class="btn-icono"
-                                            :class="{ desactivar: c.activo }"
-                                            :title="c.activo ? 'Desactivar' : 'Activar'"
-                                            :aria-label="c.activo ? 'Desactivar beneficio' : 'Activar beneficio'"
-                                            @click="cambiarEstado(c)"
-                                        >
-                                            <svg viewBox="0 0 24 24" class="svg-icono">
-                                                <path :d="iconos.estado" />
-                                            </svg>
-                                        </button>
-                                    </div>
+                                    <AccionesTabla editar cambiar-estado :activo="c.activo" @editar="editar(c)" @cambiar-estado="cambiarEstado(c)">
+<button type="button" class="btn-icono" title="Gestionar afiliados" aria-label="Gestionar afiliados" @click.stop="abrirPacientes(c)"><svg viewBox="0 0 24 24" class="svg-icono"><path :d="iconos.pacientes" /></svg></button>
+</AccionesTabla>
                                 </td>
                             </tr>
 
@@ -859,8 +725,7 @@ function estadoPaciente(p) {
                                 </td>
                             </tr>
                         </tbody>
-                    </table>
-                </div>
+                    </TablaModulo>
 
                 <div class="directorio-pie">
                     Mostrando {{ filtrados.length }}
@@ -869,39 +734,10 @@ function estadoPaciente(p) {
             </section>
 
 
-            <div
-                v-if="convenioActual"
-                class="modal-fondo"
-                @click.self="seleccionado = null"
-                @keydown.esc="seleccionado = null"
-            >
-            <section
-                class="panel modal-afiliaciones"
-                role="dialog"
-                aria-modal="true"
-                aria-label="Gestión de afiliaciones"
-            >
-                <div class="panel-titulo cabecera">
-                    <div>
-                        <div class="ruta-seccion">GESTIÓN DE AFILIACIONES</div>
-                        <h2>Pacientes asociados</h2>
-                        <p>
-                            {{ convenioActual.codigo_interno }}
-                            — {{ convenioActual.nombre }}
-                        </p>
-                    </div>
-
-                    <button
-                        class="btn secundario"
-                        @click="seleccionado = null"
-                        aria-label="Cerrar afiliaciones"
-                    >
-                        Cerrar
-                    </button>
-                </div>
-
-                <div v-if="mensaje" class="aviso exito">{{ mensaje }}</div>
-                <div v-if="page.props.errors?.activo" class="aviso error">{{ page.props.errors.activo }}</div>
+            <FichaDetalle :abierto="!!convenioActual" titulo="Pacientes asociados" :descripcion="convenioActual?.nombre || ''" :codigo="convenioActual?.codigo_interno || ''" ancho="1080px" @cerrar="seleccionado = null">
+<div v-if="convenioActual" class="afiliaciones-contenido">
+<AlertaModulo v-if="mensaje" tipo="success" :mensaje="mensaje" cerrable @cerrar="mensaje = ''" />
+                <AlertaModulo v-if="page.props.errors?.activo" tipo="danger" :mensaje="page.props.errors.activo" />
                 <form
                     v-if="convenioActual.activo"
                     class="formulario-afiliacion"
@@ -910,11 +746,7 @@ function estadoPaciente(p) {
                     <div class="form-grid">
 
 
-<div class="titulo-formulario completo">
-    <svg viewBox="0 0 24 24" class="icono-lineal">
-        <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2M12 3a4 4 0 100 8 4 4 0 000-8"/>
-    </svg> Información del paciente
-</div>
+<div class="titulo-formulario completo"><svg viewBox="0 0 24 24" class="icono-lineal"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2M12 3a4 4 0 100 8 4 4 0 000-8" /></svg> Información del paciente</div>
 <div class="campo completo">
                             <label>Paciente *</label>
                             <select
@@ -952,11 +784,7 @@ function estadoPaciente(p) {
                         </div>
 
 
-<div class="titulo-formulario completo">
-    <svg viewBox="0 0 24 24" class="icono-lineal">
-        <path d="M3 5h18v16H3zM7 3v4M17 3v4M3 10h18"/>
-    </svg> Vigencia de la afiliación
-</div>
+<div class="titulo-formulario completo"><svg viewBox="0 0 24 24" class="icono-lineal"><path d="M3 5h18v16H3zM7 3v4M17 3v4M3 10h18" /></svg> Vigencia de la afiliación</div>
 <div class="campo">
                             <label>Inicio de afiliación *</label>
                             <input
@@ -997,8 +825,7 @@ function estadoPaciente(p) {
                     </div>
                 </form>
 
-                <div class="tabla-scroll">
-                    <table>
+                <TablaModulo etiqueta="Registros de beneficios y afiliaciones" ancho-minimo="1080px">
                         <thead>
                             <tr>
                                 <th>Paciente</th>
@@ -1026,9 +853,7 @@ function estadoPaciente(p) {
                                 <td>{{ fecha(p.pivot.fecha_inicio) }}</td>
                                 <td>{{ fecha(p.pivot.fecha_termino) }}</td>
                                 <td>
-                                    {{ p.pivot.activo
-                                        ? 'Activo'
-                                        : 'Inactivo' }}
+                                    <EstadoModulo :texto="p.pivot.activo ? 'Activo' : 'Inactivo'" :tipo="p.pivot.activo ? 'success' : 'neutral'" />
                                 </td>
                                 <td>
                                     <button
@@ -1050,13 +875,10 @@ function estadoPaciente(p) {
                                 </td>
                             </tr>
                         </tbody>
-                    </table>
-                </div>
-            </section>
-            </div>
-
-
-        </div>
+                    </TablaModulo>
+</div>
+</FichaDetalle>
+</div>
     </FarmaLayout>
 </template>
 
@@ -2755,4 +2577,12 @@ tbody tr:hover {
     }
 }
 
+
+.convenios-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(175px,1fr)); gap:16px; }
+.afiliaciones-contenido { display:flex; flex-direction:column; gap:16px; }
+.afiliaciones-contenido .formulario-afiliacion { padding:16px; border:1px solid var(--fc-border); border-radius:10px; }
+.directorio { padding:18px; display:flex; flex-direction:column; gap:14px; }
+.directorio-cabecera, .directorio-pie { padding:0; }
+.icono-beneficio[data-tipo], .tipo-beneficio[data-tipo] { background:var(--fc-light); color:var(--fc-primary); }
+.barra-cobertura span { background:var(--fc-accent); }
 </style>
