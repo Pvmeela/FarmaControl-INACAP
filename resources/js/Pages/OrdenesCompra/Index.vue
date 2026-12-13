@@ -1,4 +1,12 @@
 <script setup>
+import IndicadorModulo from '@/Components/IndicadorModulo.vue'
+import GraficoModulo from '@/Components/GraficoModulo.vue'
+import FormularioIntegrado from '@/Components/FormularioIntegrado.vue'
+import FormularioSeccion from '@/Components/FormularioSeccion.vue'
+import TablaModulo from '@/Components/TablaModulo.vue'
+import FiltrosModulo from '@/Components/FiltrosModulo.vue'
+import EstadoModulo from '@/Components/EstadoModulo.vue'
+import AlertaModulo from '@/Components/AlertaModulo.vue'
 import EncabezadoModulo from '@/Components/EncabezadoModulo.vue'
 
 import { computed, ref } from 'vue'
@@ -150,6 +158,8 @@ const indicadoresCompra = computed(() => [
     }
 ])
 
+const tipoEstado = clave => ({total:'primary',borrador:'neutral',emitida:'primary',recepcion_parcial:'warning',recepcion_completa:'success',cancelada:'danger'}[clave] || 'neutral')
+const distribucionOrdenes = computed(() => indicadoresCompra.value.filter(i => i.clave !== 'total').map(i => ({clave:i.clave, etiqueta:i.nombre, valor:i.cantidad})))
 const unidadesSolicitadas = computed(() =>
     form.detalles.reduce(
         (s, d) => s + (Number(d.cantidad) || 0), 0
@@ -233,38 +243,20 @@ function filtrarIndicador(clave) {
 </div>
 </EncabezadoModulo>
 <!-- FC-PENDIENTES-FINAL -->
-<div class="fc-registro-integrado">
+<div class="fc-registro-integrado" v-if="mostrar && gestionar">
+<FormularioIntegrado titulo="Nueva orden de compra" descripcion="Completa los antecedentes de la solicitud." icono="M9 5H5v16h14V5h-4M9 3h6v4H9z" :procesando="form.processing" @cerrar="cerrarFormulario">
 <form
                 v-if="mostrar && gestionar"
-                class="panel formulario"
+                class="formulario"
                 @submit.prevent="crear"
             >
-                <div class="encabezado-panel">
-                    <div class="encabezado-identidad">
-                        <div class="icono-panel">
-                            <svg viewBox="0 0 24 24" class="icono">
-                                <path d="M9 5H5v16h14V5h-4M9 3h6v4H9zM12 10v7M8.5 13.5h7"/>
-                            </svg>
-                        </div>
-
-                        <div>
-                            <h2>Nueva orden de compra</h2>
-                            <p>Completa los antecedentes de la solicitud.</p>
-                        </div>
-                    </div>
-
-                    <span class="fecha-registro">
+                <span class="fecha-registro">
                         Registro: {{ fechaVisible(hoy) }}
                     </span>
-                </div>
 
                 <!-- SECCION 1 -->
 
-                <div class="titulo-seccion">
-                    <svg viewBox="0 0 24 24" class="icono">
-                        <path d="M3 21h18M5 21V3h14v18M9 7h1M14 7h1M9 11h1M14 11h1M10 21v-6h4v6"/>
-                    </svg> Información del proveedor
-                </div>
+                <FormularioSeccion titulo="Información del proveedor">
 
                 <div class="campos proveedor-campos">
                     <label>
@@ -316,13 +308,10 @@ function filtrarIndicador(clave) {
                     </div>
                 </div>
 
+                </FormularioSeccion>
                 <!-- SECCION 2 -->
 
-                <div class="titulo-seccion">
-                    <svg viewBox="0 0 24 24" class="icono">
-                        <path d="M5 19a5 5 0 010-7l7-7a5 5 0 017 7l-7 7a5 5 0 01-7 0zM8 9l7 7"/>
-                    </svg> Detalle de medicamentos
-                </div>
+                <FormularioSeccion titulo="Detalle de medicamentos">
 
                 <div
                     v-for="(d,i) in form.detalles"
@@ -431,13 +420,10 @@ function filtrarIndicador(clave) {
                     Agregar medicamento
                 </button>
 
+                </FormularioSeccion>
                 <!-- SECCION 3 -->
 
-                <div class="titulo-seccion">
-                    <svg viewBox="0 0 24 24" class="icono">
-                        <path d="M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h8"/>
-                    </svg> Observaciones y resumen
-                </div>
+                <FormularioSeccion titulo="Observaciones y resumen">
 
                 <div class="resumen-compra">
                     <div>
@@ -483,6 +469,7 @@ function filtrarIndicador(clave) {
                     </div>
                 </div>
 
+                </FormularioSeccion>
                 <div class="formulario-pie">
                     <button
                         type="button"
@@ -506,6 +493,7 @@ function filtrarIndicador(clave) {
                     </button>
                 </div>
             </form>
+</FormularioIntegrado>
 </div>
 
 
@@ -515,57 +503,23 @@ function filtrarIndicador(clave) {
 
 
 
-            <div v-if="page.props.flash?.success" class="exito">
-                {{ page.props.flash.success }}
-            </div>
+            <AlertaModulo v-if="page.props.flash?.success" tipo="success" :mensaje="page.props.flash.success" />
 
-            <div
-                v-if="Object.keys(page.props.errors || {}).length"
-                class="error"
-                role="alert"
-            >
-                <div
-                    v-for="(e,k) in page.props.errors"
-                    :key="k"
-                >
-                    {{ e }}
-                </div>
-            </div>
+            <AlertaModulo v-if="Object.keys(page.props.errors || {}).length" tipo="danger" titulo="Revisa los datos ingresados">
+                <div v-for="(e,k) in page.props.errors" :key="k">{{ e }}</div>
+            </AlertaModulo>
 
             <!-- INDICADORES -->
 
-            <div class="indicadores">
-                <button
-                    v-for="item in indicadoresCompra"
-                    :key="item.clave"
-                    type="button"
-                    class="indicador"
-                    :class="[
-                        item.clave,
-                        {
-                            seleccionado:
-                                filtro === item.clave ||
-                                (!filtro && item.clave === 'total')
-                        }
-                    ]"
-                    :disabled="recibir.processing"
-                    @click="filtrarIndicador(item.clave)"
-                >
-                    <div class="indicador-superior">
-                        <div class="indicador-icono">
-                            <svg viewBox="0 0 24 24" class="icono">
-                                <path :d="item.icono"/>
-                            </svg>
-                        </div>
-
-                        <strong>{{ item.cantidad }}</strong>
-                    </div>
-
-                    <span>{{ item.nombre }}</span>
-                </button>
+            <div class="compras-kpis">
+                <IndicadorModulo v-for="item in indicadoresCompra" :key="item.clave"
+                    :titulo="item.nombre" :valor="item.cantidad" :icono="item.icono"
+                    :tipo="tipoEstado(item.clave)" interactivo
+                    :seleccionado="filtro === item.clave || (!filtro && item.clave === 'total')"
+                    :deshabilitado="recibir.processing" @seleccionar="filtrarIndicador(item.clave)" />
             </div>
 
-            <!-- FORMULARIO NUEVA ORDEN -->
+            <GraficoModulo titulo="Distribución de órdenes" descripcion="Órdenes registradas por estado." tipo="barras" unidad="Órdenes" :datos="distribucionOrdenes" />
 
 
 
@@ -591,20 +545,7 @@ function filtrarIndicador(clave) {
                     </span>
                 </div>
 
-                <div class="filtros">
-                    <div class="buscador">
-                        <svg viewBox="0 0 24 24" class="icono">
-                            <circle cx="10.5" cy="10.5" r="6.5"/>
-                            <path d="M16 16l5 5"/>
-                        </svg>
-
-                        <input
-                            v-model="busqueda"
-                            aria-label="Buscar orden"
-                            placeholder="Buscar código, proveedor o medicamento..."
-                        />
-                    </div>
-
+                <FiltrosModulo v-model="busqueda" placeholder="Buscar código, proveedor o medicamento..." :filtros-activos="Boolean(busqueda || filtro)" @limpiar="busqueda=''; filtro=''">
                     <select v-model="filtro" aria-label="Filtrar estado">
                         <option value="">Todos los estados</option>
                         <option
@@ -615,18 +556,8 @@ function filtrarIndicador(clave) {
                             {{ n }}
                         </option>
                     </select>
-
-                    <button
-                        v-if="busqueda || filtro"
-                        type="button"
-                        class="btn secundario"
-                        @click="busqueda=''; filtro=''"
-                    >
-                        Limpiar filtros
-                    </button>
-                </div>
-
-                <div class="tabla-contenedor">
+                </FiltrosModulo>
+                <TablaModulo etiqueta="Registro de órdenes de compra" ancho-minimo="1030px">
                     <table>
                         <thead>
                             <tr>
@@ -662,9 +593,7 @@ function filtrarIndicador(clave) {
                                     </td>
 
                                     <td>
-                                        <span class="estado" :class="o.estado">
-                                            {{ estados[o.estado] }}
-                                        </span>
+                                        <EstadoModulo :texto="estados[o.estado] || o.estado" :tipo="tipoEstado(o.estado)" />
                                     </td>
 
                                     <td>
@@ -958,7 +887,7 @@ function filtrarIndicador(clave) {
                             </tr>
                         </tbody>
                     </table>
-                </div>
+                </TablaModulo>
 
                 <div class="tabla-pie">
                     Mostrando {{ lista.length }} de {{ ordenes.length }} órdenes
@@ -2161,4 +2090,9 @@ tbody tr:hover {
 
 /* FIN FC-HOMOLOGACION-CONVENIOS */
 
+
+.compras-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(175px,1fr)); gap:16px; }
+.registro :deep(.fc-filtros) { margin-bottom:18px; }
+.registro :deep(.fc-filtros-contenido select) { width:auto; min-width:180px; }
+.formulario { padding: 18px; }
 </style>
