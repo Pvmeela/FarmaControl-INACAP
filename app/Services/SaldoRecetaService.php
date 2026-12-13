@@ -37,14 +37,39 @@ class SaldoRecetaService
             ->where('detalle.medicamento_id', $medicamentoId)
             ->sum('detalle.cantidad');
 
+        $reservada = (int) DB::table('detalle_unidosis as detalle')
+            ->join(
+                'preparaciones_unidosis as preparacion',
+                'preparacion.id',
+                '=',
+                'detalle.preparacion_unidosis_id'
+            )
+            ->where('preparacion.receta_id', $receta->id)
+            ->where('detalle.medicamento_id', $medicamentoId)
+            ->whereIn('preparacion.estado', [
+                'preparada',
+                'validada',
+            ])
+            ->sum('detalle.cantidad');
+
         $utilizada = $vendida + $dispensada;
+
+        $pendienteConsumo = max(
+            0,
+            $prescrita - $utilizada
+        );
 
         return [
             'prescrita' => $prescrita,
             'vendida' => $vendida,
             'dispensada' => $dispensada,
+            'reservada' => $reservada,
             'utilizada' => $utilizada,
-            'disponible' => max(0, $prescrita - $utilizada),
+            'pendiente_consumo' => $pendienteConsumo,
+            'disponible' => max(
+                0,
+                $pendienteConsumo - $reservada
+            ),
         ];
     }
 
@@ -64,7 +89,7 @@ class SaldoRecetaService
                 (int) $medicamentoId
             );
 
-            if ($saldo['disponible'] > 0) {
+            if ($saldo['pendiente_consumo'] > 0) {
                 return false;
             }
         }

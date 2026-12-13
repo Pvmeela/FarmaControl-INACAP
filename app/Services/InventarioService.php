@@ -307,6 +307,10 @@ class InventarioService
                     $entorno
                 );
 
+            if ($ubicacion->tipo === 'carro_unidosis') {
+                throw ValidationException::withMessages(['ubicacion' => 'Utilice el módulo unidosis.']);
+            }
+
             // Obtener lotes utilizables aplicando FEFO.
             $lotes = Lote::where('medicamento_id', $medicamentoId)
                 ->where('entorno', $entorno)
@@ -420,7 +424,8 @@ class InventarioService
         string $entorno,
         int $usuarioId,
         string $motivo,
-        bool $reposicionCarroParo = false
+        bool $reposicionCarroParo = false,
+        bool $reservaUnidosis = false
     ): TransferenciaInventario {
 
         $this->validarEntorno($entorno);
@@ -445,7 +450,8 @@ class InventarioService
             $entorno,
             $usuarioId,
             $motivo,
-            $reposicionCarroParo
+            $reposicionCarroParo,
+            $reservaUnidosis
         ) {
 
             // Identificar el medicamento del lote.
@@ -506,6 +512,15 @@ class InventarioService
 
             $origen = $ubicaciones->get($origenId);
             $destino = $ubicaciones->get($destinoId);
+
+            if ($origen->tipo === 'carro_unidosis' || $destino->tipo === 'carro_unidosis') {
+                if (! $reservaUnidosis || $entorno !== 'cesfam' ||
+                    $origen->codigo !== 'CES-BOD-001' || $destino->tipo !== 'carro_unidosis') {
+                    throw ValidationException::withMessages([
+                        'ubicacion_destino_id' => 'Utilice el módulo unidosis para gestionar estas existencias.',
+                    ]);
+                }
+            }
 
             if ($origen->tipo === 'carro_paro' || $destino->tipo === 'carro_paro') {
                 if (! $reposicionCarroParo || $entorno !== 'cesfam' ||

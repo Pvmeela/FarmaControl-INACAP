@@ -232,9 +232,9 @@ class ReposicionStockService
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if ($ubicacion->tipo === 'carro_paro') {
+            if (in_array($ubicacion->tipo, ['carro_paro', 'carro_unidosis'], true)) {
                 throw ValidationException::withMessages([
-                    'ubicacion_id' => 'Los ajustes de carros de paro requieren un flujo específico.',
+                    'ubicacion_id' => 'Los ajustes de carros especializados requieren un flujo específico.',
                 ]);
             }
 
@@ -327,9 +327,9 @@ class ReposicionStockService
                     ->lockForUpdate()
                     ->firstOrFail();
 
-                if ($ubicacion->tipo === 'carro_paro') {
+                if (in_array($ubicacion->tipo, ['carro_paro', 'carro_unidosis'], true)) {
                     throw ValidationException::withMessages([
-                        'ajuste' => 'No se permiten ajustes generales en carros de paro.',
+                        'ajuste' => 'No se permiten ajustes generales en carros especializados.',
                     ]);
                 }
 
