@@ -618,6 +618,10 @@ class VentaController extends Controller
     public function store(Request $request)
     {
         $datos = $request->validate([
+            "medio_pago" => [
+                "required",
+                Rule::in(\App\Services\CajaService::MEDIOS_PAGO),
+            ],
 
             'tipo_comprobante' => [
                 'required',
@@ -899,7 +903,12 @@ class VentaController extends Controller
             |--------------------------------------------------------------------------
             */
 
+            $caja = app(\App\Services\CajaService::class)
+                ->obtenerCajaParaVenta($request->user()->id);
+
             $venta = Venta::create([
+                "caja_id" => $caja->id,
+                "medio_pago" => $datos["medio_pago"],
 
                 'user_id' =>
                     $request->user()->id,

@@ -49,6 +49,7 @@ const nuevoItem = () => ({
 
 const form = useForm({
     tipo_comprobante: 'boleta',
+    medio_pago: '',
     paciente_id: '',
     receta_id: '',
     items: [nuevoItem()],
@@ -529,6 +530,7 @@ function limpiarVenta() {
     form.reset()
     form.items = [nuevoItem()]
     form.tipo_comprobante = 'boleta'
+    form.medio_pago = ''
     form.clearErrors()
 }
 
@@ -547,6 +549,7 @@ function registrarVenta() {
             form.reset()
             form.items = [nuevoItem()]
             form.tipo_comprobante = 'boleta'
+    form.medio_pago = ''
             form.clearErrors()
         },
     })
@@ -722,6 +725,29 @@ function irHistorial() {
                                 class="error"
                             >
                                 {{ form.errors.tipo_comprobante }}
+                            </p>
+                        </div>
+
+                        <div class="campo">
+                            <label for="medio-pago">Medio de pago</label>
+                            <select
+                                id="medio-pago"
+                                v-model="form.medio_pago"
+                                :disabled="form.processing"
+                                required
+                            >
+                                <option value="">Seleccionar medio de pago</option>
+                                <option value="efectivo">Efectivo</option>
+                                <option value="debito">Tarjeta de débito</option>
+                                <option value="credito">Tarjeta de crédito</option>
+                                <option value="transferencia">Transferencia</option>
+                            </select>
+                            <p v-if="form.errors.medio_pago" class="error">
+                                {{ form.errors.medio_pago }}
+                            </p>
+                            <p v-if="form.errors.caja" class="error">
+                                {{ form.errors.caja }}
+                                <Link href="/caja">Ir a caja diaria</Link>
                             </p>
                         </div>
 

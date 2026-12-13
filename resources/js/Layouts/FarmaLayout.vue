@@ -132,6 +132,13 @@ const modulos = [
         roles: rolesOperativos,
     },
     {
+nombre: 'Caja diaria',
+        ruta: '/caja',
+        icono: 'caja',
+        entornos: ['privada'],
+        roles: ['Administrador', 'Quimico Farmaceutico', 'Tecnico en Farmacia', 'Vendedor'],
+    },
+    {
         nombre: 'Ventas',
         ruta: '/ventas',
         icono: 'ventas',
@@ -196,6 +203,7 @@ const modulosVisibles = computed(() =>
             return [
                 '/medicamentos',
                 '/ventas',
+                '/caja',
             ].includes(modulo.ruta)
         }
 
@@ -210,6 +218,7 @@ const modulosVisibles = computed(() =>
 // ICONOS
 
 const iconos = {
+    caja: 'M3 5h18v14H3z M3 10h18 M7 15h4 M16 15h2',
 
     convenios: 'M3 5h18v14H3z M3 10h18 M7 15h4 M15 15h2',
     dashboard: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
@@ -294,7 +303,7 @@ const categoriasMenu = [
         id: 'comercial',
         titulo: 'GESTIÓN COMERCIAL',
         entornos: ['privada'],
-        rutas: ['/ventas', '/convenios', '/recetas'],
+        rutas: ['/caja', '/ventas', '/convenios', '/recetas'],
     },
     {
         id: 'asistencial',

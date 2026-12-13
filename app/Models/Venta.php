@@ -26,6 +26,8 @@ class Venta extends Model
 
 
     protected $fillable = [
+        'caja_id',
+        'medio_pago',
         'user_id',
         'fecha_venta',
         'total',
@@ -88,5 +90,9 @@ class Venta extends Model
             User::class,
             'autorizado_por'
         );
+    }
+    public function caja(): BelongsTo
+    {
+        return $this->belongsTo(Caja::class, "caja_id");
     }
 }

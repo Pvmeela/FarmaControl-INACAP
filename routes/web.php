@@ -11,6 +11,7 @@ use App\Http\Controllers\LoteController;
 use App\Http\Controllers\MovimientoInventarioController;
 use App\Http\Controllers\TransferenciaInventarioController;
 use App\Http\Controllers\VentaController;
+use App\Http\Controllers\CajaController;
 use App\Http\Controllers\ConvenioController;
 use App\Http\Controllers\PacienteController;
 use App\Http\Controllers\RecetaController;
@@ -109,6 +110,17 @@ Route::middleware([
     'auth',
     'usuario.activo'
 ])->group(function () {
+
+    // Caja diaria exclusiva de Farmacia Privada.
+    Route::middleware([
+        "entorno:privada",
+        "rol:Administrador,Quimico Farmaceutico,Tecnico en Farmacia,Vendedor"
+    ])->prefix("caja")->name("caja.")->group(function () {
+        Route::get("/", [CajaController::class, "index"])->name("index");
+        Route::post("/abrir", [CajaController::class, "abrir"])->name("abrir");
+        Route::post("/{caja}/cerrar", [CajaController::class, "cerrar"])
+            ->whereNumber("caja")->name("cerrar");
+    });
 
     // FC-CONVENIOS-RUTAS
     // Beneficios comerciales exclusivos de farmacia privada.
