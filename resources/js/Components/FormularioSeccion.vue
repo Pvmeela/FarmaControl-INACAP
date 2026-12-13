@@ -71,7 +71,7 @@ defineProps({
     margin: 0 0 16px;
     background: var(--fc-white);
     border: 1px solid var(--fc-border);
-    border-radius: 9px;
+    border-radius: 20px;
     box-sizing: border-box;
 }
 
@@ -84,13 +84,11 @@ defineProps({
     align-items: center;
     gap: 11px;
     padding: 12px 16px;
-    background: linear-gradient(
-        110deg,
-        var(--fc-light),
-        var(--fc-white)
-    );
-    border-bottom: 1px solid var(--fc-border);
-    border-radius: 8px 8px 0 0;
+    background: var(--fc-light);
+    border: none;
+    border-radius: 18px;
+    margin: 10px 10px 0;
+    min-height: 52px;
 }
 
 .fc-seccion-icono {
@@ -101,9 +99,9 @@ defineProps({
     min-width: 34px;
     flex-shrink: 0;
     background: var(--fc-white);
-    color: var(--fc-primary);
+    color: #111827;
     border: 1px solid var(--fc-border);
-    border-radius: 7px;
+    border-radius: 10px;
 }
 
 .fc-seccion-icono svg {
@@ -119,7 +117,8 @@ defineProps({
 
 .fc-seccion-texto h3 {
     margin: 0;
-    color: var(--fc-primary);
+    text-transform: uppercase;
+    color: #111827;
     font-size: calc(14px * var(--fc-font-scale, 1));
     font-weight: 800;
     line-height: 1.4;
@@ -127,7 +126,7 @@ defineProps({
 
 .fc-seccion-texto p {
     margin: 3px 0 0;
-    color: var(--fc-muted);
+    color: #4B5563;
     font-size: calc(12px * var(--fc-font-scale, 1));
     line-height: 1.5;
 }

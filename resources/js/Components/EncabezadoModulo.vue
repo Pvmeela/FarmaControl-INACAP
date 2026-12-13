@@ -1,5 +1,7 @@
 <script setup>
 import { computed } from 'vue'
+import FigurasFarmaceuticas from '@/Components/FigurasFarmaceuticas.vue'
+
 import { Link, usePage } from '@inertiajs/vue3'
 import NavegacionModulo from '@/Components/NavegacionModulo.vue'
 
@@ -45,6 +47,9 @@ const entorno = computed(() =>
 
 <template>
     <section class="fc-hero fc-encabezado-compartido">
+        <div class="fc-figuras-encabezado">
+            <FigurasFarmaceuticas />
+        </div>
 
         <!-- Identificación y navegación principal -->
 
@@ -53,6 +58,8 @@ const entorno = computed(() =>
             <span class="fc-entorno-label">
                 {{ entorno }}
             </span>
+
+            
 
             <Link
                 href="/dashboard"
@@ -88,9 +95,27 @@ const entorno = computed(() =>
                 :rutas="rutas"
             />
 
-            <h1 class="fc-title">
-                {{ titulo }}
-            </h1>
+            <div class="fc-identidad-modulo">
+
+                <div class="fc-icono-titulo-modulo">
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                    >
+                        <path :d="icono"/>
+                    </svg>
+                </div>
+
+                <h1 class="fc-title">
+                    {{ titulo }}
+                </h1>
+
+            </div>
 
             <p class="fc-description">
                 {{ descripcion }}
@@ -105,78 +130,7 @@ const entorno = computed(() =>
 
         </div>
 
-        <!-- Ilustración temática -->
-
-        <div
-            class="fc-hero-art"
-            aria-hidden="true"
-        >
-            <slot name="ilustracion">
-
-                <svg
-                    viewBox="0 0 180 150"
-                    fill="none"
-                    xmlns="http://www.w3.org/2000/svg"
-                >
-                    <circle
-                        cx="90"
-                        cy="75"
-                        r="59"
-                        fill="var(--fc-light)"
-                    />
-
-                    <rect
-                        x="48"
-                        y="33"
-                        width="84"
-                        height="84"
-                        rx="18"
-                        fill="var(--fc-white)"
-                        stroke="var(--fc-border)"
-                    />
-
-                    <svg
-                        x="64"
-                        y="49"
-                        width="52"
-                        height="52"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="var(--fc-primary)"
-                        stroke-width="1.4"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                    >
-                        <path :d="icono"/>
-                    </svg>
-
-                    <path
-                        d="M151 28v14M144 35h14"
-                        stroke="var(--fc-decoracion)"
-                        stroke-width="1.5"
-                        stroke-linecap="round"
-                    />
-
-                    <path
-                        d="M25 106v10M20 111h10"
-                        stroke="var(--fc-decoracion)"
-                        stroke-width="1.5"
-                        stroke-linecap="round"
-                    />
-
-                    <circle
-                        cx="32"
-                        cy="37"
-                        r="3"
-                        stroke="var(--fc-accent)"
-                    />
-
-                </svg>
-
-            </slot>
-        </div>
-
-    </section>
+        </section>
 </template>
 
 <style scoped>
@@ -312,4 +266,323 @@ const entorno = computed(() =>
         transition: none;
     }
 }
+
+/* FC-ENCABEZADO-UNIFICADO */
+
+.fc-encabezado-compartido {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    min-height: 250px;
+    padding: 26px 28px;
+    background: var(--fc-light) !important;
+}
+
+.fc-figuras-encabezado {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 48%;
+    overflow: hidden;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: -1;
+}
+
+.fc-hero-top,
+.fc-hero-content {
+    position: relative;
+    z-index: 1;
+}
+
+.fc-hero-content {
+    max-width: 76%;
+}
+
+.fc-hero-content .fc-description {
+    max-width: 760px;
+    color: #374151;
+}
+
+.fc-acciones-modulo :deep(button),
+.fc-acciones-modulo :deep(.fc-btn-accion-principal) {
+    width: 320px !important;
+    max-width: 100%;
+    min-height: 56px !important;
+    padding: 15px 24px;
+    font-size: 16px !important;
+    font-weight: 700;
+    border-radius: 10px;
+    background: var(--fc-primary);
+    color: #FFFFFF;
+}
+
+.fc-acciones-modulo :deep(button:hover:not(:disabled)) {
+    background: var(--fc-hover);
+}
+
+.fc-acciones-modulo :deep(button svg) {
+    width: 22px;
+    height: 22px;
+}
+
+.fc-hero-top .fc-btn-navegacion {
+    min-height: 46px;
+    margin-left: 0;
+    padding: 12px 20px;
+    font-size: 14px;
+    border-radius: 9px;
+}
+
+@media (max-width: 650px) {
+    .fc-encabezado-compartido {
+        padding: 18px;
+        min-height: 0;
+    }
+
+    .fc-hero-content {
+        max-width: 100%;
+    }
+
+    .fc-figuras-encabezado {
+        width: 55%;
+        opacity: .45;
+    }
+
+    .fc-acciones-modulo :deep(button),
+    .fc-acciones-modulo :deep(.fc-btn-accion-principal) {
+        width: 100% !important;
+    }
+}
+
+
+
+
+
+/* FC-ENCABEZADO-DISENO-DEFINITIVO */
+
+.fc-encabezado-compartido {
+    min-height: 230px;
+    gap: 16px;
+    border-radius: 18px;
+    background: var(--fc-light) !important;
+}
+
+/* ETIQUETA Y NAVEGACION */
+
+.fc-hero-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.fc-hero-top .fc-btn-navegacion {
+    margin-left: auto;
+}
+
+/* ICONO Y TITULO EN UNA MISMA FILA */
+
+.fc-identidad-modulo {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+    width: 100%;
+}
+
+.fc-icono-titulo-modulo {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    flex-shrink: 0;
+    background: #FFFFFF;
+    color: var(--fc-primary);
+    border: 1px solid var(--fc-border);
+    border-radius: 12px;
+}
+
+.fc-icono-titulo-modulo svg {
+    width: 27px;
+    height: 27px;
+}
+
+.fc-identidad-modulo .fc-title {
+    margin: 0 !important;
+    color: #111827 !important;
+    font-weight: 800;
+    line-height: 1.3;
+    text-transform: uppercase;
+}
+
+.fc-hero-content {
+    max-width: 85%;
+}
+
+.fc-hero-content .fc-description {
+    margin-top: 10px;
+    color: #374151;
+}
+
+/* FIGURAS FARMACEUTICAS */
+
+.fc-figuras-encabezado {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    overflow: hidden;
+    pointer-events: none;
+    border-radius: inherit;
+    z-index: -1;
+    opacity: 1;
+}
+
+.fc-figuras-encabezado :deep(.fc-figuras) {
+    color: var(--fc-primary);
+}
+
+.fc-figuras-encabezado :deep(.elemento) {
+    opacity: 1;
+}
+
+/* FRASCO ORIGINAL */
+
+.fc-figuras-encabezado :deep(.frasco) {
+    width: 78px;
+    top: 17%;
+    right: 29%;
+    bottom: auto;
+    left: auto;
+}
+
+/* CAPSULA GRANDE */
+
+.fc-figuras-encabezado :deep(.capsula) {
+    width: 70px;
+    top: auto;
+    right: 5%;
+    bottom: 8%;
+    left: auto;
+}
+
+/* CAPSULA PEQUENA */
+
+.fc-figuras-encabezado :deep(.capsula-pequena) {
+    width: 42px;
+    top: 24%;
+    right: 14%;
+    bottom: auto;
+    left: auto;
+}
+
+/* COMPRIMIDO */
+
+.fc-figuras-encabezado :deep(.comprimido) {
+    width: 60px;
+    top: auto;
+    right: 23%;
+    bottom: 8%;
+    left: auto;
+}
+
+/* CRUCES ORIGINALES */
+
+.fc-figuras-encabezado :deep(.cruz-uno) {
+    width: 32px;
+    top: 48%;
+    right: 18%;
+    bottom: auto;
+    left: auto;
+}
+
+.fc-figuras-encabezado :deep(.cruz-dos) {
+    width: 26px;
+    top: auto;
+    right: auto;
+    bottom: 12%;
+    left: 54%;
+}
+
+.fc-figuras-encabezado :deep(.cruz-tres) {
+    width: 22px;
+    top: 14%;
+    right: auto;
+    bottom: auto;
+    left: 51%;
+}
+
+/* PANTALLAS MEDIANAS */
+
+@media (max-width: 900px) {
+
+    .fc-figuras-encabezado :deep(.elemento) {
+        opacity: .85;
+    }
+
+    .fc-figuras-encabezado :deep(.frasco) {
+        width: 65px;
+    }
+
+    .fc-figuras-encabezado :deep(.capsula) {
+        width: 58px;
+    }
+
+    .fc-figuras-encabezado :deep(.capsula-pequena) {
+        width: 34px;
+    }
+
+    .fc-figuras-encabezado :deep(.comprimido) {
+        width: 48px;
+    }
+}
+
+
+/* CELULARES */
+
+@media (max-width: 650px) {
+    .fc-encabezado-compartido {
+        min-height: 0;
+        padding: 18px;
+    }
+
+    .fc-hero-content {
+        max-width: 100%;
+    }
+
+    .fc-identidad-modulo {
+        gap: 10px;
+    }
+
+    .fc-icono-titulo-modulo {
+        width: 42px;
+        height: 42px;
+        min-width: 42px;
+    }
+
+    .fc-icono-titulo-modulo svg {
+        width: 23px;
+        height: 23px;
+    }
+
+    .fc-identidad-modulo .fc-title {
+        font-size: 20px;
+    }
+
+    .fc-figuras-encabezado {
+        opacity: .45;
+    }
+}
+
+/* ACCESIBILIDAD */
+
+@media (prefers-reduced-motion: reduce) {
+    .fc-figuras-encabezado :deep(.elemento) {
+        animation: none !important;
+    }
+}
+
 </style>

@@ -1070,12 +1070,14 @@ a.fc-stat:hover {
     .mov-formulario-header
 ) {
     padding: 20px 24px;
-    background: linear-gradient(
-        120deg,
-        var(--fc-light),
-        var(--fc-white)
-    );
-    border-bottom: 1px solid var(--fc-border);
+
+    background: var(--fc-light, #DCEBFA) !important;
+    background-image: none !important;
+    border: none !important;
+    border-left: none !important;
+    border-radius: 18px !important;
+    box-shadow: none !important;
+    color: #111827 !important;
 }
 
 .fc-registro-integrado :is(
@@ -1241,4 +1243,443 @@ a.fc-stat:hover {
 
 #app :is(.fc-title, .fc-section-title, h1, h2, h3, h4) > span:not([class]) {
     color: inherit;
+}
+
+
+/* 18. Identidad de encabezados unificados */
+
+.fc-titulo-espacio,
+.fc-subtitulo-espacio {
+    display: none;
+}
+
+.contenido-principal:has(.fc-encabezado-compartido)
+.encabezado-pagina .fc-titulo-original,
+.contenido-principal:has(.fc-encabezado-compartido)
+.encabezado-pagina .fc-subtitulo-original {
+    display: none;
+}
+
+.contenido-principal:has(.fc-encabezado-compartido)
+.encabezado-pagina .fc-titulo-espacio {
+    display: block;
+    margin: 0;
+    font-size: 24px;
+    line-height: 1.3;
+}
+
+.contenido-principal:has(.fc-encabezado-compartido)
+.encabezado-pagina .fc-subtitulo-espacio {
+    display: block;
+    margin: 5px 0 0;
+    color: #4B5563;
+    font-size: 14px;
+}
+
+.fc-hero {
+    background: var(--fc-light);
+}
+
+.fc-login-background {
+    background: var(--fc-primary);
+}
+
+.fc-btn-accion-principal {
+    width: 320px;
+    max-width: 100%;
+    min-height: 56px;
+    font-size: 16px;
+    border-radius: 10px;
+}
+
+@media (max-width: 650px) {
+    .fc-btn-accion-principal {
+        width: 100%;
+    }
+}
+
+
+/* FC-PLACEHOLDERS-UNIFICADOS */
+
+input::placeholder,
+textarea::placeholder {
+    color: #9CA3AF !important;
+    -webkit-text-fill-color: #9CA3AF !important;
+    opacity: 1 !important;
+    font-weight: 400 !important;
+    font-style: normal !important;
+}
+
+
+/* FC-CAMPOS-NUMERICOS-SIN-FLECHAS */
+
+input[type="number"] {
+    appearance: textfield !important;
+    -moz-appearance: textfield !important;
+}
+
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none !important;
+    margin: 0 !important;
+}
+
+
+/* ==========================================
+   FC-FORMULARIOS-ESTANDAR-DEFINITIVO
+   ========================================== */
+
+/* TITULOS DE SECCIONES */
+
+body :is(
+    .titulo-formulario,
+    .fc-form-section-title,
+    .fc-formulario-seccion-titulo
+) {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--fc-light, #DCEBFA) !important;
+    background-image: none !important;
+    color: #111827 !important;
+    border: none !important;
+    border-radius: 18px !important;
+    box-shadow: none !important;
+    padding: 16px 20px !important;
+    min-height: 52px;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+}
+
+/* TEXTOS E ICONOS DE TITULOS */
+
+body :is(
+    .titulo-formulario,
+    .fc-form-section-title,
+    .fc-formulario-seccion-titulo
+) :is(svg, span, h2, h3, h4, strong) {
+    color: #111827 !important;
+}
+
+body :is(
+    .titulo-formulario,
+    .fc-form-section-title,
+    .fc-formulario-seccion-titulo
+) svg {
+    flex-shrink: 0;
+}
+
+/* ETIQUETAS DE CAMPOS */
+
+body :is(
+    form,
+    .form-grid,
+    .campo,
+    .fc-formulario,
+    .fc-form-section,
+    .fc-formulario-integrado,
+    .fc-formulario-seccion
+) label {
+    color: #1F2937 !important;
+    font-weight: 600;
+}
+
+/* CAMPOS DE ESCRITURA */
+
+body :is(
+    form,
+    .form-grid,
+    .campo,
+    .fc-formulario,
+    .fc-form-section,
+    .fc-formulario-integrado,
+    .fc-formulario-seccion
+) :is(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="file"]):not([type="color"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="image"]),
+    select,
+    textarea
+) {
+    border-radius: 14px !important;
+    border: 1px solid #D1D5DB !important;
+    background-color: #FFFFFF !important;
+    color: #111827 !important;
+    font-family: inherit !important;
+    font-size: 14px !important;
+    font-weight: 400 !important;
+    box-shadow: none !important;
+    min-height: 46px !important;
+    padding: 11px 15px !important;
+    transition:
+        border-color 0.15s ease,
+        box-shadow 0.15s ease;
+}
+
+/* SELECTORES */
+
+body :is(
+    form,
+    .form-grid,
+    .campo,
+    .fc-formulario,
+    .fc-form-section,
+    .fc-formulario-integrado,
+    .fc-formulario-seccion
+) select {
+    padding-right: 36px !important;
+}
+
+/* AREAS DE TEXTO */
+
+body :is(
+    form,
+    .form-grid,
+    .campo,
+    .fc-formulario,
+    .fc-form-section,
+    .fc-formulario-integrado,
+    .fc-formulario-seccion
+) textarea {
+    border-radius: 14px !important;
+    min-height: 90px !important;
+    resize: vertical;
+    line-height: 1.5;
+}
+
+/* PLACEHOLDERS UNIFORMES */
+
+body input::placeholder,
+body textarea::placeholder {
+    color: #9CA3AF !important;
+    -webkit-text-fill-color: #9CA3AF !important;
+    font-weight: 400 !important;
+    font-style: normal !important;
+    opacity: 1 !important;
+}
+
+body :is(
+    form,
+    .form-grid,
+    .campo,
+    .fc-formulario,
+    .fc-form-section,
+    .fc-formulario-integrado,
+    .fc-formulario-seccion
+) select:has(> option[value=""]:checked) {
+    color: #9CA3AF !important;
+}
+
+body select option {
+    color: #111827;
+    font-weight: 400;
+}
+
+/* CAMPOS SELECCIONADOS */
+
+body :is(
+    form,
+    .form-grid,
+    .campo,
+    .fc-formulario,
+    .fc-form-section,
+    .fc-formulario-integrado,
+    .fc-formulario-seccion
+) :is(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="file"]):not([type="color"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="image"]),
+    select,
+    textarea
+):focus {
+    outline: none !important;
+    border-color: var(--fc-accent, #507DB5) !important;
+    box-shadow: 0 0 0 3px
+        color-mix(
+            in srgb,
+            var(--fc-accent, #507DB5) 15%,
+            transparent
+        ) !important;
+}
+
+/* CAMPOS DESHABILITADOS */
+
+body :is(
+    form,
+    .form-grid,
+    .campo,
+    .fc-formulario,
+    .fc-form-section,
+    .fc-formulario-integrado,
+    .fc-formulario-seccion
+) :is(input, select, textarea):disabled {
+    background-color: #F1F5F9 !important;
+    color: #64748B !important;
+    cursor: not-allowed;
+    opacity: 1;
+}
+
+/* CAMPOS DE SOLO LECTURA */
+
+body :is(
+    form,
+    .form-grid,
+    .campo,
+    .fc-formulario,
+    .fc-form-section,
+    .fc-formulario-integrado,
+    .fc-formulario-seccion
+) :is(input, textarea)[readonly] {
+    background-color: #F8FAFC !important;
+    color: #475569 !important;
+}
+
+/* VALIDACIONES */
+
+body :is(
+    form,
+    .form-grid,
+    .campo,
+    .fc-formulario,
+    .fc-form-section,
+    .fc-formulario-integrado,
+    .fc-formulario-seccion
+) :is(input, select, textarea)[aria-invalid="true"] {
+    border-color: #DC2626 !important;
+}
+
+body :is(
+    form,
+    .form-grid,
+    .campo,
+    .fc-formulario,
+    .fc-form-section,
+    .fc-formulario-integrado,
+    .fc-formulario-seccion
+) .error {
+    color: #B91C1C !important;
+    font-size: 12px;
+}
+
+/* ADAPTACION A PANTALLAS PEQUENAS */
+
+@media (max-width: 640px) {
+
+    body :is(
+        .titulo-formulario,
+        .fc-form-section-title,
+        .fc-formulario-seccion-titulo
+    ) {
+        padding: 14px 16px !important;
+        border-radius: 18px !important;
+        line-height: 1.5;
+    }
+}
+
+/* FIN DEL ESTANDAR DE FORMULARIOS */
+
+
+/* FC-TITULOS-FORMULARIOS-UNIFORMES */
+
+html body .titulo-formulario.titulo-formulario,
+html body .titulo-formulario.completo,
+html body .fc-formulario-cabecera.fc-formulario-cabecera,
+html body .fc-seccion-banner.fc-seccion-banner {
+    background: var(--fc-light, #DCEBFA) !important;
+    background-image: none !important;
+    border: 0 !important;
+    border-left: 0 !important;
+    border-radius: 18px !important;
+    box-shadow: none !important;
+    color: #111827 !important;
+    font-weight: 700 !important;
+    text-transform: uppercase !important;
+    padding: 16px 20px !important;
+}
+
+html body .titulo-formulario.titulo-formulario::before,
+html body .titulo-formulario.titulo-formulario::after {
+    content: none !important;
+    background: none !important;
+    display: none !important;
+}
+
+html body .titulo-formulario.titulo-formulario svg,
+html body .titulo-formulario.titulo-formulario span,
+html body .fc-formulario-titulos h2,
+html body .fc-seccion-texto h3,
+html body .fc-formulario-icono,
+html body .fc-seccion-icono {
+    color: #111827 !important;
+}
+
+html body .titulo-formulario.titulo-formulario svg {
+    stroke: currentColor !important;
+}
+
+
+/* FC-UNIFICACION-FINAL-CABECERAS */
+
+html body :is(
+    .titulo-seccion,
+    .titulo-formulario,
+    .titulo-subseccion,
+    .subtitulo-formulario,
+    .titulo-grupo,
+    .rs-form-section,
+    .tr-form-section,
+    .fc-formulario-cabecera,
+    .fc-seccion-banner,
+    .fc-form-section-title,
+    .fc-formulario-seccion-titulo,
+    .mov-formulario-header
+):is([class][class][class]) {
+    background: var(--fc-light, #DCEBFA) !important;
+    background-image: none !important;
+    border: none !important;
+    border-radius: 18px !important;
+    box-shadow: none !important;
+    color: #111827 !important;
+    padding: 16px 20px !important;
+}
+
+html body :is(
+    .titulo-seccion,
+    .titulo-formulario,
+    .titulo-subseccion,
+    .subtitulo-formulario,
+    .titulo-grupo,
+    .rs-form-section,
+    .tr-form-section,
+    .fc-formulario-cabecera,
+    .fc-seccion-banner,
+    .mov-formulario-header
+):is([class][class][class]) :is(h2, h3, h4) {
+    color: #111827 !important;
+    font-weight: 700 !important;
+    text-transform: uppercase !important;
+}
+
+html body :is(
+    .rs-form-section,
+    .tr-form-section,
+    .fc-formulario-titulos,
+    .fc-seccion-texto,
+    .subtitulo-formulario
+):is([class][class]) p {
+    color: #374151 !important;
+    text-transform: none !important;
+    font-weight: 400 !important;
+}
+
+html body :is(
+    .titulo-formulario,
+    .titulo-seccion,
+    .subtitulo-formulario,
+    .titulo-subseccion,
+    .titulo-grupo,
+    .rs-form-section,
+    .tr-form-section,
+    .fc-formulario-icono,
+    .fc-seccion-icono
+):is([class][class][class]) svg {
+    color: #111827 !important;
 }

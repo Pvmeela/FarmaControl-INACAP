@@ -1,4 +1,39 @@
 <script setup>
+// FC-CAMBIO-ENTORNO-DIRECTO
+import { computed as computedEntorno } from 'vue'
+import { usePage as usePageEntorno } from '@inertiajs/vue3'
+
+const paginaEntorno = usePageEntorno()
+
+const entornoDestino = computedEntorno(() =>
+    paginaEntorno.props.entorno === 'cesfam'
+        ? 'privada'
+        : 'cesfam'
+)
+
+const rutaCambioEntorno = computedEntorno(() =>
+    `/seleccionar-entorno/${entornoDestino.value}`
+)
+
+const textoCambioEntorno = computedEntorno(() =>
+    entornoDestino.value === 'cesfam'
+        ? 'Cambiar a CESFAM'
+        : 'Cambiar a farmacia privada'
+)
+
+const puedeCambiarEntorno = computedEntorno(() => {
+    const rol = paginaEntorno.props.auth?.user?.rol
+    const nombre = typeof rol === 'string'
+        ? rol
+        : rol?.nombre
+
+    return [
+        'Administrador',
+        'Quimico Farmaceutico',
+        'Tecnico en Farmacia'
+    ].includes(nombre)
+})
+
 import MarcaAcademica from '@/Components/MarcaAcademica.vue'
 import FooterInstitucional from '@/Components/FooterInstitucional.vue'
 
@@ -574,15 +609,16 @@ onUnmounted(() => {
             <div class="sidebar-inferior">
 
                 <Link
-                    href="/"
+                    v-if="puedeCambiarEntorno"
+                    :href="rutaCambioEntorno"
                     class="enlace-menu"
-                    title="Cambiar entorno"
+                    :title="textoCambioEntorno"
                 >
                     <svg viewBox="0 0 24 24">
                         <path :d="iconos.cambiar" />
                     </svg>
 
-                    <span>Cambiar entorno</span>
+                    <span>{{ textoCambioEntorno }}</span>
                 </Link>
 
                 <button
@@ -691,8 +727,12 @@ onUnmounted(() => {
                                     Administración de usuarios
                                 </Link>
 
-                                <Link href="/" @click="cerrarMenus">
-                                    Cambiar entorno
+                                <Link
+                                    v-if="puedeCambiarEntorno"
+                                    :href="rutaCambioEntorno"
+                                    @click="cerrarMenus"
+                                >
+                                    {{ textoCambioEntorno }}
                                 </Link>
 
                                 <button
@@ -716,8 +756,10 @@ onUnmounted(() => {
 
                 <div v-if="!ocultarEncabezado" class="encabezado-pagina">
                     <div>
-                        <h1>{{ titulo }}</h1>
-                        <p v-if="subtitulo">{{ subtitulo }}</p>
+                        <h1 class="fc-titulo-original">{{ titulo }}</h1>
+                        <h2 class="fc-titulo-espacio">Espacio de trabajo</h2>
+                        <p v-if="subtitulo" class="fc-subtitulo-original">{{ subtitulo }}</p>
+                        <p class="fc-subtitulo-espacio">Gestión farmacéutica integral</p>
                     </div>
 
                     <div class="fc-acciones-encabezado"><slot name="acciones" /></div>

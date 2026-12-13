@@ -877,17 +877,17 @@ const camposDetalle = computed(() => {
 
             <section
                 id="historial-movimientos"
-                class="fc-card scroll-mt-24 overflow-hidden"
+                class="fc-card scroll-mt-24 overflow-hidden !p-0"
             >
                 <header
-                    class="flex flex-wrap items-center
+                    class="tarjeta-encabezado flex flex-wrap items-center
                         justify-between gap-4 p-5"
                 >
                     <div class="flex items-center gap-3">
                         <span
                             class="grid size-11 shrink-0
                                 place-items-center rounded-lg
-                                bg-[var(--fc-light)]
+                                bg-white
                                 text-[var(--fc-primary)]"
                         >
                             <svg
@@ -913,7 +913,7 @@ const camposDetalle = computed(() => {
                     </div>
 
                     <span
-                        class="rounded-lg bg-[var(--fc-light)]
+                        class="rounded-lg bg-white
                             px-3 py-2 text-xs font-bold
                             text-[var(--fc-primary)]"
                     >
@@ -1163,3 +1163,54 @@ const camposDetalle = computed(() => {
         </main>
     </FarmaLayout>
 </template>
+
+<style scoped>
+
+/* FC-HISTORIAL-MOVIMIENTOS */
+
+#historial-movimientos {
+    padding: 0 !important;
+    overflow: hidden;
+    border-radius: 18px;
+}
+
+#historial-movimientos > header.tarjeta-encabezado {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    width: 100%;
+    margin: 0 !important;
+    padding: 20px 24px !important;
+    background: var(--fc-light) !important;
+    background-image: none !important;
+    border-bottom: 1px solid var(--fc-border);
+    border-radius: 17px 17px 0 0 !important;
+}
+
+#historial-movimientos > header h2 {
+    color: #111827 !important;
+    font-size: 20px !important;
+    font-weight: 800 !important;
+    text-transform: uppercase;
+}
+
+#historial-movimientos > header p {
+    color: #374151 !important;
+    font-size: 13px;
+}
+
+#historial-movimientos > header span {
+    background: #FFFFFF !important;
+    color: var(--fc-primary);
+    border-radius: 10px;
+}
+
+#historial-movimientos > header span:has(svg) {
+    width: 46px;
+    height: 46px;
+    min-width: 46px;
+}
+
+</style>

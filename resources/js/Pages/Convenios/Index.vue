@@ -10,7 +10,8 @@ import FormularioIntegrado from '@/Components/FormularioIntegrado.vue'
 import EncabezadoModulo from '@/Components/EncabezadoModulo.vue'
 
 
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
+import PaginacionModulo from '@/Components/PaginacionModulo.vue'
 import { Head, useForm, usePage, router } from '@inertiajs/vue3'
 import FarmaLayout from '@/Layouts/FarmaLayout.vue'
 
@@ -39,10 +40,12 @@ const tipos = {
     comercial: 'Convenio comercial',
     isapre: 'Isapre',
     seguro_complementario: 'Seguro complementario',
+    descuento_especial: 'Descuento especial',
 }
 
 
 const iconos = {
+    descuento_especial: 'M19 5L5 19 M7 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4 M17 15a2 2 0 1 0 0 4 2 2 0 0 0 0-4',
     comercial: 'M3 7l4-4 5 4 5-4 4 4-4 5-5 6-9-9z M7 10l5 5 M12 7l-3 3 3 3 3-3',
     isapre: 'M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z M12 8v8 M8 12h8',
     seguro_complementario: 'M20 5a5 5 0 0 0-8 2 5 5 0 0 0-8-2c-5 5 3 12 8 16 5-4 13-11 8-16z M3 12h5l2-4 3 8 2-4h6',
@@ -62,6 +65,7 @@ const clavesIndicadores = [
     'comercial',
     'isapre',
     'seguro_complementario',
+    'descuento_especial',
     'vigente',
 ]
 
@@ -70,6 +74,7 @@ const pestanas = [
     { clave: 'comercial', nombre: 'Convenios' },
     { clave: 'isapre', nombre: 'Isapres' },
     { clave: 'seguro_complementario', nombre: 'Seguros complementarios' },
+    { clave: 'descuento_especial', nombre: 'Descuentos especiales' },
 ]
 
 function contarTipo(tipo) {
@@ -102,6 +107,8 @@ const form = useForm({
     nombre: '',
     institucion: '',
     tipo: 'comercial',
+    modalidad_acreditacion: 'afiliacion',
+    documento_acreditacion: '',
     porcentaje: '',
     fecha_inicio: hoyChile(),
     fecha_termino: '',
@@ -133,6 +140,10 @@ const indicadores = computed(() => [
         valor: props.convenios.filter(
             c => c.tipo === 'seguro_complementario'
         ).length,
+    },
+    {
+        nombre: 'Descuentos especiales',
+        valor: props.convenios.filter(c => c.tipo === 'descuento_especial').length,
     },
     {
         nombre: 'Beneficios vigentes',
@@ -168,6 +179,45 @@ const filtrados = computed(() => {
                 || estado(c) === filtroEstado.value
             )
     })
+})
+
+
+const paginaActual = ref(1)
+const registrosPorPagina = ref(10)
+
+const totalRegistros = computed(() => filtrados.value.length)
+
+const totalPaginas = computed(() =>
+    Math.max(1, Math.ceil(totalRegistros.value / registrosPorPagina.value))
+)
+
+const primerRegistro = computed(() =>
+    totalRegistros.value
+        ? (paginaActual.value - 1) * registrosPorPagina.value + 1
+        : 0
+)
+
+const ultimoRegistro = computed(() =>
+    Math.min(
+        paginaActual.value * registrosPorPagina.value,
+        totalRegistros.value
+    )
+)
+
+const registrosVisibles = computed(() =>
+    filtrados.value.slice(
+        (paginaActual.value - 1) * registrosPorPagina.value,
+        paginaActual.value * registrosPorPagina.value
+    )
+)
+
+watch(
+    [busqueda, filtroTipo, filtroEstado, registrosPorPagina],
+    () => { paginaActual.value = 1 }
+)
+
+watch(totalPaginas, total => {
+    paginaActual.value = Math.min(paginaActual.value, total)
 })
 
 const convenioActual = computed(() =>
@@ -222,6 +272,8 @@ function editar(c) {
     form.nombre = c.nombre
     form.institucion = c.institucion
     form.tipo = c.tipo
+    form.modalidad_acreditacion = c.modalidad_acreditacion || 'afiliacion'
+    form.documento_acreditacion = c.documento_acreditacion || ''
     form.porcentaje = c.porcentaje
     form.fecha_inicio = c.fecha_inicio
     form.fecha_termino = c.fecha_termino || ''
@@ -330,14 +382,14 @@ function estadoPaciente(p) {
 </script>
 
 <template>
-    <Head title="Convenios y coberturas" />
+    <Head title="Convenios y beneficios" />
 
 
 <FarmaLayout
     :ocultar-encabezado="true"
     v-slot="{ modulos }"
-    titulo="Convenios y coberturas"
-    subtitulo="Administración de convenios, seguros y coberturas de pacientes."
+    titulo="Convenios y beneficios"
+    subtitulo="Gestión de beneficios y coberturas farmacéuticas."
 >
 
 
@@ -347,8 +399,8 @@ function estadoPaciente(p) {
 
 
 <EncabezadoModulo
-    titulo="Convenios y coberturas"
-    descripcion="Administra los convenios comerciales, Isapres y seguros complementarios disponibles en la farmacia. Permite registrar beneficios, configurar porcentajes de cobertura, controlar su vigencia y gestionar las afiliaciones de pacientes para su aplicación en las operaciones de venta simuladas."
+    titulo="Convenios y beneficios"
+    descripcion="Gestiona convenios, coberturas, descuentos especiales y afiliaciones de pacientes."
     icono="M12 21s-8-5-8-11a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 6-8 11-8 11Z"
     seccion="Gestión comercial"
     :modulos="modulos"
@@ -356,7 +408,7 @@ function estadoPaciente(p) {
 >
     <button
             type="button"
-            class="boton-principal-convenios fc-registro-completo"
+            class="fc-btn-accion-principal boton-beneficio"
             :disabled="form.processing"
             :aria-expanded="mostrarFormulario"
             @click="nuevo"
@@ -395,7 +447,7 @@ function estadoPaciente(p) {
                                 v-model="form.nombre"
                                 required
                                 maxlength="150"
-                                placeholder="Ej. Convenio estudiantil"
+                                placeholder="Ej. Descuento estudiantil"
                             />
                             <small class="error">
                                 {{ form.errors.nombre }}
@@ -456,6 +508,88 @@ function estadoPaciente(p) {
                         </div>
 
 
+
+                        <!-- FC-ACREDITACION-BENEFICIOS -->
+
+                        <div class="titulo-formulario completo">
+                            <svg viewBox="0 0 24 24" class="icono-lineal">
+                                <path d="M3 5h18v14H3z M7 9h4 M7 13h4 M15 9h3 M15 13h3"/>
+                            </svg>
+                            Condiciones de acreditación
+                        </div>
+
+                        <div class="campo completo">
+                            <label>Modalidad de acreditación *</label>
+
+                            <select
+                                v-model="form.modalidad_acreditacion"
+                                required
+                                @change="form.documento_acreditacion = ''"
+                            >
+                                <option value="afiliacion">
+                                    Afiliación registrada
+                                </option>
+                                <option value="directa">
+                                    Acreditación directa
+                                </option>
+                            </select>
+
+                            <small class="error">
+                                {{ form.errors.modalidad_acreditacion }}
+                            </small>
+
+                            <small class="fc-acreditacion-ayuda">
+                                {{
+                                    form.modalidad_acreditacion === 'directa'
+                                        ? 'Permite aplicar el beneficio sin registrar al cliente como paciente.'
+                                        : 'Requiere un paciente con afiliación activa y vigente.'
+                                }}
+                            </small>
+                        </div>
+
+                        <div
+                            v-if="form.modalidad_acreditacion === 'directa'"
+                            class="campo completo"
+                        >
+                            <label>Documento de acreditación *</label>
+
+                            <select
+                                v-model="form.documento_acreditacion"
+                                :class="{ 'fc-documento-vacio': !form.documento_acreditacion }"
+                                required
+                            >
+                                <option value="" disabled>
+                                    Seleccionar documento
+                                </option>
+                                <option value="tne">
+                                    Tarjeta Nacional Estudiantil (TNE)
+                                </option>
+                                <option value="credencial_estudiantil">
+                                    Credencial estudiantil
+                                </option>
+                                <option value="tne_o_credencial">
+                                    TNE o credencial estudiantil
+                                </option>
+                                <option value="cedula">
+                                    Cédula de identidad
+                                </option>
+                                <option value="credencial_institucional">
+                                    Credencial institucional
+                                </option>
+                                <option value="otro">
+                                    Otro documento
+                                </option>
+                            </select>
+
+                            <small class="error">
+                                {{ form.errors.documento_acreditacion }}
+                            </small>
+
+                            <small class="fc-acreditacion-ayuda">
+                                El vendedor deberá comprobar el documento y los requisitos antes de aplicar el descuento.
+                            </small>
+                        </div>
+
 <div class="titulo-formulario completo"><svg viewBox="0 0 24 24" class="icono-lineal"><path d="M3 5h18v16H3zM7 3v4M17 3v4M3 10h18M8 14h2M14 14h2" /></svg> Vigencia y condiciones</div>
 
 
@@ -484,12 +618,12 @@ function estadoPaciente(p) {
                         </div>
 
                         <div class="campo completo">
-                            <label>Descripción</label>
+                            <label>Descripción y requisitos de acceso</label>
                             <textarea
                                 v-model="form.descripcion"
                                 maxlength="2000"
                                 rows="3"
-                                placeholder="Condiciones del beneficio..."
+                                :placeholder="form.tipo === 'descuento_especial' ? 'Ej. Presentar credencial estudiantil vigente.' : 'Condiciones y requisitos del beneficio...'"
                             />
                             <small class="error">
                                 {{ form.errors.descripcion }}
@@ -522,31 +656,8 @@ function estadoPaciente(p) {
 
 
             <section class="convenios-kpis">
-<IndicadorModulo v-for="(item, i) in indicadores" :key="item.nombre" :titulo="item.nombre" :valor="item.valor" :icono="iconos[clavesIndicadores[i]]" :tipo="i === 3 ? 'success' : 'neutral'" :descripcion="i === 3 ? 'Habilitados y dentro de vigencia' : 'Total de registros'" />
+<IndicadorModulo v-for="(item, i) in indicadores" :key="item.nombre" :titulo="item.nombre" :valor="item.valor" :icono="iconos[clavesIndicadores[i]]" :tipo="clavesIndicadores[i] === 'vigente' ? 'success' : 'neutral'" :descripcion="clavesIndicadores[i] === 'vigente' ? 'Habilitados y dentro de vigencia' : 'Total de registros'" />
 </section>
-
-
-
-            <div class="aviso academico">
-                <div class="icono-aviso">
-                    <svg viewBox="0 0 24 24" class="svg-icono">
-                        <path :d="iconos.vigente" />
-                    </svg>
-                </div>
-
-                <div class="aviso-contenido">
-                    <strong>Gestión centralizada de beneficios</strong>
-                    <p>
-                        Administra las coberturas y afiliaciones
-                        desde un único módulo.
-                        Todas las operaciones son simulaciones académicas.
-                    </p>
-                </div>
-
-                <span class="etiqueta-academica">
-                    USO ACADÉMICO
-                </span>
-            </div>
 
 
 
@@ -598,7 +709,7 @@ function estadoPaciente(p) {
                             <tr>
                                 <th>Beneficio e institución</th>
                                 <th>Tipo de beneficio</th>
-                                <th>Cobertura</th>
+                                <th>Beneficio (%)</th>
                                 <th>Afiliados</th>
                                 <th>Vigencia</th>
                                 <th>Estado</th>
@@ -607,7 +718,7 @@ function estadoPaciente(p) {
                         </thead>
 
                         <tbody>
-                            <tr v-for="c in filtrados" :key="c.id">
+                            <tr v-for="c in registrosVisibles" :key="c.id">
                                 <td>
                                     <div class="identidad-beneficio">
                                         <div
@@ -710,7 +821,7 @@ function estadoPaciente(p) {
                                         <p>
                                             {{ convenios.length
                                                 ? 'Prueba con otros filtros de búsqueda.'
-                                                : 'Registra tu primer convenio, Isapre o seguro complementario.' }}
+                                                : 'Registra tu primer convenio, cobertura o descuento especial.' }}
                                         </p>
 
                                         <button
@@ -727,10 +838,16 @@ function estadoPaciente(p) {
                         </tbody>
                     </TablaModulo>
 
-                <div class="directorio-pie">
-                    Mostrando {{ filtrados.length }}
-                    de {{ convenios.length }} beneficios registrados.
-                </div>
+                <PaginacionModulo
+    :pagina-actual="paginaActual"
+    :total-paginas="totalPaginas"
+    :total-registros="totalRegistros"
+    :primer-registro="primerRegistro"
+    :ultimo-registro="ultimoRegistro"
+    v-model:registrosPorPagina="registrosPorPagina"
+    :opciones="[10, 20, 50]"
+    @cambiar-pagina="paginaActual = $event"
+/>
             </section>
 
 
@@ -2289,15 +2406,18 @@ tbody td {
     padding: 14px 17px !important;
     margin-top: 14px !important;
     margin-bottom: 16px !important;
-    background: linear-gradient(105deg, var(--fc-light), #fff) !important;
-    color: var(--fc-primary) !important;
-    border: 1px solid var(--fc-border) !important;
-    border-left: 4px solid var(--fc-accent) !important;
-    border-radius: 6px !important;
     font-size: calc(14px * var(--fc-font-scale, 1)) !important;
     font-weight: 800 !important;
     grid-column: 1 / -1;
     box-sizing: border-box;
+
+    background: var(--fc-light, #DCEBFA) !important;
+    background-image: none !important;
+    border: none !important;
+    border-left: none !important;
+    border-radius: 18px !important;
+    box-shadow: none !important;
+    color: #111827 !important;
 }
 
 :is(.titulo-seccion, .titulo-formulario,
@@ -2585,4 +2705,182 @@ tbody tr:hover {
 .directorio-cabecera, .directorio-pie { padding:0; }
 .icono-beneficio[data-tipo], .tipo-beneficio[data-tipo] { background:var(--fc-light); color:var(--fc-primary); }
 .barra-cobertura span { background:var(--fc-accent); }
+
+/* FC-CONVENIOS-HOMOLOGADO */
+
+.convenios-page {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    color: #1F2937;
+}
+
+.convenios-page .boton-beneficio {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 320px !important;
+    max-width: 100%;
+    min-height: 56px !important;
+    padding: 12px 20px;
+    background: var(--fc-primary) !important;
+    color: #FFFFFF !important;
+    border: 0;
+    border-radius: 10px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: none;
+}
+
+.boton-beneficio svg {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.convenios-kpis {
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    gap: 16px;
+    margin: 0 !important;
+}
+
+.convenios-page .directorio {
+    background: #FFFFFF;
+    border: 1px solid var(--fc-border);
+    border-radius: 12px;
+    padding: 20px;
+}
+
+.convenios-page .pestanas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    border-bottom: 1px solid var(--fc-border);
+    background: transparent !important;
+    padding: 0 !important;
+    margin: 16px 0;
+}
+
+.convenios-page .pestana {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 4px !important;
+    border: 0 !important;
+    border-bottom: 3px solid transparent !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    color: #4B5563 !important;
+    box-shadow: none !important;
+    font-weight: 600;
+}
+
+.convenios-page .pestana.activa {
+    color: var(--fc-primary) !important;
+    border-bottom-color: var(--fc-primary) !important;
+}
+
+.convenios-page .pestana span {
+    background: var(--fc-light) !important;
+    color: var(--fc-primary) !important;
+    border-radius: 6px;
+    padding: 3px 8px;
+}
+
+.convenios-page .icono-beneficio {
+    background: var(--fc-light) !important;
+    color: var(--fc-primary) !important;
+    border-radius: 9px;
+}
+
+.convenios-page .tipo-beneficio {
+    background: var(--fc-light) !important;
+    color: var(--fc-primary) !important;
+    border: 0 !important;
+}
+
+.convenios-page .barra-cobertura {
+    background: var(--fc-light) !important;
+}
+
+.convenios-page .barra-cobertura span {
+    background: var(--fc-accent) !important;
+}
+
+.convenios-page .afiliados-link {
+    color: var(--fc-primary) !important;
+}
+
+.convenios-page .contador-registros {
+    background: var(--fc-light) !important;
+    color: var(--fc-primary) !important;
+}
+
+.convenios-page :deep(tbody tr) {
+    background: #FFFFFF;
+}
+
+.convenios-page :deep(tbody tr:hover) {
+    background: var(--fc-background);
+}
+
+.convenios-page .codigo {
+    color: #4B5563 !important;
+}
+
+.convenios-page .datos-beneficio strong {
+    color: #111827;
+}
+
+.convenios-page .directorio-cabecera h2 {
+    color: #111827 !important;
+    text-transform: uppercase;
+}
+
+@media (max-width: 1200px) {
+    .convenios-kpis {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    }
+}
+
+@media (max-width: 700px) {
+    .convenios-kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+
+    .convenios-page .boton-beneficio {
+        width: 100% !important;
+    }
+
+    .convenios-page .directorio {
+        padding: 14px;
+    }
+}
+
+
+.fc-acreditacion-ayuda {
+    display: block;
+    color: #6B7280;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.5;
+    margin-top: 6px;
+}
+
+.fc-documento-vacio {
+    color: #9CA3AF !important;
+    font-weight: 400 !important;
+}
+
+.fc-documento-vacio option {
+    color: #111827;
+}
+
 </style>

@@ -4016,15 +4016,18 @@ tbody td {
     padding: 14px 17px !important;
     margin-top: 14px !important;
     margin-bottom: 16px !important;
-    background: linear-gradient(105deg, var(--fc-light), #fff) !important;
-    color: var(--fc-primary) !important;
-    border: 1px solid var(--fc-border) !important;
-    border-left: 4px solid var(--fc-accent) !important;
-    border-radius: 6px !important;
     font-size: calc(14px * var(--fc-font-scale, 1)) !important;
     font-weight: 800 !important;
     grid-column: 1 / -1;
     box-sizing: border-box;
+
+    background: var(--fc-light, #DCEBFA) !important;
+    background-image: none !important;
+    border: none !important;
+    border-left: none !important;
+    border-radius: 18px !important;
+    box-shadow: none !important;
+    color: #111827 !important;
 }
 
 :is(.titulo-seccion, .titulo-formulario,

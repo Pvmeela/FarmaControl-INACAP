@@ -1,11 +1,11 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { Head, Link, usePage } from '@inertiajs/vue3'
 
 import FarmaLayout from '@/Layouts/FarmaLayout.vue'
 import IndicadorModulo from '@/Components/IndicadorModulo.vue'
 import AlertaModulo from '@/Components/AlertaModulo.vue'
-import GraficoModulo from '@/Components/GraficoModulo.vue'
+import FigurasFarmaceuticas from '@/Components/FigurasFarmaceuticas.vue'
 
 const page = usePage()
 
@@ -168,224 +168,470 @@ function accesosDashboard(modulos, administrador) {
     return disponibles
 }
 
-const datosAlertas = computed(() => indicadores.value.map(item => ({ etiqueta: item.nombre, valor: item.cantidad, clave: item.icono })))
+
 const tipoIndicador = item => item.cantidad === 0 ? 'success' : ['alerta', 'vencido'].includes(item.icono) ? 'danger' : 'warning'
+
+// FC-DASHBOARD-PRINCIPAL
+
+const animacionesActivas = ref(true)
+
+const nombreBienvenida = computed(() =>
+    nombreUsuario.value.trim().split(/\s+/)[0]
+)
+
+const nombreRolDashboard = computed(() => {
+    const rol = rolUsuario.value
+
+    return typeof rol === 'string'
+        ? rol
+        : rol?.nombre ?? 'Sin rol asignado'
+})
+
+const areasGestion = [
+    {
+        nombre: 'Gestión farmacéutica',
+        descripcion: 'Catálogo y documentación farmacéutica.',
+        icono: 'medicamentos',
+        rutas: [
+            '/medicamentos',
+            '/recetas',
+        ],
+    },
+    {
+        nombre: 'Logística e inventario',
+        descripcion: 'Control de existencias y abastecimiento.',
+        icono: 'inventario',
+        rutas: [
+            '/lotes',
+            '/movimientos',
+            '/transferencias',
+            '/reposicion-stock',
+            '/proveedores',
+            '/ordenes-compra',
+        ],
+    },
+    {
+        nombre: 'Gestión comercial',
+        descripcion: 'Operaciones de farmacia privada.',
+        icono: 'ventas',
+        rutas: [
+            '/caja',
+            '/ventas',
+            '/convenios',
+        ],
+    },
+    {
+        nombre: 'Gestión asistencial',
+        descripcion: 'Atención farmacéutica y seguimiento.',
+        icono: 'dispensaciones',
+        rutas: [
+            '/pacientes',
+            '/programas-salud',
+            '/dispensaciones',
+            '/carros-paro',
+        ],
+    },
+    {
+        nombre: 'Administración',
+        descripcion: 'Control y administración del sistema.',
+        icono: 'usuarios',
+        rutas: [
+            '/usuarios',
+        ],
+    },
+]
+
+function gruposDashboard(modulos, administrador) {
+    const accesos = accesosDashboard(
+        modulos,
+        administrador
+    ).filter(m => m.enlace && m.enlace !== '/dashboard')
+
+    const grupos = areasGestion.map(area => ({
+        ...area,
+        accesos: accesos.filter(
+            modulo => area.rutas.includes(modulo.enlace)
+        ),
+    })).filter(area => area.accesos.length > 0)
+
+    const rutasAgrupadas = areasGestion.flatMap(
+        area => area.rutas
+    )
+
+    const adicionales = accesos.filter(
+        modulo => !rutasAgrupadas.includes(modulo.enlace)
+    )
+
+    if (adicionales.length) {
+        grupos.push({
+            nombre: 'Otros servicios',
+            descripcion: 'Servicios adicionales disponibles.',
+            icono: 'informacion',
+            accesos: adicionales,
+        })
+    }
+
+    return grupos
+}
+
+function accesosRapidos(modulos, administrador) {
+    const accesos = accesosDashboard(
+        modulos,
+        administrador
+    )
+
+    const preferencias = entornoActual.value === 'cesfam'
+        ? [
+            {
+                ruta: '/dispensaciones',
+                titulo: 'Dispensaciones',
+                detalle: 'Gestionar entregas',
+            },
+            {
+                ruta: '/pacientes',
+                titulo: 'Pacientes',
+                detalle: 'Consultar pacientes',
+            },
+            {
+                ruta: '/lotes',
+                titulo: 'Inventario',
+                detalle: 'Consultar existencias',
+            },
+        ]
+        : [
+            {
+                ruta: '/ventas',
+                titulo: 'Ventas',
+                detalle: 'Gestionar ventas',
+            },
+            {
+                ruta: '/caja',
+                titulo: 'Caja diaria',
+                detalle: 'Controlar operaciones',
+            },
+            {
+                ruta: '/lotes',
+                titulo: 'Inventario',
+                detalle: 'Consultar existencias',
+            },
+        ]
+
+    return preferencias.map(preferencia => {
+        const acceso = accesos.find(
+            modulo => modulo.enlace === preferencia.ruta
+        )
+
+        return acceso
+            ? { ...acceso, ...preferencia }
+            : null
+    }).filter(Boolean)
+}
+
 </script>
 
 <template>
-    <Head title="Panel principal" />
+    <Head title="Panel principal | FarmaControl" />
 
     <FarmaLayout
         titulo="Panel principal"
-        subtitulo="Resumen general y accesos al sistema"
+        subtitulo="Centro de operaciones de FarmaControl"
+        :ocultar-encabezado="true"
         v-slot="{ modulos, esAdministrador }"
     >
         <div
-            class="fc-dashboard-unificado"
+            class="dashboard-principal"
             :data-entorno="entornoActual || 'privada'"
         >
 
+            <!-- IDENTIFICACION DEL PANEL -->
 
+            <header class="dp-encabezado">
+                <div>
+                    
 
-                <section class="bienvenida">
+                    <h1>Panel principal</h1>
 
+                    <p>
+                        Resumen general y gestión de operaciones.
+                    </p>
+                </div>
 
+                
+            </header>
 
-                    <div class="bienvenida-contenido">
-                        <span class="entorno-etiqueta"><span></span>{{ entornoActual === 'cesfam' ? 'FARMACIA ASISTENCIAL · CESFAM' : entornoActual === 'privada' ? 'FARMACIA PRIVADA' : 'FARMACONTROL' }}</span>
+            <!-- BIENVENIDA PRINCIPAL -->
 
-                        <h2>
-                            ¡Bienvenido/a, {{ nombreUsuario }}!
-                        </h2>
+            <section class="dp-bienvenida">
 
-                        <p>{{ descripcionEntorno }}</p>
+                <div class="dp-decoraciones">
+                    <FigurasFarmaceuticas
+                        :activas="animacionesActivas"
+                        claras
+                    />
+                </div>
 
-                        <div class="bienvenida-inferior">
+                <div class="dp-bienvenida-contenido">
 
-                            <span>
-                                <svg class="icono" viewBox="0 0 24 24">
-                                    <path :d="iconos.usuarios"/>
-                                </svg>
+                    <span class="dp-entorno">
+                        <span class="dp-punto"></span>
 
-                                {{ rolUsuario }}
-                            </span>
+                        {{ entornoActual === 'cesfam'
+                            ? 'FARMACIA ASISTENCIAL · CESFAM'
+                            : 'FARMACIA PRIVADA' }}
+                    </span>
 
-                            <span>
-                                <svg class="icono" viewBox="0 0 24 24">
-                                    <path :d="iconos.informacion"/>
-                                </svg>
-
-                                Simulación académica
-                            </span>
-
-                        </div>
-
+                    <div class="dp-marca">
+                        FARMACONTROL
                     </div>
 
-                    <svg class="bienvenida-ilustracion" viewBox="0 0 280 160" fill="none" aria-hidden="true">
-                        <circle cx="150" cy="80" r="72" fill="currentColor" opacity=".07"/>
-                        <rect x="67" y="28" width="130" height="105" rx="13" fill="white" fill-opacity=".8" stroke="currentColor" stroke-width="2"/>
-                        <rect x="80" y="43" width="104" height="18" rx="5" fill="currentColor" opacity=".12"/>
-                        <path d="M92 52h37M90 112V80M90 112h83M103 101l20-19 18 10 26-23" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-                        <rect x="174" y="87" width="65" height="49" rx="10" fill="white" stroke="currentColor" stroke-width="2"/>
-                        <path d="M206 98v27M193 111.5h26" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>
-                        <g transform="rotate(-35 52 106)"><rect x="35" y="79" width="34" height="54" rx="17" fill="white" stroke="currentColor" stroke-width="2"/><path d="M35 106h34" stroke="currentColor" stroke-width="2"/></g>
-                    </svg>
-                </section>
+                    <h2>
+                        ¡Te damos la bienvenida,
+                        {{ nombreBienvenida }}!
+                    </h2>
 
-                <section
-                    class="seccion"
-                    aria-labelledby="titulo-alertas"
-                >
+                    <p>{{ descripcionEntorno }}</p>
 
-                    <div class="seccion-encabezado">
+                    <div class="dp-sesion">
 
-                        <div>
-                            <h2 id="titulo-alertas">
-                                Alertas de inventario
-                            </h2>
-
-                            <p>
-                                Indicadores obtenidos de los registros del sistema.
-                            </p>
-                        </div>
-
-                    </div>
-
-                    <AlertaModulo :tipo="totalAlertas > 0 ? 'warning' : 'success'"
-                        :titulo="totalAlertas > 0 ? 'El inventario requiere revisión' : 'Inventario sin alertas registradas'"
-                        :mensaje="totalAlertas > 0 ? 'Se registran ' + totalAlertas + ' alertas de stock y vencimiento.' : 'No se registran alertas de stock ni vencimiento.'" />
-                    <div class="dashboard-kpis">
-                        <IndicadorModulo v-for="indicador in indicadores" :key="indicador.nombre"
-                            :titulo="indicador.nombre" :valor="indicador.cantidad"
-                            :descripcion="indicador.descripcion" :tipo="tipoIndicador(indicador)"
-                            :icono="iconos[indicador.icono]" />
-                    </div>
-                    <div class="dashboard-grafico" v-if="totalAlertas > 0">
-                        <GraficoModulo titulo="Distribución de alertas" descripcion="Cantidad de alertas por categoría; no representa medicamentos únicos." tipo="barras" :datos="datosAlertas" unidad="alertas" />
-                    </div>
-
-                    <div class="nota-inventario">
-
-                        <div>
-
-                            <svg class="icono" viewBox="0 0 24 24">
-                                <path :d="iconos.informacion"/>
+                        <span class="dp-rol">
+                            <svg viewBox="0 0 24 24">
+                                <path :d="iconos.usuarios"/>
                             </svg>
 
-                            <p>
-                                Las alertas de vencimiento consideran
-                                un plazo de 30 días.
-                            </p>
+                            {{ nombreRolDashboard }}
+                        </span>
 
-                        </div>
-
-                        <Link
-                            href="/lotes"
-                            class="enlace-inventario"
-                        >
-                            Ver inventario y lotes
-
-                            <svg class="icono" viewBox="0 0 24 24">
-                                <path :d="iconos.flecha"/>
-                            </svg>
-                        </Link>
-
-                    </div>
-
-                </section>
-
-                <section
-                    class="seccion"
-                    aria-labelledby="titulo-modulos"
-                >
-
-                    <div class="seccion-encabezado">
-
-                        <div>
-                            <h2 id="titulo-modulos">
-                                Accesos rápidos
-                            </h2>
-
-                            <p>
-                                Módulos disponibles según tu entorno y rol.
-                            </p>
-                        </div>
-
-                        <span class="cantidad-modulos">
-                            {{ accesosDashboard(modulos, esAdministrador).length }} módulos
+                        <span class="dp-sesion-activa">
+                            <span></span>
+                            Sesión activa
                         </span>
 
                     </div>
 
-                    <div class="modulos-grid">
+                </div>
 
-                        <Link
-                            v-for="modulo in accesosDashboard(modulos, esAdministrador)"
-                            :key="modulo.enlace"
-                            :href="modulo.enlace"
-                            class="modulo"
-                        >
+                <div class="dp-bienvenida-pie">
 
-                            <div class="modulo-icono">
+                    <span>
+                        Proyecto Integrado · INACAP
+                    </span>
 
-                                <svg class="icono" viewBox="0 0 24 24">
-                                    <path :d="iconos[modulo.icono] || iconos.inventario"/>
-                                </svg>
-
-                            </div>
-
-                            <div class="modulo-texto">
-                                <h3>{{ modulo.nombre }}</h3>
-                                <p>{{ modulo.descripcion }}</p>
-                            </div>
-
-                            <svg
-                                class="icono modulo-flecha"
-                                viewBox="0 0 24 24"
-                            >
-                                <path :d="iconos.derecha"/>
-                            </svg>
-
-                        </Link>
-
-                    </div>
-
-                    <div
-                        v-if="accesosDashboard(modulos, esAdministrador).length === 0"
-                        class="sin-modulos"
+                    <button
+                        type="button"
+                        class="dp-pausa"
+                        :aria-label="animacionesActivas
+                            ? 'Pausar animaciones'
+                            : 'Activar animaciones'"
+                        :title="animacionesActivas
+                            ? 'Pausar animaciones'
+                            : 'Activar animaciones'"
+                        :aria-pressed="!animacionesActivas"
+                        @click="animacionesActivas = !animacionesActivas"
                     >
-                        <svg class="icono" viewBox="0 0 24 24">
-                            <path :d="iconos.informacion"/>
+                        <svg viewBox="0 0 24 24">
+                            <path
+                                v-if="animacionesActivas"
+                                d="M9 5V19M15 5V19"
+                            />
+                            <path
+                                v-else
+                                d="M8 5L19 12L8 19Z"
+                            />
                         </svg>
+                    </button>
+
+                </div>
+
+            </section>
+
+            <!-- RESUMEN OPERATIVO -->
+
+            <section
+                class="dp-seccion"
+                aria-labelledby="dp-alertas"
+            >
+
+                <div class="dp-seccion-encabezado">
+
+                    <div>
+                        <h2 id="dp-alertas">
+                            Resumen de inventario
+                        </h2>
 
                         <p>
-                            No hay módulos disponibles para este entorno.
+                            Monitoreo de stock y vencimientos.
                         </p>
-
-                        <Link href="/">
-                            Seleccionar entorno
-                        </Link>
                     </div>
 
-                </section>
+                    <Link
+                        v-if="modulos.some(m => m.ruta === '/lotes')"
+                        href="/lotes"
+                        class="dp-enlace"
+                    >
+                        Ver inventario
+
+                        <svg viewBox="0 0 24 24">
+                            <path :d="iconos.flecha"/>
+                        </svg>
+                    </Link>
+
+                </div>
+
+                <div class="dp-indicadores">
+
+                    <IndicadorModulo
+                        v-for="indicador in indicadores"
+                        :key="indicador.nombre"
+                        :titulo="indicador.nombre"
+                        :valor="indicador.cantidad"
+                        :descripcion="indicador.descripcion"
+                        :tipo="tipoIndicador(indicador)"
+                        :icono="iconos[indicador.icono]"
+                    />
+
+                </div>
+
+                <AlertaModulo
+                    :tipo="totalAlertas > 0
+                        ? 'warning'
+                        : 'success'"
+                    :titulo="totalAlertas > 0
+                        ? 'El inventario requiere revisión'
+                        : 'Inventario sin alertas registradas'"
+                    :mensaje="totalAlertas > 0
+                        ? 'Se registran ' + totalAlertas + ' alertas de stock y vencimiento. Las categorías pueden coincidir.'
+                        : 'No se registran alertas de stock ni vencimiento.'"
+                />
+
+                <p class="dp-nota">
+                    Las alertas de vencimiento consideran
+                    un plazo de 30 días.
+                </p>
+
+            </section>
+
+            
+            <!-- AREAS DE GESTION -->
+
+            <section
+                class="dp-seccion dp-modulos-seccion"
+                aria-labelledby="dp-areas"
+            >
+
+                <div class="dp-seccion-encabezado">
+
+                    <div>
+                        <h2 id="dp-areas">
+                            Módulos del sistema
+                        </h2>
+
+                        <p>
+                            Accede a las funcionalidades de tu entorno.
+                        </p>
+                    </div>
+
+                    <span class="dp-contador">
+                        {{ gruposDashboard(modulos, esAdministrador)
+                            .reduce((total, area) =>
+                                total + area.accesos.length, 0) }}
+                        módulos disponibles
+                    </span>
+
+                </div>
+
+                <div class="dp-categorias">
+
+                    <section
+                        v-for="area in gruposDashboard(modulos, esAdministrador)"
+                        :key="area.nombre"
+                        class="dp-categoria"
+                    >
+
+                        <div class="dp-categoria-encabezado">
+
+                            <h3>{{ area.nombre }}</h3>
+
+                            <span
+                                class="dp-categoria-linea"
+                                aria-hidden="true"
+                            ></span>
+
+                        </div>
+
+                        <div class="dp-tarjetas-grid">
+
+                            <Link
+                                v-for="modulo in area.accesos"
+                                :key="modulo.enlace"
+                                :href="modulo.enlace"
+                                class="dp-tarjeta-modulo"
+                            >
+
+                                <div class="dp-tarjeta-superior">
+
+                                    <div class="dp-tarjeta-icono">
+
+                                        <svg viewBox="0 0 24 24">
+                                            <path
+                                                :d="iconos[modulo.icono]
+                                                    || iconos.inventario"
+                                            />
+                                        </svg>
+
+                                    </div>
+
+                                    <svg
+                                        class="dp-tarjeta-flecha"
+                                        viewBox="0 0 24 24"
+                                        aria-hidden="true"
+                                    >
+                                        <path d="M7 17L17 7M7 7H17V17"/>
+                                    </svg>
+
+                                </div>
+
+                                <h4>{{ modulo.nombre }}</h4>
+
+                            </Link>
+
+                        </div>
+
+                    </section>
+
+                </div>
+
+                <AlertaModulo
+                    v-if="gruposDashboard(modulos, esAdministrador).length === 0"
+                    tipo="info"
+                    titulo="Sin módulos disponibles"
+                    mensaje="No existen módulos habilitados para tu rol en este entorno."
+                />
+
+            </section>
+
 
         </div>
     </FarmaLayout>
 </template>
 
 <style scoped>
-.fc-dashboard-unificado {
+
+.dashboard-principal {
+    display: flex;
+    flex-direction: column;
+    gap: 26px;
     width: 100%;
     min-width: 0;
-    font-family: var(--fc-font);
-    color: var(--fc-text);
+    color: #1F2937;
 }
 
-.icono {
-    width: 21px;
-    height: 21px;
-    flex-shrink: 0;
+.dashboard-principal *,
+.dashboard-principal *::before,
+.dashboard-principal *::after {
+    box-sizing: border-box;
+}
+
+.dashboard-principal svg {
     fill: none;
     stroke: currentColor;
     stroke-width: 1.7;
@@ -393,293 +639,894 @@ const tipoIndicador = item => item.cantidad === 0 ? 'success' : ['alerta', 'venc
     stroke-linejoin: round;
 }
 
-/* Bienvenida */
+.dp-encabezado {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
+}
 
-.bienvenida {
+.dp-sobretitulo {
+    display: block;
+    color: var(--fc-primary);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    margin-bottom: 6px;
+}
+
+.dp-encabezado h1 {
+    margin: 0;
+    color: #111827;
+    font-size: 30px;
+    font-weight: 800;
+    line-height: 1.2;
+    text-transform: uppercase;
+}
+
+.dp-encabezado p {
+    margin: 6px 0 0;
+    color: #4B5563;
+    font-size: 14px;
+}
+
+.dp-fecha {
     display: flex;
     align-items: center;
-    min-height: 120px;
-    padding: 22px 26px;
+    gap: 10px;
+    padding: 12px 16px;
     border: 1px solid var(--fc-border);
-    border-radius: 12px;
-    background: linear-gradient(
-        115deg,
-        var(--fc-light),
-        var(--fc-sidebar) 55%,
-        var(--fc-sidebar-activo)
-    );
+    border-radius: 9px;
+    background: #FFFFFF;
+    color: #374151;
+    font-size: 13px;
+    text-transform: capitalize;
+}
+
+.dp-fecha svg {
+    width: 19px;
+    height: 19px;
     color: var(--fc-primary);
 }
 
-.bienvenida-contenido {
-    width: 100%;
+/* BIENVENIDA */
+
+.dp-bienvenida {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 30px;
+    min-height: 305px;
+    padding: 32px 36px 22px;
+    border-radius: 16px;
+    background: var(--fc-primary) !important;
+    color: #FFFFFF;
+}
+
+.dp-decoraciones {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+}
+
+.dp-decoraciones :deep(.fc-figuras) {
+    color: #FFFFFF;
+}
+
+.dp-decoraciones :deep(.elemento) {
+    opacity: .8;
+}
+
+.dp-decoraciones :deep(.frasco) {
+    width: 108px;
+    top: 12%;
+    right: 22%;
+}
+
+.dp-decoraciones :deep(.capsula) {
+    width: 90px;
+    bottom: 9%;
+    right: 6%;
+}
+
+.dp-decoraciones :deep(.capsula-pequena) {
+    width: 45px;
+    top: 12%;
+    right: 5%;
+}
+
+.dp-decoraciones :deep(.comprimido) {
+    width: 70px;
+    bottom: 12%;
+    right: 30%;
+}
+
+.dp-decoraciones :deep(.cruz-uno) {
+    width: 40px;
+    top: 42%;
+    right: 13%;
+}
+
+.dp-decoraciones :deep(.cruz-dos) {
+    width: 27px;
+    bottom: 15%;
+    left: 55%;
+}
+
+.dp-decoraciones :deep(.cruz-tres) {
+    width: 24px;
+    top: 12%;
+    left: 55%;
+}
+
+.dp-bienvenida-contenido {
+    position: relative;
+    z-index: 1;
+    max-width: 68%;
+}
+
+.dp-entorno {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 13px;
+    border-radius: 6px;
+    background: #FFFFFF;
+    color: var(--fc-primary);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .5px;
+}
+
+.dp-punto {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--fc-primary);
+}
+
+.dp-marca {
+    margin-top: 23px;
+    color: #FFFFFF;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    opacity: .8;
+}
+
+.dp-bienvenida h2 {
+    margin: 9px 0 12px;
+    color: #FFFFFF !important;
+    font-size: clamp(26px, 3vw, 42px);
+    line-height: 1.18;
+    font-weight: 800;
+    text-transform: none !important;
+    letter-spacing: -.6px;
+}
+
+.dp-bienvenida-contenido > p {
+    max-width: 590px;
+    margin: 0;
+    color: #FFFFFF !important;
+    font-size: 16px;
+    line-height: 1.7;
+    opacity: .9;
+}
+
+.dp-sesion {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+    margin-top: 22px;
+}
+
+.dp-rol {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 13px;
+    border-radius: 7px;
+    background: #FFFFFF;
+    color: var(--fc-primary);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.dp-rol svg {
+    width: 17px;
+    height: 17px;
+}
+
+.dp-sesion-activa {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: #FFFFFF;
+    font-size: 13px;
+}
+
+.dp-sesion-activa > span {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #FFFFFF;
+}
+
+.dp-bienvenida-pie {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    color: #FFFFFF;
+    font-size: 12px;
+}
+
+.dp-bienvenida-pie > span {
+    opacity: .75;
+}
+
+.dp-pausa {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border: 1px solid rgba(255,255,255,.35);
+    border-radius: 8px;
+    background: rgba(255,255,255,.12);
+    color: #FFFFFF;
+    cursor: pointer;
+}
+
+.dp-pausa:hover {
+    background: rgba(255,255,255,.24);
+}
+
+.dp-pausa svg {
+    width: 19px;
+    height: 19px;
+}
+
+/* SECCIONES */
+
+.dp-seccion {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
     min-width: 0;
 }
 
-.bienvenida h2 {
-    margin: 0;
-    color: var(--fc-primary);
-    font-size: calc(25px * var(--fc-font-scale, 1));
-    font-weight: 700;
-    line-height: 1.3;
-    overflow-wrap: anywhere;
-}
-
-.bienvenida-contenido > p {
-    margin-top: 6px;
-    color: var(--fc-sidebar-texto);
-    font-size: var(--fc-font-sm);
-    line-height: 1.6;
-}
-
-.bienvenida-inferior {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 18px;
-    margin-top: 12px;
-}
-
-.bienvenida-inferior span {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    color: var(--fc-primary);
-    font-size: var(--fc-font-xs);
-}
-
-.bienvenida-inferior .icono {
-    width: 16px;
-    height: 16px;
-}
-
-/* Secciones */
-
-.seccion {
-    margin-top: 26px;
-}
-
-.seccion-encabezado {
+.dp-seccion-encabezado {
     display: flex;
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 12px;
-    margin-bottom: 14px;
 }
 
-.seccion-encabezado h2 {
-    color: var(--fc-primary);
-    font-size: var(--fc-font-xl);
-    font-weight: 700;
-    letter-spacing: -.4px;
+.dp-seccion-encabezado h2 {
+    margin: 0;
+    color: #111827;
+    font-size: 19px;
+    font-weight: 800;
+    text-transform: uppercase;
 }
 
-.seccion-encabezado p {
-    margin-top: 4px;
-    color: var(--fc-muted);
-    font-size: var(--fc-font-sm);
+.dp-seccion-encabezado p {
+    margin: 5px 0 0;
+    color: #4B5563;
+    font-size: 13px;
+    line-height: 1.5;
 }
 
-/* Indicadores compartidos */
-.dashboard-kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-top:16px; }
-.dashboard-grafico { margin-top:16px; }
-.bienvenida { min-height: 170px; gap:24px; overflow:hidden; }
-.bienvenida-contenido { flex:1; }
-.bienvenida-ilustracion { width: min(30%, 280px); flex-shrink:0; color:var(--fc-primary); }
-.entorno-etiqueta { display:inline-flex; align-items:center; gap:7px; background:white; border-radius:6px; padding:6px 10px; font-size:11px; font-weight:800; margin-bottom:12px; }
-.entorno-etiqueta span { width:7px; height:7px; border-radius:50%; background:var(--fc-accent); }
-@media(max-width:1050px) { .dashboard-kpis {grid-template-columns:repeat(2,minmax(0,1fr));} }
-@media(max-width:600px) { .bienvenida-ilustracion {display:none;} }
-@media(max-width:420px) { .dashboard-kpis {grid-template-columns:1fr;} }
-
-/* Nota de inventario */
-
-.nota-inventario {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 10px;
-    padding: 8px 0;
-}
-
-.nota-inventario > div {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-}
-
-.nota-inventario p {
-    color: var(--fc-muted);
-    font-size: var(--fc-font-xs);
-    line-height: 1.6;
-}
-
-.nota-inventario .icono {
-    width: 16px;
-    height: 16px;
-    color: var(--fc-accent);
-}
-
-.enlace-inventario {
+.dp-enlace {
     display: inline-flex;
     align-items: center;
-    gap: 7px;
+    gap: 9px;
     color: var(--fc-primary);
-    font-size: var(--fc-font-xs);
+    font-size: 13px;
     font-weight: 700;
     text-decoration: none;
 }
 
-.enlace-inventario:hover {
+.dp-enlace svg {
+    width: 18px;
+    height: 18px;
+}
+
+.dp-enlace:hover {
     text-decoration: underline;
 }
 
-/* Accesos rapidos */
-
-.cantidad-modulos {
-    color: var(--fc-muted);
-    font-size: var(--fc-font-xs);
-}
-
-.modulos-grid {
+.dp-indicadores {
     display: grid;
-    grid-template-columns:
-        repeat(auto-fit, minmax(min(100%, 235px), 1fr));
-    grid-auto-rows: 1fr;
-    gap: 12px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 15px;
 }
 
-.modulo {
+.dp-indicadores > * {
+    min-width: 0;
+}
+
+.dp-nota {
+    margin: -5px 0 0;
+    color: #64748B;
+    font-size: 12px;
+}
+
+/* ACCESOS RAPIDOS */
+
+.dp-rapidos-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 15px;
+}
+
+.dp-acceso-rapido {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 104px;
+    padding: 18px;
+    border: 1px solid var(--fc-border);
+    border-radius: 12px;
+    background: #FFFFFF;
+    color: #1F2937;
+    text-decoration: none;
+    transition: background .2s, border-color .2s;
+}
+
+.dp-acceso-rapido:hover {
+    background: var(--fc-light);
+    border-color: var(--fc-accent);
+}
+
+.dp-acceso-icono {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    flex-shrink: 0;
+    border-radius: 11px;
+    background: var(--fc-light);
+    color: var(--fc-primary);
+}
+
+.dp-acceso-icono svg {
+    width: 26px;
+    height: 26px;
+}
+
+.dp-acceso-texto {
+    flex: 1;
+    min-width: 0;
+}
+
+.dp-acceso-texto h3 {
+    margin: 0;
+    color: #111827;
+    font-size: 16px;
+    font-weight: 800;
+    text-transform: none;
+}
+
+.dp-acceso-texto p {
+    margin: 5px 0 0;
+    color: #4B5563;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.dp-flecha {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    color: var(--fc-primary);
+}
+
+/* AREAS DE GESTION */
+
+.dp-contador {
+    padding: 7px 12px;
+    border: 1px solid var(--fc-border);
+    border-radius: 7px;
+    background: var(--fc-light);
+    color: var(--fc-primary);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.dp-areas-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    align-items: start;
+}
+
+.dp-area {
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--fc-border);
+    border-radius: 12px;
+    background: #FFFFFF;
+}
+
+.dp-area-encabezado {
     display: flex;
     align-items: center;
     gap: 12px;
-    min-width: 0;
-    min-height: 78px;
-    padding: 13px;
-    background: white;
-    border: 1px solid var(--fc-border);
-    border-radius: var(--fc-radius-card);
-    text-decoration: none;
-    transition: border-color .2s, background .2s;
-}
-
-.modulo:hover {
-    border-color: var(--fc-accent);
+    padding: 18px;
+    border-bottom: 1px solid var(--fc-border);
     background: var(--fc-light);
 }
 
-.modulo-icono {
+.dp-area-icono {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    border-radius: 9px;
+    background: #FFFFFF;
+    color: var(--fc-primary);
+}
+
+.dp-area-icono svg {
+    width: 23px;
+    height: 23px;
+}
+
+.dp-area-titulo {
+    flex: 1;
+    min-width: 0;
+}
+
+.dp-area-titulo h3 {
+    margin: 0;
+    color: #111827;
+    font-size: 15px;
+    font-weight: 800;
+    text-transform: uppercase;
+}
+
+.dp-area-titulo p {
+    margin: 5px 0 0;
+    color: #4B5563;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.dp-area-cantidad {
+    display: grid;
+    place-items: center;
+    min-width: 28px;
+    height: 28px;
+    padding: 0 6px;
+    border-radius: 7px;
+    background: #FFFFFF;
+    color: var(--fc-primary);
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.dp-area-modulos {
+    padding: 5px 16px;
+}
+
+.dp-modulo {
     display: flex;
     align-items: center;
-    justify-content: center;
+    gap: 12px;
+    min-height: 72px;
+    padding: 13px 5px;
+    color: #1F2937;
+    text-decoration: none;
+    transition: background .18s;
+}
+
+.dp-modulo + .dp-modulo {
+    border-top: 1px solid #E5E7EB;
+}
+
+.dp-modulo:hover {
+    background: var(--fc-light);
+}
+
+.dp-modulo-icono {
+    display: grid;
+    place-items: center;
     width: 38px;
     height: 38px;
     flex-shrink: 0;
     border-radius: 8px;
     background: var(--fc-light);
-    color: var(--fc-accent);
-    transition: background .2s, color .2s;
-}
-
-.modulo:hover .modulo-icono {
-    background: var(--fc-sidebar-activo);
     color: var(--fc-primary);
 }
 
-.modulo-icono .icono {
+.dp-modulo-icono svg {
     width: 20px;
     height: 20px;
 }
 
-.modulo-texto {
+.dp-modulo-texto {
     flex: 1;
     min-width: 0;
 }
 
-.modulo-texto h3 {
-    margin-bottom: 4px;
-    color: var(--fc-primary);
-    font-size: var(--fc-font-sm);
+.dp-modulo-texto h4 {
+    margin: 0;
+    color: #111827;
+    font-size: 14px;
     font-weight: 700;
-    overflow-wrap: anywhere;
+    text-transform: none;
 }
 
-.modulo-texto p {
-    color: var(--fc-muted);
-    font-size: var(--fc-font-xs);
-    line-height: 1.4;
+.dp-modulo-texto p {
+    margin: 4px 0 0;
+    color: #64748B;
+    font-size: 12px;
+    line-height: 1.5;
 }
 
-.modulo-flecha {
-    width: 16px;
-    height: 16px;
-    color: var(--fc-accent);
-    transition: transform .2s;
+/* ACCESIBILIDAD */
+
+.dashboard-principal a:focus-visible,
+.dashboard-principal button:focus-visible {
+    outline: 2px solid var(--fc-accent);
+    outline-offset: 3px;
 }
 
-.modulo:hover .modulo-flecha {
-    transform: translateX(3px);
+.dp-pausa:focus-visible {
+    outline-color: #FFFFFF;
 }
 
-.sin-modulos {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 13px;
-    padding: 30px;
-    border: 1px solid var(--fc-border);
-    border-radius: var(--fc-radius-card);
-    background: white;
-    color: var(--fc-muted);
-    font-size: var(--fc-font-sm);
-    text-align: center;
-}
+/* RESPONSIVE */
 
-.sin-modulos a {
-    color: var(--fc-primary);
-    font-weight: 700;
-}
-
-/* Adaptacion a pantallas pequenas */
-
-@media (max-width: 768px) {
-    .bienvenida {
-        padding: 18px;
+@media (max-width: 1150px) {
+    .dp-indicadores {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .bienvenida h2 {
-        font-size: var(--fc-font-xl);
+    .dp-acceso-rapido {
+        padding: 14px;
+        gap: 10px;
     }
 
-    .seccion-encabezado h2 {
-        font-size: var(--fc-font-lg);
+    .dp-acceso-icono {
+        width: 44px;
+        height: 44px;
     }
-
-
 }
 
-@media (max-width: 480px) {
-
-    .modulos-grid {
-        grid-template-columns: 1fr;
+@media (max-width: 850px) {
+    .dp-areas-grid {
+        grid-template-columns: minmax(0, 1fr);
     }
 
+    .dp-rapidos-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .dp-acceso-rapido {
+        min-height: 80px;
+    }
+
+    .dp-bienvenida {
+        padding: 25px;
+    }
+
+    .dp-bienvenida-contenido {
+        max-width: 85%;
+    }
+
+    .dp-decoraciones {
+        opacity: .5;
+    }
 }
 
-@media (max-width: 340px) {
+@media (max-width: 550px) {
+    .dashboard-principal {
+        gap: 20px;
+    }
+
+    .dp-encabezado h1 {
+        font-size: 24px;
+    }
+
+    .dp-bienvenida {
+        min-height: 0;
+        padding: 20px;
+    }
+
+    .dp-bienvenida-contenido {
+        max-width: 100%;
+    }
+
+    .dp-bienvenida h2 {
+        font-size: 28px;
+    }
+
+    .dp-bienvenida-contenido > p {
+        font-size: 14px;
+    }
+
+    .dp-decoraciones {
+        opacity: .25;
+    }
+
+    .dp-indicadores {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .dp-entorno {
+        font-size: 10px;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .modulo,
-    .modulo-icono,
-    .modulo-flecha {
+    .dp-pausa {
+        display: none;
+    }
+
+    .dp-acceso-rapido,
+    .dp-modulo {
+        transition: none;
+    }
+}
+
+
+/* FC-DASHBOARD-CORRECCION-VISUAL */
+
+.dashboard-principal .dp-bienvenida
+.dp-bienvenida-contenido h2 {
+    color: #FFFFFF !important;
+    -webkit-text-fill-color: #FFFFFF !important;
+    text-transform: none !important;
+    font-size: clamp(26px, 3vw, 38px) !important;
+    font-weight: 800 !important;
+    line-height: 1.2;
+}
+
+.dashboard-principal .dp-bienvenida
+.dp-bienvenida-contenido > p {
+    color: #FFFFFF !important;
+    -webkit-text-fill-color: #FFFFFF !important;
+}
+
+.dashboard-principal .dp-encabezado {
+    margin: 0;
+    padding: 0;
+}
+
+.dashboard-principal .dp-encabezado h1 {
+    margin: 0;
+}
+
+
+/* FC-DASHBOARD-MODULOS-COMPACTOS */
+
+.dashboard-principal {
+    gap: 24px;
+}
+
+.dashboard-principal .dp-modulos-seccion {
+    gap: 22px;
+}
+
+.dp-categorias {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    min-width: 0;
+}
+
+.dp-categoria {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+    padding: 0;
+    margin: 0;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+}
+
+.dp-categoria-encabezado {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    min-width: 0;
+}
+
+.dashboard-principal .dp-categoria-encabezado h3 {
+    margin: 0;
+    color: var(--fc-primary) !important;
+    font-size: 13px !important;
+    font-weight: 800;
+    line-height: 1.5;
+    letter-spacing: .6px;
+    text-transform: uppercase !important;
+}
+
+.dp-categoria-linea {
+    flex: 1;
+    height: 1px;
+    background: var(--fc-border);
+}
+
+.dp-tarjetas-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.dp-tarjeta-modulo {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 16px;
+    min-width: 0;
+    min-height: 124px;
+    padding: 17px 20px;
+    background: #FFFFFF;
+    border: 1px solid var(--fc-border);
+    border-radius: 11px;
+    color: #111827;
+    text-decoration: none !important;
+    box-shadow: 0 2px 5px rgba(15, 23, 42, .025);
+    transition:
+        background .18s ease,
+        border-color .18s ease,
+        box-shadow .18s ease,
+        transform .18s ease;
+}
+
+.dp-tarjeta-superior {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.dp-tarjeta-icono {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 46px;
+    height: 46px;
+    border-radius: 10px;
+    background: var(--fc-light);
+    color: var(--fc-primary);
+    transition: background .18s, color .18s;
+}
+
+.dp-tarjeta-icono svg {
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.dp-tarjeta-flecha {
+    width: 19px;
+    height: 19px;
+    color: var(--fc-accent);
+    transition: transform .18s;
+}
+
+.dashboard-principal .dp-tarjeta-modulo h4 {
+    margin: 0;
+    color: #111827 !important;
+    font-size: 15px !important;
+    font-weight: 700 !important;
+    line-height: 1.4;
+    text-transform: none !important;
+    letter-spacing: 0 !important;
+}
+
+.dp-tarjeta-modulo:hover {
+    background: var(--fc-light);
+    border-color: var(--fc-accent);
+    box-shadow: 0 5px 14px rgba(15, 23, 42, .07);
+    transform: translateY(-2px);
+}
+
+.dp-tarjeta-modulo:hover .dp-tarjeta-icono {
+    background: var(--fc-primary);
+    color: #FFFFFF;
+}
+
+.dp-tarjeta-modulo:hover .dp-tarjeta-flecha {
+    transform: translate(2px, -2px);
+}
+
+.dp-tarjeta-modulo:focus-visible {
+    outline: 2px solid var(--fc-accent);
+    outline-offset: 3px;
+}
+
+/* CONTADOR GENERAL */
+
+.dashboard-principal .dp-contador {
+    background: transparent;
+    border: 1px solid var(--fc-border);
+    color: var(--fc-primary);
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+/* ADAPTACION RESPONSIVA */
+
+@media (max-width: 1000px) {
+    .dp-tarjetas-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 550px) {
+    .dp-categorias {
+        gap: 20px;
+    }
+
+    .dp-tarjetas-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .dp-tarjeta-modulo {
+        min-height: 115px;
+        padding: 13px;
+        gap: 12px;
+    }
+
+    .dp-tarjeta-icono {
+        width: 40px;
+        height: 40px;
+    }
+
+    .dp-tarjeta-icono svg {
+        width: 21px;
+        height: 21px;
+    }
+
+    .dashboard-principal .dp-tarjeta-modulo h4 {
+        font-size: 13px !important;
+    }
+
+    .dashboard-principal .dp-categoria-encabezado h3 {
+        font-size: 11px !important;
+    }
+}
+
+@media (max-width: 340px) {
+    .dp-tarjetas-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dp-tarjeta-modulo,
+    .dp-tarjeta-icono,
+    .dp-tarjeta-flecha {
         transition: none;
     }
 
-    .modulo:hover .modulo-flecha {
+    .dp-tarjeta-modulo:hover,
+    .dp-tarjeta-modulo:hover .dp-tarjeta-flecha {
         transform: none;
     }
 }
+
 </style>

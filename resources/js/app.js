@@ -19,3 +19,18 @@ createInertiaApp({
             .mount(el);
     },
 });
+
+
+// FC-PROTECCION-CAMPOS-NUMERICOS
+// Evitar modificaciones accidentales con la rueda del mouse.
+
+document.addEventListener('wheel', (event) => {
+    const campo = document.activeElement
+
+    if (
+        campo instanceof HTMLInputElement &&
+        campo.type === 'number'
+    ) {
+        campo.blur()
+    }
+}, { passive: true, capture: true })

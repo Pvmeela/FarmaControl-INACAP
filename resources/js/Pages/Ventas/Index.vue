@@ -11,6 +11,10 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3'
 import FarmaLayout from '../../Layouts/FarmaLayout.vue'
 
 const props = defineProps({
+    beneficios: {
+        type: Array,
+        default: () => [],
+    },
     ventas: {
         type: Array,
         default: () => [],
@@ -57,6 +61,8 @@ const form = useForm({
     medio_pago: '',
     paciente_id: '',
     receta_id: '',
+    convenio_id: '',
+    acreditacion_confirmada: false,
     items: [nuevoItem()],
 })
 
@@ -166,8 +172,66 @@ function detalleReceta(id) {
     )
 }
 
+
+const beneficiosPaciente = computed(() =>
+    props.beneficios.filter(beneficio => {
+
+        if (beneficio.modalidad_acreditacion === 'directa') {
+            return true
+        }
+
+        if (!form.paciente_id) return false
+
+        return (beneficio.pacientes_ids || []).some(id =>
+            String(id) === String(form.paciente_id)
+        )
+    })
+)
+
+const beneficioSeleccionado = computed(() =>
+    beneficiosPaciente.value.find(beneficio =>
+        String(beneficio.id) === String(form.convenio_id)
+    ) || null
+)
+
+const tiposBeneficio = {
+    comercial: 'Convenio comercial',
+    isapre: 'Isapre',
+    seguro_complementario: 'Seguro complementario',
+    descuento_especial: 'Descuento especial',
+}
+
+
+const documentosAcreditacion = {
+    tne: 'Tarjeta Nacional Estudiantil (TNE)',
+    credencial_estudiantil: 'Credencial estudiantil',
+    tne_o_credencial: 'TNE o credencial estudiantil',
+    cedula: 'Cédula de identidad',
+    credencial_institucional: 'Credencial institucional',
+    otro: 'Otro documento según los requisitos',
+}
+
+const requiereAcreditacion = computed(() =>
+    beneficioSeleccionado.value?.modalidad_acreditacion === 'directa'
+)
+
+const beneficioAcreditado = computed(() =>
+    Boolean(beneficioSeleccionado.value) &&
+    (
+        !requiereAcreditacion.value ||
+        form.acreditacion_confirmada
+    )
+)
+
+function cambiarBeneficio() {
+    form.acreditacion_confirmada = false
+    form.clearErrors('convenio_id', 'acreditacion_confirmada')
+}
+
 function cambiarPaciente() {
     form.receta_id = ''
+    form.convenio_id = ''
+    form.acreditacion_confirmada = false
     form.clearErrors()
 }
 
@@ -293,22 +357,49 @@ const totalCentavos = computed(() =>
     )
 )
 
-const total = computed(() =>
-    totalCentavos.value / 100
+
+const porcentajeBeneficio = computed(() =>
+    beneficioAcreditado.value ? Number(beneficioSeleccionado.value?.porcentaje || 0) : 0
 )
 
+const descuentoCentavos = computed(() =>
+    Math.round(
+        totalCentavos.value *
+        Math.round(porcentajeBeneficio.value * 100) /
+        10000
+    )
+)
+
+const totalFinalCentavos = computed(() =>
+    totalCentavos.value - descuentoCentavos.value
+)
+
+const descuentoPesos = computed(() =>
+    descuentoCentavos.value / 100
+)
+
+const total = computed(() =>
+    totalFinalCentavos.value / 100
+)
 
 // Desglose de IVA incluido en el precio.
+
+const netoCentavos = computed(() =>
+    Math.floor(
+        (totalFinalCentavos.value * 100 + 59) / 119
+    )
+)
+
 const totalPesos = computed(() =>
-    Math.round(totalCentavos.value / 100)
+    totalFinalCentavos.value / 100
 )
 
 const netoPesos = computed(() =>
-    Math.round(totalCentavos.value / 119)
+    netoCentavos.value / 100
 )
 
 const ivaPesos = computed(() =>
-    totalPesos.value - netoPesos.value
+    (totalFinalCentavos.value - netoCentavos.value) / 100
 )
 
 const itemsSeleccionados = computed(() =>
@@ -338,7 +429,11 @@ const unidadesSeleccionadas = computed(() =>
 const ventaValida = computed(() =>
     form.items.length > 0 &&
 
-    Boolean(form.paciente_id) === Boolean(form.receta_id) &&
+    (!form.receta_id || Boolean(form.paciente_id)) &&
+
+    (!form.convenio_id || beneficioAcreditado.value) &&
+
+    totalFinalCentavos.value > 0 &&
 
     (!form.receta_id || Boolean(recetaSeleccionada.value)) &&
 
@@ -757,18 +852,131 @@ function irHistorial() {
                         </div>
 
                         <section class="datos-receta">
-                            <h3>Paciente y prescripción médica</h3>
+                            <h3>Paciente, prescripción y beneficios</h3>
 
                             <p class="texto-ayuda">
-                                Para ventas libres no es necesario asociar una receta.
+                                Los beneficios directos no requieren paciente registrado. La receta es obligatoria cuando el medicamento la requiere.
                             </p>
 
                             <div class="campos-receta">
+
+                            <div class="campo campo-beneficio-venta">
+                                <label for="beneficio-venta">
+                                    Convenio o beneficio
+                                </label>
+
+                                <select
+                                    id="beneficio-venta"
+                                    v-model="form.convenio_id"
+                                    :disabled="form.processing"
+                                    :class="{ 'fc-selector-vacio': !form.convenio_id }"
+                                    @change="cambiarBeneficio"
+                                >
+                                    <option value="">
+                                        Sin beneficio asociado
+                                    </option>
+
+                                    <option
+                                        v-for="beneficio in beneficiosPaciente"
+                                        :key="beneficio.id"
+                                        :value="beneficio.id"
+                                    >
+                                        {{ beneficio.nombre }} · {{ Number(beneficio.porcentaje) }} % · {{ beneficio.modalidad_acreditacion === "directa" ? "Acreditación directa" : "Afiliación" }}
+                                    </option>
+                                </select>
+
+                                <p
+                                    v-if="!form.paciente_id"
+                                    class="fc-ayuda-beneficio"
+                                >
+                                    Puedes aplicar beneficios directos sin paciente. Para consultar afiliaciones, selecciona un paciente.
+                                </p>
+
+                                <p
+                                    v-else-if="!beneficiosPaciente.length"
+                                    class="fc-ayuda-beneficio"
+                                >
+                                    No existen beneficios vigentes disponibles para esta venta.
+                                </p>
+
+
+                                <!-- FC-ACREDITACION-DIRECTA-VENTAS -->
+
+                                <div
+                                    v-if="requiereAcreditacion"
+                                    class="fc-acreditacion-venta"
+                                >
+                                    <div class="fc-acreditacion-titulo">
+                                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                                            <path d="M3 5h18v14H3z M7 9h4 M7 13h4 M15 9h3 M15 13h3"/>
+                                        </svg>
+
+                                        <strong>Verificación del beneficio</strong>
+                                    </div>
+
+                                    <span>Documento requerido</span>
+
+                                    <strong>
+                                        {{ documentosAcreditacion[beneficioSeleccionado.documento_acreditacion] || 'Revisar condiciones del beneficio' }}
+                                    </strong>
+
+                                    <p v-if="beneficioSeleccionado.descripcion">
+                                        {{ beneficioSeleccionado.descripcion }}
+                                    </p>
+
+                                    <label class="fc-confirmar-acreditacion">
+                                        <input
+                                            type="checkbox"
+                                            v-model="form.acreditacion_confirmada"
+                                            :disabled="form.processing"
+                                            @change="form.clearErrors('acreditacion_confirmada')"
+                                        />
+
+                                        <span>
+                                            Confirmo que revisé el documento presentado y que el cliente cumple los requisitos del beneficio.
+                                        </span>
+                                    </label>
+
+                                    <p
+                                        v-if="form.errors.acreditacion_confirmada"
+                                        class="error"
+                                    >
+                                        {{ form.errors.acreditacion_confirmada }}
+                                    </p>
+                                </div>
+
+                                <div
+                                    v-if="beneficioAcreditado"
+                                    class="fc-beneficio-confirmado"
+                                >
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                                        <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z M8 12l3 3 5-6"/>
+                                    </svg>
+
+                                    <div>
+                                        <strong>{{ requiereAcreditacion ? "Acreditación verificada" : "Afiliación vigente" }}</strong>
+                                        <span>
+                                            {{ tiposBeneficio[beneficioSeleccionado.tipo] }}
+                                            · {{ beneficioSeleccionado.institucion }}
+                                            · {{ porcentajeBeneficio }} %
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <p
+                                    v-if="form.errors.convenio_id"
+                                    class="error"
+                                >
+                                    {{ form.errors.convenio_id }}
+                                </p>
+                            </div>
+
                                 <div class="campo">
                                     <label for="paciente-venta">Paciente</label>
                                     <select
                                         id="paciente-venta"
                                         v-model="form.paciente_id"
+                                        :class="{ 'fc-selector-vacio': !form.paciente_id }"
                                         :disabled="form.processing"
                                         @change="cambiarPaciente"
                                     >
@@ -791,10 +999,11 @@ function irHistorial() {
                                     <select
                                         id="receta-venta"
                                         v-model="form.receta_id"
+                                        :class="{ 'fc-selector-vacio': !form.receta_id }"
                                         :disabled="!form.paciente_id || form.processing"
                                         @change="cambiarReceta"
                                     >
-                                        <option value="">Seleccionar receta</option>
+                                        <option value="">Sin receta asociada</option>
                                         <option
                                             v-for="r in recetasPaciente"
                                             :key="r.id"
@@ -1240,6 +1449,11 @@ function irHistorial() {
                             </div>
 
                             <div class="desglose-tributario">
+
+                                <div>
+                                    <span>Subtotal antes del descuento</span>
+                                    <strong>{{ dinero(totalCentavos / 100) }}</strong>
+                                </div>
                                 <div>
                                     <span>Monto neto</span>
                                     <strong>{{ dinero(netoPesos) }}</strong>
@@ -1251,8 +1465,8 @@ function irHistorial() {
                                 </div>
 
                                 <div>
-                                    <span>Descuento</span>
-                                    <strong>{{ dinero(0) }}</strong>
+                                    <span>Descuento {{ porcentajeBeneficio > 0 ? `(${porcentajeBeneficio} %)` : "" }}</span>
+                                    <strong class="fc-descuento-aplicado">{{ dinero(descuentoPesos) }}</strong>
                                 </div>
                             </div>
 
@@ -3434,15 +3648,18 @@ tbody td {
     padding: 14px 17px !important;
     margin-top: 14px !important;
     margin-bottom: 16px !important;
-    background: linear-gradient(105deg, var(--fc-light), #fff) !important;
-    color: var(--fc-primary) !important;
-    border: 1px solid var(--fc-border) !important;
-    border-left: 4px solid var(--fc-accent) !important;
-    border-radius: 6px !important;
     font-size: calc(14px * var(--fc-font-scale, 1)) !important;
     font-weight: 800 !important;
     grid-column: 1 / -1;
     box-sizing: border-box;
+
+    background: var(--fc-light, #DCEBFA) !important;
+    background-image: none !important;
+    border: none !important;
+    border-left: none !important;
+    border-radius: 18px !important;
+    box-shadow: none !important;
+    color: #111827 !important;
 }
 
 :is(.titulo-seccion, .titulo-formulario,
@@ -3680,5 +3897,142 @@ tbody tr:hover {
 }
 
 /* FIN FC-HOMOLOGACION-CONVENIOS */
+
+
+/* FC-VENTAS-BENEFICIOS */
+
+.campos-receta {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.campo-beneficio-venta {
+    grid-column: 1 / -1;
+    order: 10;
+}
+
+.fc-selector-vacio {
+    color: #9CA3AF !important;
+}
+
+.fc-selector-vacio option {
+    color: #111827;
+}
+
+.fc-ayuda-beneficio {
+    font-size: 12px;
+    color: #6B7280;
+    margin: 6px 0 0;
+    line-height: 1.5;
+}
+
+.fc-beneficio-confirmado {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: #DCFCE7;
+    border: 1px solid #BBF7D0;
+    border-radius: 9px;
+    padding: 12px 14px;
+    margin-top: 10px;
+    color: #166534;
+}
+
+.fc-beneficio-confirmado svg {
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.fc-beneficio-confirmado div {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.fc-beneficio-confirmado strong {
+    color: #166534;
+    font-size: 13px;
+}
+
+.fc-beneficio-confirmado span {
+    font-size: 12px;
+    color: #166534;
+}
+
+.fc-descuento-aplicado {
+    color: #166534 !important;
+}
+
+@media (max-width: 700px) {
+    .campos-receta {
+        grid-template-columns: 1fr;
+    }
+}
+
+
+.fc-acreditacion-venta {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    margin-top: 12px;
+    padding: 16px;
+    background: var(--fc-background, #F4F8FD);
+    border: 1px solid var(--fc-border, #DCEBFA);
+    border-radius: 10px;
+    color: #374151;
+    font-size: 13px;
+}
+
+.fc-acreditacion-titulo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--fc-primary, #294E82);
+    margin-bottom: 5px;
+}
+
+.fc-acreditacion-titulo svg {
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.fc-acreditacion-venta p {
+    color: #4B5563;
+    line-height: 1.5;
+    margin: 0;
+}
+
+.fc-confirmar-acreditacion {
+    display: flex !important;
+    align-items: flex-start;
+    gap: 10px;
+    padding-top: 12px;
+    border-top: 1px solid var(--fc-border, #DCEBFA);
+    font-size: 13px;
+    font-weight: 400 !important;
+    line-height: 1.5;
+    cursor: pointer;
+}
+
+.fc-confirmar-acreditacion input[type="checkbox"] {
+    width: 18px !important;
+    height: 18px !important;
+    min-height: 18px !important;
+    flex-shrink: 0;
+    margin: 2px 0 0;
+    accent-color: var(--fc-primary, #294E82);
+}
 
 </style>

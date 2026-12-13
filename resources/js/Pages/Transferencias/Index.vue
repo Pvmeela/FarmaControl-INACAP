@@ -1376,14 +1376,14 @@ function seleccionarDestino(nombre) {
     align-items: center;
     gap: 12px;
     padding: 12px 15px;
-    border: 1px solid var(--fc-border);
-    border-radius: 8px;
-    background: linear-gradient(
-        110deg,
-        var(--fc-light),
-        var(--fc-white)
-    );
-    color: var(--fc-primary);
+
+    background: var(--fc-light, #DCEBFA) !important;
+    background-image: none !important;
+    border: none !important;
+    border-left: none !important;
+    border-radius: 18px !important;
+    box-shadow: none !important;
+    color: #111827 !important;
 }
 
 .tr-form-section h3 {

@@ -15,6 +15,8 @@ class Convenio extends Model
         'institucion',
         'tipo',
         'porcentaje',
+        'modalidad_acreditacion',
+        'documento_acreditacion',
         'fecha_inicio',
         'fecha_termino',
         'descripcion',
@@ -41,6 +43,7 @@ class Convenio extends Model
         $prefijo = match ($this->tipo) {
             'isapre' => 'ISA',
             'seguro_complementario' => 'SEG',
+            'descuento_especial' => 'DES',
             default => 'CON',
         };
 

@@ -415,9 +415,9 @@ function guardarLote() {
 
 <div class="bento-superior">
 <EncabezadoModulo
-    variante="bento"
+    variante="normal"
     titulo="Inventario y lotes"
-    descripcion="Supervisa las existencias de medicamentos por lote y ubicación. Consulta las cantidades disponibles, fechas de vencimiento y condiciones de almacenamiento, facilitando la rotación de productos mediante el método FEFO."
+    descripcion="Gestiona las existencias, ubicaciones y vencimientos de medicamentos mediante el método FEFO."
     icono="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 5 9-5M12 12v9"
     seccion="Logística e inventario"
     :modulos="modulos"
@@ -441,57 +441,11 @@ function guardarLote() {
                     : 'Registrar lote' }}
             </button>
 
-    <template #ilustracion>
-        <svg class="capsulas-decorativas"
-            viewBox="0 0 180 200"
-            aria-hidden="true">
-
-            <g transform="translate(65 65) rotate(-28)">
-                <rect x="-23" y="-49"
-                    width="46" height="98" rx="23"
-                    fill="#ffffff"
-                    stroke="currentColor"
-                    stroke-opacity=".2"/>
-
-                <path d="M-23 0H23V26A23 23 0 0 1-23 26Z"
-                    fill="currentColor"
-                    opacity=".48"/>
-
-                <path d="M-13 -30V-15"
-                    stroke="#ffffff"
-                    stroke-width="4"
-                    stroke-linecap="round"/>
-            </g>
-
-            <g transform="translate(126 140) rotate(28)">
-                <rect x="-18" y="-36"
-                    width="36" height="72" rx="18"
-                    fill="#ffffff"
-                    stroke="currentColor"
-                    stroke-opacity=".2"/>
-
-                <path d="M-18 0V-18A18 18 0 0 1 18 -18V0Z"
-                    fill="currentColor"
-                    opacity=".23"/>
-            </g>
-
-            <g fill="none"
-                stroke="currentColor"
-                stroke-width="1.5"
-                opacity=".18">
-
-                <path d="M140 30v14m-7-7h14"/>
-                <path d="M25 145v12m-6-6h12"/>
-                <circle cx="155" cy="90" r="4"/>
-            </g>
-        </svg>
-    </template>
+    
 
 </EncabezadoModulo>
 
-<GraficoModulo titulo="Estado de existencias" descripcion="Inventario actual" tipo="dona" unidad="Unidades" :datos="datosExistencias">
-    <template #pie>Medicamentos activos y no vencidos: {{ numero(stockUtilizable) }} de {{ numero(stockTotal) }} unidades físicas.</template>
-</GraficoModulo>
+
 </div>
 
 <div class="fc-registro-integrado">
@@ -747,59 +701,27 @@ function guardarLote() {
     <template #pie><p class="bento-nota">Los nuevos lotes ingresan a {{ nombreBodega }}. Utiliza transferencias internas para distribuir existencias. {{ nombreSalida }} dispone de {{ numero(stockSalidaUtilizable) }} unidades utilizables.</p></template>
 </GraficoModulo>
 
-    <section class="bento-vencimientos"
-        :class="{
-            'bento-alerta-roja': lotesVencidos > 0,
-            'bento-alerta-ambar':
-                lotesVencidos === 0 && lotesProximos > 0
-        }">
-
-        <div class="bento-vencimientos-titulo">
-            <div class="bento-escudo">
-                <svg viewBox="0 0 24 24">
-                    <path d="M12 3l8 3v6c0 5-8 9-8 9s-8-4-8-9V6z"/>
-                    <path d="M8 12l3 3 5-6"/>
-                </svg>
-            </div>
-
-            <span>Control de vencimientos</span>
-        </div>
-
-        <h2 v-if="totalLotes === 0">
-            Sin lotes registrados
-        </h2>
-
-        <h2 v-else-if="lotesVencidos > 0">
-            Revisión requerida
-        </h2>
-
-        <h2 v-else-if="lotesProximos > 0">
-            Vencimientos próximos
-        </h2>
-
-        <h2 v-else>
-            Inventario sin alertas de vencimiento
-        </h2>
-
-        <p v-if="totalLotes === 0">
-            Registra lotes para iniciar el seguimiento.
-        </p>
-
-        <p v-else-if="lotesVencidos || lotesProximos">
-            {{ lotesVencidos }} lotes vencidos y
-            {{ lotesProximos }} próximos a vencer.
-        </p>
-
-        <p v-else>
-            No existen lotes vencidos ni próximos a vencer.
-        </p>
-
-        <div class="bento-fefo">
-            <span class="bento-punto"></span>
-            Rotación FEFO
-        </div>
-
-    </section>
+    <AlertaModulo
+    :tipo="totalLotes === 0
+        ? 'info'
+        : lotesVencidos > 0
+            ? 'danger'
+            : lotesProximos > 0
+                ? 'warning'
+                : 'success'"
+    :titulo="totalLotes === 0
+        ? 'Sin lotes registrados'
+        : lotesVencidos > 0
+            ? 'Revisión requerida'
+            : lotesProximos > 0
+                ? 'Vencimientos próximos'
+                : 'Inventario sin alertas'"
+    :mensaje="totalLotes === 0
+        ? 'Registra lotes para iniciar el seguimiento.'
+        : lotesVencidos || lotesProximos
+            ? `${lotesVencidos} lotes vencidos y ${lotesProximos} próximos a vencer.`
+            : 'No existen lotes vencidos ni próximos a vencer.'"
+/>
 
 </div>
 
@@ -1542,14 +1464,16 @@ function guardarLote() {
     margin: 0;
     min-height: 64px;
     padding: 15px 18px;
-    border: 1px solid var(--fc-border);
-    border-radius: 10px;
-    background: linear-gradient(
-        110deg, var(--fc-light), white
-    );
-    color: var(--fc-primary);
     font-size: 15px;
     font-weight: 800;
+
+    background: var(--fc-light, #DCEBFA) !important;
+    background-image: none !important;
+    border: none !important;
+    border-left: none !important;
+    border-radius: 18px !important;
+    box-shadow: none !important;
+    color: #111827 !important;
 }
 
 .titulo-grupo svg {
@@ -1951,4 +1875,163 @@ td small {
         grid-template-columns: 1fr 1fr auto;
     }
 }
+
+/* FC-INVENTARIO-SIMPLIFICADO */
+
+.inventario-bento {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    min-width: 0;
+}
+
+/* Encabezado de ancho completo */
+
+.inventario-bento .bento-superior {
+    display: block !important;
+    width: 100%;
+    min-width: 0;
+}
+
+.inventario-bento .bento-superior > * {
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+}
+
+/* Indicadores institucionales */
+
+.inventario-bento .indicadores {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 14px;
+    margin: 0;
+}
+
+.inventario-bento .indicadores :deep(.fc-stat) {
+    min-height: 128px;
+    padding: 16px;
+}
+
+/* Distribucion por ubicaciones */
+
+.inventario-bento .bento-analisis {
+    display: flex !important;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+    margin: 0;
+    width: 100%;
+    min-width: 0;
+}
+
+.inventario-bento .bento-analisis > * {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    box-sizing: border-box;
+}
+
+.inventario-bento .bento-analisis
+:deep(.fc-card) {
+    min-height: 0 !important;
+    height: auto;
+    padding: 18px 22px;
+}
+
+.inventario-bento .bento-nota {
+    margin: 8px 0 0;
+    color: #4B5563;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+/* Tabla de inventario */
+
+.inventario-bento .tarjeta {
+    margin: 0;
+    min-width: 0;
+}
+
+.inventario-bento .medicamento-nombre {
+    display: flex !important;
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    text-align: left;
+}
+
+.inventario-bento .medicamento-icono {
+    display: grid !important;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    flex-shrink: 0;
+    border-radius: 9px;
+    background: var(--fc-light);
+    color: var(--fc-primary);
+}
+
+.inventario-bento .medicamento-icono svg {
+    display: block;
+    width: 21px;
+    height: 21px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.inventario-bento .medicamento-nombre strong {
+    display: block;
+    color: #111827;
+    font-weight: 700;
+}
+
+.inventario-bento .medicamento-nombre small {
+    display: block;
+    color: #64748B;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+/* Informacion complementaria */
+
+.inventario-bento .informacion-inventario {
+    padding: 16px 20px;
+    margin: 0;
+    background: var(--fc-white);
+    border: 1px solid var(--fc-border);
+    border-radius: 12px;
+}
+
+.inventario-bento .informacion-inventario p {
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+/* Adaptacion responsiva */
+
+@media (max-width: 1200px) {
+    .inventario-bento .indicadores {
+        grid-template-columns:
+            repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 750px) {
+    .inventario-bento .indicadores {
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 420px) {
+    .inventario-bento .indicadores {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
 </style>

@@ -1,5 +1,6 @@
 
 <script setup>
+import FigurasFarmaceuticas from '@/Components/FigurasFarmaceuticas.vue'
 import MarcaAcademica from '@/Components/MarcaAcademica.vue'
 import FooterInstitucional from '@/Components/FooterInstitucional.vue'
 
@@ -62,173 +63,12 @@ const iniciarSesion = () => {
 
             <section class="panel-visual">
 
-<div class="brillo brillo-uno"></div>
-                <div class="brillo brillo-dos"></div>
+
+                
 
                 <!-- DECORACIONES FARMACÉUTICAS -->
 
-                <div class="decoraciones" aria-hidden="true">
-
-                    <!-- FRASCO -->
-
-                    <svg
-                        class="elemento frasco"
-                        viewBox="0 0 100 140"
-                        fill="none"
-                    >
-                        <rect
-                            x="20" y="28"
-                            width="60" height="100"
-                            rx="14"
-                            fill="white"
-                            fill-opacity=".10"
-                            stroke="white"
-                            stroke-opacity=".3"
-                            stroke-width="2"
-                        />
-
-                        <rect
-                            x="26" y="10"
-                            width="48" height="23"
-                            rx="5"
-                            fill="white"
-                            fill-opacity=".22"
-                        />
-
-                        <rect
-                            x="20" y="58"
-                            width="60" height="40"
-                            fill="white"
-                            fill-opacity=".08"
-                        />
-
-                        <path
-                            d="M50 66V90M38 78H62"
-                            stroke="white"
-                            stroke-opacity=".4"
-                            stroke-width="6"
-                            stroke-linecap="round"
-                        />
-                    </svg>
-
-                    <!-- CÁPSULA GRANDE -->
-
-                    <svg
-                        class="elemento capsula"
-                        viewBox="0 0 80 150"
-                        fill="none"
-                    >
-                        <rect
-                            x="15" y="10"
-                            width="50" height="130"
-                            rx="25"
-                            fill="white"
-                            fill-opacity=".13"
-                            stroke="white"
-                            stroke-opacity=".5"
-                            stroke-width="3"
-                        />
-
-                        <path
-                            d="M15 75H65V115A25 25 0 0 1 15 115Z"
-                            fill="white"
-                            fill-opacity=".35"
-                        />
-
-                        <path
-                            d="M15 75H65"
-                            stroke="white"
-                            stroke-opacity=".5"
-                            stroke-width="2"
-                        />
-                    </svg>
-
-                    <!-- CÁPSULA PEQUEÑA -->
-
-                    <svg
-                        class="elemento capsula-pequena"
-                        viewBox="0 0 80 150"
-                        fill="none"
-                    >
-                        <rect
-                            x="15" y="10"
-                            width="50" height="130"
-                            rx="25"
-                            fill="white"
-                            fill-opacity=".06"
-                            stroke="white"
-                            stroke-opacity=".2"
-                            stroke-width="3"
-                        />
-
-                        <path
-                            d="M15 75H65"
-                            stroke="white"
-                            stroke-opacity=".3"
-                            stroke-width="2"
-                        />
-                    </svg>
-
-                    <!-- CRUCES FARMACÉUTICAS -->
-
-                    <svg
-                        class="elemento cruz cruz-uno"
-                        viewBox="0 0 40 40"
-                    >
-                        <path
-                            d="M15 3H25V15H37V25H25V37H15V25H3V15H15Z"
-                            fill="white"
-                            fill-opacity=".18"
-                        />
-                    </svg>
-
-                    <svg
-                        class="elemento cruz cruz-dos"
-                        viewBox="0 0 40 40"
-                    >
-                        <path
-                            d="M15 3H25V15H37V25H25V37H15V25H3V15H15Z"
-                            fill="white"
-                            fill-opacity=".15"
-                        />
-                    </svg>
-
-                    <svg
-                        class="elemento cruz cruz-tres"
-                        viewBox="0 0 40 40"
-                    >
-                        <path
-                            d="M15 3H25V15H37V25H25V37H15V25H3V15H15Z"
-                            fill="white"
-                            fill-opacity=".10"
-                        />
-                    </svg>
-
-                    <!-- COMPRIMIDO -->
-
-                    <svg
-                        class="elemento comprimido"
-                        viewBox="0 0 80 80"
-                        fill="none"
-                    >
-                        <circle
-                            cx="40" cy="40" r="33"
-                            fill="white"
-                            fill-opacity=".06"
-                            stroke="white"
-                            stroke-opacity=".18"
-                            stroke-width="2"
-                        />
-
-                        <path
-                            d="M17 63L63 17"
-                            stroke="white"
-                            stroke-opacity=".2"
-                            stroke-width="3"
-                        />
-                    </svg>
-
-                </div>
+                <FigurasFarmaceuticas :activas="animacionesActivas" claras />
 
                 <!-- IDENTIDAD FARMACONTROL -->
 
@@ -2354,6 +2194,59 @@ a:focus-visible {
     --fc-accent: #70568F;
     --fc-light: #EDE5F7;
     --fc-border: #DED0F0;
+}
+
+
+/* FC-LOGIN-FONDO-UNIFORME */
+
+.login-page {
+    background: var(--fc-background) !important;
+}
+
+.panel-visual {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background: var(--fc-primary) !important;
+    color: #FFFFFF !important;
+}
+
+.panel-visual > .fc-figuras {
+    z-index: -1;
+}
+
+.panel-visual .marca-farma,
+.panel-visual .sobre-titulo,
+.panel-visual .contenido-visual h1,
+.panel-visual .contenido-visual h1 span,
+.panel-visual .descripcion-visual,
+.panel-visual .inferior-visual p {
+    color: #FFFFFF !important;
+}
+
+.panel-visual .etiqueta,
+.panel-visual .control-animacion {
+    color: #FFFFFF;
+    background: rgba(255, 255, 255, .12);
+    border-color: rgba(255, 255, 255, .30);
+}
+
+.panel-visual .control-animacion:hover {
+    background: rgba(255, 255, 255, .22);
+}
+
+.panel-visual button:focus-visible,
+.panel-visual a:focus-visible {
+    outline-color: #FFFFFF;
+}
+
+.panel-login {
+    background: #FFFFFF;
+}
+
+.boton-ingresar {
+    min-height: 56px;
+    font-size: 16px;
 }
 
 </style>

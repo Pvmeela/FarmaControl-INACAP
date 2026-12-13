@@ -103,7 +103,7 @@ defineEmits(['cerrar'])
     margin: 0;
     background: var(--fc-white);
     border: 1px solid var(--fc-border);
-    border-radius: 12px;
+    border-radius: 20px;
     box-sizing: border-box;
     animation: fi-aparecer .2s ease-out;
 }
@@ -113,13 +113,10 @@ defineEmits(['cerrar'])
     align-items: center;
     gap: 14px;
     padding: 18px 20px;
-    background: linear-gradient(
-        110deg,
-        var(--fc-light),
-        var(--fc-white)
-    );
-    border-bottom: 1px solid var(--fc-border);
-    border-radius: 11px 11px 0 0;
+    background: var(--fc-light);
+    border: none;
+    border-radius: 18px;
+    margin: 12px 12px 0;
 }
 
 .fc-formulario-icono {
@@ -130,9 +127,9 @@ defineEmits(['cerrar'])
     min-width: 44px;
     flex-shrink: 0;
     background: var(--fc-white);
-    color: var(--fc-primary);
+    color: #111827;
     border: 1px solid var(--fc-border);
-    border-radius: 9px;
+    border-radius: 12px;
 }
 
 .fc-formulario-icono svg {
@@ -148,7 +145,8 @@ defineEmits(['cerrar'])
 
 .fc-formulario-titulos h2 {
     margin: 0;
-    color: var(--fc-primary);
+    text-transform: uppercase;
+    color: #111827;
     font-size: calc(18px * var(--fc-font-scale, 1));
     font-weight: 800;
     line-height: 1.4;
@@ -156,7 +154,7 @@ defineEmits(['cerrar'])
 
 .fc-formulario-titulos p {
     margin: 5px 0 0;
-    color: var(--fc-muted);
+    color: #4B5563;
     font-size: calc(12px * var(--fc-font-scale, 1));
     line-height: 1.5;
 }
@@ -168,9 +166,9 @@ defineEmits(['cerrar'])
     height: 36px;
     flex-shrink: 0;
     background: var(--fc-white);
-    color: var(--fc-primary);
+    color: #111827;
     border: 1px solid var(--fc-border);
-    border-radius: 8px;
+    border-radius: 10px;
     cursor: pointer;
     transition: background .15s ease;
 }
@@ -210,7 +208,7 @@ defineEmits(['cerrar'])
     padding: 16px 20px;
     background: var(--fc-background);
     border-top: 1px solid var(--fc-border);
-    border-radius: 0 0 11px 11px;
+    border-radius: 0 0 19px 19px;
 }
 
 /* Compatibilidad temporal con formularios existentes */

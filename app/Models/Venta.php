@@ -33,6 +33,15 @@ class Venta extends Model
         'total',
         'tipo_comprobante',
         'convenio',
+        'convenio_id',
+        'beneficio_tipo',
+        'beneficio_institucion',
+        'beneficio_porcentaje',
+        'beneficio_modalidad',
+        'beneficio_documento',
+        'beneficio_acreditado',
+        'beneficio_verificado_por',
+        'beneficio_fecha_verificacion',
         'descuento',
         'paciente_id',
         'receta_id',
@@ -46,6 +55,9 @@ class Venta extends Model
             'fecha_venta' => 'datetime',
             'total' => 'decimal:2',
             'descuento' => 'decimal:2',
+            'beneficio_porcentaje' => 'decimal:2',
+            'beneficio_acreditado' => 'boolean',
+            'beneficio_fecha_verificacion' => 'datetime',
             'fecha_autorizacion' => 'datetime',
         ];
     }
@@ -91,6 +103,19 @@ class Venta extends Model
             'autorizado_por'
         );
     }
+    public function beneficio(): BelongsTo
+    {
+        return $this->belongsTo(Convenio::class, 'convenio_id');
+    }
+
+    public function responsableBeneficio(): BelongsTo
+    {
+        return $this->belongsTo(
+            User::class,
+            'beneficio_verificado_por'
+        );
+    }
+
     public function caja(): BelongsTo
     {
         return $this->belongsTo(Caja::class, "caja_id");

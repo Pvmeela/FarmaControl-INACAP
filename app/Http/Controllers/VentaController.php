@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Venta;
+use App\Models\Convenio;
 use App\Models\DetalleVenta;
 use App\Models\Medicamento;
 use App\Models\Paciente;
@@ -139,7 +140,41 @@ class VentaController extends Controller
             }
         }
 
+        $hoy = now('America/Santiago')->toDateString();
+
+        $beneficios = Convenio::query()
+            ->where('activo', true)
+            ->whereDate('fecha_inicio', '<=', $hoy)
+            ->where(function ($consulta) use ($hoy) {
+                $consulta->whereNull('fecha_termino')
+                    ->orWhereDate('fecha_termino', '>=', $hoy);
+            })
+            ->with(['pacientes' => function ($consulta) use ($hoy) {
+                $consulta->where('pacientes.activo', true)
+                    ->where('paciente_convenio.activo', true)
+                    ->whereDate('paciente_convenio.fecha_inicio', '<=', $hoy)
+                    ->where(function ($consulta) use ($hoy) {
+                        $consulta->whereNull('paciente_convenio.fecha_termino')
+                            ->orWhereDate('paciente_convenio.fecha_termino', '>=', $hoy);
+                    });
+            }])
+            ->orderBy('nombre')
+            ->get()
+            ->map(fn ($beneficio) => [
+                'id' => $beneficio->id,
+                'nombre' => $beneficio->nombre,
+                'tipo' => $beneficio->tipo,
+                'institucion' => $beneficio->institucion,
+                'porcentaje' => $beneficio->porcentaje,
+                'modalidad_acreditacion' => $beneficio->modalidad_acreditacion,
+                'documento_acreditacion' => $beneficio->documento_acreditacion,
+                'descripcion' => $beneficio->descripcion,
+                'codigo_interno' => $beneficio->codigo_interno,
+                'pacientes_ids' => $beneficio->pacientes->pluck('id')->values(),
+            ]);
+
         return Inertia::render('Ventas/Index', [
+            'beneficios' => $beneficios,
             'ventas' => $ventas,
 
             'medicamentos' => $medicamentos,
@@ -615,6 +650,88 @@ class VentaController extends Controller
     |--------------------------------------------------------------------------
     */
 
+    private function obtenerBeneficioValidado(array $datos): ?Convenio
+    {
+        if (empty($datos['convenio_id'])) {
+            return null;
+        }
+
+        $beneficio = Convenio::whereKey($datos['convenio_id'])
+            ->lockForUpdate()
+            ->firstOrFail();
+
+        if (!$beneficio->vigente) {
+            throw ValidationException::withMessages([
+                'convenio_id' => 'El beneficio no se encuentra vigente.',
+            ]);
+        }
+
+        $porcentaje = $this->precioEnCentavos(
+            (string) $beneficio->porcentaje
+        );
+
+        if ($porcentaje <= 0 || $porcentaje > 10000) {
+            throw ValidationException::withMessages([
+                'convenio_id' => 'El porcentaje del beneficio no es válido.',
+            ]);
+        }
+
+        if ($beneficio->modalidad_acreditacion === 'directa') {
+
+            if (!$beneficio->documento_acreditacion) {
+                throw ValidationException::withMessages([
+                    'convenio_id' =>
+                        'El beneficio no tiene un documento de acreditación configurado.',
+                ]);
+            }
+
+            if (empty($datos['acreditacion_confirmada'])) {
+                throw ValidationException::withMessages([
+                    'acreditacion_confirmada' =>
+                        'Debe comprobar el documento y confirmar que el cliente cumple los requisitos.',
+                ]);
+            }
+
+            return $beneficio;
+        }
+
+        if ($beneficio->modalidad_acreditacion !== 'afiliacion') {
+            throw ValidationException::withMessages([
+                'convenio_id' => 'Modalidad de acreditación no válida.',
+            ]);
+        }
+
+        if (empty($datos['paciente_id'])) {
+            throw ValidationException::withMessages([
+                'paciente_id' =>
+                    'Este beneficio requiere un paciente registrado.',
+            ]);
+        }
+
+        $hoy = now('America/Santiago')->toDateString();
+
+        $afiliacion = DB::table('paciente_convenio')
+            ->where('convenio_id', $beneficio->id)
+            ->where('paciente_id', $datos['paciente_id'])
+            ->where('activo', true)
+            ->whereDate('fecha_inicio', '<=', $hoy)
+            ->where(function ($consulta) use ($hoy) {
+                $consulta->whereNull('fecha_termino')
+                    ->orWhereDate('fecha_termino', '>=', $hoy);
+            })
+            ->lockForUpdate()
+            ->first();
+
+        if (!$afiliacion) {
+            throw ValidationException::withMessages([
+                'convenio_id' =>
+                    'El paciente no posee una afiliación vigente para este beneficio.',
+            ]);
+        }
+
+        return $beneficio;
+    }
+
     public function store(Request $request)
     {
         $datos = $request->validate([
@@ -637,9 +754,19 @@ class VentaController extends Controller
 
             'receta_id' => [
                 'nullable',
-                'required_with:paciente_id',
                 'integer',
                 'exists:recetas,id',
+            ],
+
+            'acreditacion_confirmada' => [
+                'nullable',
+                'boolean',
+            ],
+
+            'convenio_id' => [
+                'nullable',
+                'integer',
+                'exists:convenios,id',
             ],
 
             'items' => [
@@ -666,8 +793,8 @@ class VentaController extends Controller
             'paciente_id.required_with' =>
                 'Debe seleccionar el paciente de la receta.',
 
-            'receta_id.required_with' =>
-                'Debe seleccionar una receta médica.',
+            'convenio_id.exists' =>
+                'El beneficio seleccionado no existe.',
 
             'items.required' =>
                 'Debe agregar al menos un medicamento.',
@@ -716,6 +843,20 @@ class VentaController extends Controller
             | Validar receta asociada
             |--------------------------------------------------------------------------
             */
+
+            if (!empty($datos['paciente_id'])) {
+                $paciente = Paciente::whereKey($datos['paciente_id'])
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                if (!$paciente->activo) {
+                    throw ValidationException::withMessages([
+                        'paciente_id' => 'El paciente seleccionado está inactivo.',
+                    ]);
+                }
+            }
+
+            $beneficio = $this->obtenerBeneficioValidado($datos);
 
             $receta = $this->obtenerRecetaValidada(
                 $datos
@@ -906,6 +1047,23 @@ class VentaController extends Controller
             $caja = app(\App\Services\CajaService::class)
                 ->obtenerCajaParaVenta($request->user()->id);
 
+            $porcentajeBeneficio = $beneficio
+                ? $this->precioEnCentavos((string) $beneficio->porcentaje)
+                : 0;
+
+            $descuentoCentavos = intdiv(
+                ($totalCentavos * $porcentajeBeneficio) + 5000,
+                10000
+            );
+
+            $totalFinalCentavos = $totalCentavos - $descuentoCentavos;
+
+            if ($totalFinalCentavos <= 0) {
+                throw ValidationException::withMessages([
+                    'convenio_id' => 'El total a pagar debe ser mayor que cero.',
+                ]);
+            }
+
             $venta = Venta::create([
                 "caja_id" => $caja->id,
                 "medio_pago" => $datos["medio_pago"],
@@ -919,7 +1077,7 @@ class VentaController extends Controller
                     $datos['tipo_comprobante'],
 
                 'paciente_id' =>
-                    $receta?->paciente_id,
+                    $datos['paciente_id'] ?? null,
 
                 'receta_id' =>
                     $receta?->id,
@@ -934,14 +1092,41 @@ class VentaController extends Controller
                         ? now()
                         : null,
 
-                'convenio' => null,
+                'convenio_id' => $beneficio?->id,
 
-                'descuento' => 0,
+                'convenio' => $beneficio ? mb_substr($beneficio->nombre, 0, 100) : null,
 
-                'total' =>
-                    $this->formatearImporte(
-                        $totalCentavos
-                    ),
+                'beneficio_tipo' => $beneficio?->tipo,
+
+                'beneficio_institucion' => $beneficio?->institucion,
+
+                'beneficio_porcentaje' => $beneficio?->porcentaje,
+
+                'beneficio_modalidad' =>
+                    $beneficio?->modalidad_acreditacion,
+
+                'beneficio_documento' =>
+                    $beneficio?->documento_acreditacion,
+
+                'beneficio_acreditado' =>
+                    $beneficio !== null,
+
+                'beneficio_verificado_por' =>
+                    $beneficio?->modalidad_acreditacion === 'directa'
+                        ? $request->user()->id
+                        : null,
+
+                'beneficio_fecha_verificacion' =>
+                    $beneficio !== null ? now() : null,
+
+
+                'descuento' => $this->formatearImporte(
+                    $descuentoCentavos
+                ),
+
+                'total' => $this->formatearImporte(
+                    $totalFinalCentavos
+                ),
             ]);
 
             /*

@@ -85,6 +85,26 @@ class ConvenioController extends Controller
                     'comercial',
                     'isapre',
                     'seguro_complementario',
+                    'descuento_especial',
+                ]),
+            ],
+
+            'modalidad_acreditacion' => [
+                'required',
+                Rule::in(['afiliacion', 'directa']),
+            ],
+
+            'documento_acreditacion' => [
+                'nullable',
+                'required_if:modalidad_acreditacion,directa',
+                'exclude_unless:modalidad_acreditacion,directa',
+                Rule::in([
+                    'tne',
+                    'credencial_estudiantil',
+                    'tne_o_credencial',
+                    'cedula',
+                    'credencial_institucional',
+                    'otro',
                 ]),
             ],
 
@@ -131,6 +151,11 @@ class ConvenioController extends Controller
     {
         $datos = $this->validar($request);
 
+        if ($datos['modalidad_acreditacion'] === 'afiliacion') {
+            $datos['documento_acreditacion'] = null;
+        }
+
+
         $datos['activo'] = true;
 
         Convenio::create($datos);
@@ -147,9 +172,25 @@ class ConvenioController extends Controller
     ) {
         $datos = $this->validar($request, $convenio);
 
+        if ($datos['modalidad_acreditacion'] === 'afiliacion') {
+            $datos['documento_acreditacion'] = null;
+        }
+
+
         if ($datos['tipo'] !== $convenio->tipo) {
             throw ValidationException::withMessages([
                 'tipo' => 'El tipo no puede modificarse después del registro.',
+            ]);
+        }
+
+        if (
+            $datos['modalidad_acreditacion'] !==
+                $convenio->modalidad_acreditacion &&
+            $convenio->pacientes()->exists()
+        ) {
+            throw ValidationException::withMessages([
+                'modalidad_acreditacion' =>
+                    'No puede cambiar la modalidad de un beneficio con afiliaciones registradas.',
             ]);
         }
 
@@ -183,6 +224,14 @@ class ConvenioController extends Controller
         Request $request,
         Convenio $convenio
     ) {
+
+        if ($convenio->modalidad_acreditacion === 'directa') {
+            throw ValidationException::withMessages([
+                'paciente_id' =>
+                    'Este beneficio se acredita directamente en Ventas y no requiere afiliación.',
+            ]);
+        }
+
         $datos = $request->validate([
             'paciente_id' => [
                 'required',
