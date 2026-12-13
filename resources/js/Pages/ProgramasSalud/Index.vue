@@ -1,4 +1,9 @@
 <script setup>
+import EstadoModulo from '@/Components/EstadoModulo.vue'
+import TablaModulo from '@/Components/TablaModulo.vue'
+import FiltrosModulo from '@/Components/FiltrosModulo.vue'
+import AlertaModulo from '@/Components/AlertaModulo.vue'
+import IndicadorModulo from '@/Components/IndicadorModulo.vue'
 import EncabezadoModulo from '@/Components/EncabezadoModulo.vue'
 
 import FarmaLayout from '../../Layouts/FarmaLayout.vue';
@@ -809,97 +814,14 @@ function cambiarEstadoMedicamento(programa, medicamento) {
                 </span>
             </div>
 
-            <section class="indicadores">
-
-                <article
-                    v-for="indicador in indicadores"
-                    :key="indicador.titulo"
-                    class="tarjeta-indicador fc-card"
-                >
-                    <div
-                        class="indicador-icono"
-                        :class="indicador.color"
-                    >
-                        <svg
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="1.7"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                        >
-                            <path :d="iconos[indicador.icono]" />
-                        </svg>
-                    </div>
-
-                    <div class="indicador-informacion">
-
-                        <span class="indicador-titulo">
-                            {{ indicador.titulo }}
-                        </span>
-
-                        <strong>{{ indicador.valor }}</strong>
-
-                        <span class="indicador-descripcion">
-                            {{ indicador.descripcion }}
-                        </span>
-
-                    </div>
-                </article>
-
+            <section class="programas-kpi-grid">
+                <IndicadorModulo v-for="indicador in indicadores" :key="indicador.titulo" :titulo="indicador.titulo" :valor="indicador.valor" :descripcion="indicador.descripcion" :icono="iconos[indicador.icono]" :tipo="indicador.color === 'lavanda' ? 'primary' : 'neutral'" />
             </section>
 
             <!-- MENSAJES -->
 
-            <div
-                v-if="mensaje"
-                class="notificacion exito"
-                role="status"
-            >
-                <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                >
-                    <path :d="iconos.check" />
-                </svg>
-
-                <span>{{ mensaje }}</span>
-
-                <button
-                    class="cerrar-notificacion"
-                    aria-label="Cerrar mensaje"
-                    @click="mensaje = ''"
-                >
-                    ×
-                </button>
-            </div>
-
-            <div
-                v-if="mensajeError"
-                class="notificacion error-notificacion"
-                role="alert"
-            >
-                <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.8"
-                >
-                    <path :d="iconos.alerta" />
-                </svg>
-
-                <span>{{ mensajeError }}</span>
-
-                <button
-                    class="cerrar-notificacion"
-                    aria-label="Cerrar mensaje"
-                    @click="mensajeError = ''"
-                >
-                    ×
-                </button>
-            </div>
+            <AlertaModulo v-if="mensaje" tipo="success" :mensaje="mensaje" cerrable @cerrar="mensaje = ''" />
+            <AlertaModulo v-if="mensajeError" tipo="danger" :mensaje="mensajeError" cerrable @cerrar="mensajeError = ''" />
 
             <!-- DIRECTORIO DE PROGRAMAS -->
 
@@ -925,87 +847,14 @@ function cambiarEstadoMedicamento(programa, medicamento) {
 
             <!-- BUSCADOR Y FILTROS -->
 
-            <section class="panel-filtros fc-card">
-
-                <div class="campo campo-busqueda">
-
-                    <label for="buscar-programa">
-                        Buscar
-                    </label>
-
-                    <div class="input-icono">
-
-                        <svg
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="1.8"
-                            stroke-linecap="round"
-                        >
-                            <path :d="iconos.buscar" />
-                        </svg>
-
-                        <input
-                            id="buscar-programa"
-                            v-model="busqueda"
-                            type="search"
-                            placeholder="Código, programa, paciente, RUT o medicamento..."
-                        />
-
-                    </div>
-
-                </div>
-
-                <div class="campo">
-
-                    <label for="filtro-tipo">
-                        Tipo de programa
-                    </label>
-
-                    <select
-                        id="filtro-tipo"
-                        v-model="filtroTipo"
-                    >
-                        <option value="">
-                            Todos los tipos
-                        </option>
-
-                        <option value="GES">
-                            GES/AUGE
-                        </option>
-
-                        <option value="Cronico">
-                            Pacientes crónicos
-                        </option>
-                    </select>
-
-                </div>
-
-                <div class="campo">
-
-                    <label for="filtro-estado">
-                        Estado
-                    </label>
-
-                    <select
-                        id="filtro-estado"
-                        v-model="filtroEstado"
-                    >
-                        <option value="">Todos</option>
-                        <option value="activo">Activos</option>
-                        <option value="inactivo">Inactivos</option>
-                    </select>
-
-                </div>
-
-                <button
-                    class="boton limpiar"
-                    @click="limpiarFiltros"
-                >
-                    Limpiar filtros
-                </button>
-
-            </section>
+            <FiltrosModulo v-model="busqueda" placeholder="Código, programa, paciente, RUT o medicamento..." :filtros-activos="!!(busqueda || filtroTipo || filtroEstado)" @limpiar="limpiarFiltros">
+                <select v-model="filtroTipo" class="fc-input" aria-label="Tipo de programa">
+                    <option value="">Todos los tipos</option><option value="GES">GES/AUGE</option><option value="Cronico">Pacientes crónicos</option>
+                </select>
+                <select v-model="filtroEstado" class="fc-input" aria-label="Estado">
+                    <option value="">Todos los estados</option><option value="activo">Activos</option><option value="inactivo">Inactivos</option>
+                </select>
+            </FiltrosModulo>
 
             <!-- ESTADO VACÍO -->
 
@@ -1109,20 +958,7 @@ function cambiarEstadoMedicamento(programa, medicamento) {
                                         }}
                                     </span>
 
-                                    <span
-                                        class="insignia"
-                                        :class="programa.activo
-                                            ? 'activo'
-                                            : 'inactivo'"
-                                    >
-                                        <span class="estado-punto"></span>
-
-                                        {{
-                                            programa.activo
-                                                ? 'Activo'
-                                                : 'Inactivo'
-                                        }}
-                                    </span>
+                                    <EstadoModulo :texto="(programa.activo) ? 'Activo' : 'Inactivo'" :tipo="(programa.activo) ? 'success' : 'danger'" />
 
                                 </div>
 
@@ -1332,9 +1168,7 @@ function cambiarEstadoMedicamento(programa, medicamento) {
                             </p>
                         </div>
 
-                        <div v-else class="tabla-contenedor">
-
-                            <table class="fc-table">
+                        <TablaModulo v-else etiqueta="Registros del programa" ancho-minimo="760px">
 
                                 <thead>
                                     <tr>
@@ -1416,24 +1250,7 @@ function cambiarEstadoMedicamento(programa, medicamento) {
                                         </td>
 
                                         <td>
-                                            <span
-                                                class="insignia"
-                                                :class="medicamento.pivot.activo &&
-                                                    medicamento.activo &&
-                                                    programa.activo
-                                                    ? 'activo'
-                                                    : 'inactivo'"
-                                            >
-                                                <span class="estado-punto"></span>
-
-                                                {{
-                                                    medicamento.pivot.activo &&
-                                                    medicamento.activo &&
-                                                    programa.activo
-                                                        ? 'Activo'
-                                                        : 'Inactivo'
-                                                }}
-                                            </span>
+                                            <EstadoModulo :texto="(medicamento.pivot.activo && medicamento.activo && programa.activo) ? 'Activo' : 'Inactivo'" :tipo="(medicamento.pivot.activo && medicamento.activo && programa.activo) ? 'success' : 'danger'" />
                                         </td>
 
                                         <td>
@@ -1501,9 +1318,7 @@ function cambiarEstadoMedicamento(programa, medicamento) {
 
                                 </tbody>
 
-                            </table>
-
-                        </div>
+                            </TablaModulo>
 
                     </div>
 
@@ -1556,9 +1371,7 @@ function cambiarEstadoMedicamento(programa, medicamento) {
                             </p>
                         </div>
 
-                        <div v-else class="tabla-contenedor">
-
-                            <table class="fc-table">
+                        <TablaModulo v-else etiqueta="Registros del programa" ancho-minimo="760px">
 
                                 <thead>
                                     <tr>
@@ -1614,24 +1427,7 @@ function cambiarEstadoMedicamento(programa, medicamento) {
                                         </td>
 
                                         <td>
-                                            <span
-                                                class="insignia"
-                                                :class="paciente.pivot.estado === 'Activo' &&
-                                                    paciente.activo &&
-                                                    programa.activo
-                                                    ? 'activo'
-                                                    : 'inactivo'"
-                                            >
-                                                <span class="estado-punto"></span>
-
-                                                {{
-                                                    paciente.pivot.estado === 'Activo' &&
-                                                    paciente.activo &&
-                                                    programa.activo
-                                                        ? 'Activo'
-                                                        : 'Inactivo'
-                                                }}
-                                            </span>
+                                            <EstadoModulo :texto="(paciente.pivot.estado === 'Activo' && paciente.activo && programa.activo) ? 'Activo' : 'Inactivo'" :tipo="(paciente.pivot.estado === 'Activo' && paciente.activo && programa.activo) ? 'success' : 'danger'" />
                                         </td>
 
                                         <td>
@@ -1661,9 +1457,7 @@ function cambiarEstadoMedicamento(programa, medicamento) {
 
                                 </tbody>
 
-                            </table>
-
-                        </div>
+                            </TablaModulo>
 
                     </div>
 
@@ -2100,6 +1894,9 @@ function cambiarEstadoMedicamento(programa, medicamento) {
 </template>
 
 <style scoped>
+.programas-kpi-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; margin-bottom:24px; }
+@media(max-width:1000px){.programas-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:540px){.programas-kpi-grid{grid-template-columns:1fr;}}
 * {
     box-sizing: border-box;
 }
