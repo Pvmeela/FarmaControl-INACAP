@@ -1,4 +1,10 @@
 <script setup>
+import IndicadorModulo from '@/Components/IndicadorModulo.vue'
+import FormularioIntegrado from '@/Components/FormularioIntegrado.vue'
+import FiltrosModulo from '@/Components/FiltrosModulo.vue'
+import TablaModulo from '@/Components/TablaModulo.vue'
+import EstadoModulo from '@/Components/EstadoModulo.vue'
+import AlertaModulo from '@/Components/AlertaModulo.vue'
 import EncabezadoModulo from '@/Components/EncabezadoModulo.vue'
 
 import { computed, ref, watch, nextTick } from 'vue'
@@ -821,30 +827,7 @@ function limpiarFiltros() {
                 ref="formularioRef"
                 class="panel formulario-panel fc-card"
             >
-                <div class="panel-encabezado">
-                    <div class="encabezado-identidad">
-                        <div class="indicador-icono lavanda">
-                            <svg viewBox="0 0 24 24">
-                                <path :d="iconos.medicamento" />
-                            </svg>
-                        </div>
-
-                        <div>
-                            <h2>Nueva dispensación</h2>
-                            <p>Completa los antecedentes de la entrega.</p>
-                        </div>
-                    </div>
-
-                    <button
-                        type="button"
-                        class="boton secundario"
-                        :disabled="form.processing"
-                        @click="cancelarFormulario"
-                    >
-                        Cancelar
-                    </button>
-                </div>
-
+                <FormularioIntegrado titulo="Nueva dispensación" descripcion="Completa los antecedentes de la entrega." :icono="iconos.medicamento" :procesando="form.processing" mostrar-cerrar @cerrar="cancelarFormulario">
                 <form @submit.prevent="registrarDispensacion">
 
                     <div class="formulario-cuerpo">
@@ -1880,6 +1863,7 @@ function limpiarFiltros() {
                     </div>
 
                 </form>
+                </FormularioIntegrado>
             </section>
 </div>
 
@@ -1898,48 +1882,12 @@ function limpiarFiltros() {
 
 
 
-            <section class="indicadores">
-                <article
-                    v-for="indicador in indicadores"
-                    :key="indicador.titulo"
-                    class="tarjeta-indicador"
-                >
-                    <div
-                        class="indicador-icono"
-                        :class="indicador.color"
-                    >
-                        <svg viewBox="0 0 24 24">
-                            <path :d="iconos[indicador.icono]" />
-                        </svg>
-                    </div>
-
-                    <div class="indicador-texto">
-                        <span>{{ indicador.titulo }}</span>
-                        <strong>{{ indicador.valor }}</strong>
-                        <small>{{ indicador.descripcion }}</small>
-                    </div>
-                </article>
+            <section class="dispensaciones-kpis">
+                <IndicadorModulo v-for="indicador in indicadores" :key="indicador.titulo" :titulo="indicador.titulo" :valor="indicador.valor" :descripcion="indicador.descripcion" :icono="iconos[indicador.icono]" :tipo="({lavanda:'primary', azul:'neutral', verde:'neutral', ambar:'warning'})[indicador.color]" />
             </section>
 
-            <div
-                v-if="mensajeExito"
-                class="notificacion verde"
-                role="status"
-            >
-                <svg viewBox="0 0 24 24">
-                    <path :d="iconos.check" />
-                </svg>
-
-                {{ mensajeExito }}
-            </div>
-
-            <div
-                v-if="!puedeDispensar"
-                class="aviso aviso-consulta"
-            >
-                Tu perfil dispone de acceso de consulta.
-                No tiene permisos para registrar dispensaciones.
-            </div>
+            <AlertaModulo v-if="mensajeExito" tipo="success" :mensaje="mensajeExito" />
+            <AlertaModulo v-if="!puedeDispensar" tipo="info" mensaje="Tu perfil dispone de acceso de consulta. No tiene permisos para registrar dispensaciones." />
 
             <!-- FORMULARIO -->
 
@@ -1965,33 +1913,14 @@ function limpiarFiltros() {
 
                 <!-- FILTROS -->
 
-                <div class="filtros">
-
-                    <div class="campo">
-                        <label for="busqueda">
-                            Buscar registro
-                        </label>
-
-                        <div class="input-icono">
-                            <svg viewBox="0 0 24 24">
-                                <path :d="iconos.buscar" />
-                            </svg>
-
-                            <input
-                                id="busqueda"
-                                v-model="busqueda"
-                                placeholder="Paciente, RUT, programa..."
-                            />
-                        </div>
-                    </div>
-
+                <FiltrosModulo v-model="busqueda" placeholder="Paciente, RUT, programa..." :filtros-activos="!!busqueda || filtroModalidad !== 'todos' || filtroAlergias !== 'todos'" @limpiar="limpiarFiltros">
                     <div class="campo">
                         <label for="modalidad-filtro">
                             Modalidad
                         </label>
 
                         <select
-                            id="modalidad-filtro"
+                            id="modalidad-filtro" class="fc-input"
                             v-model="filtroModalidad"
                         >
                             <option value="todos">Todas</option>
@@ -2006,7 +1935,7 @@ function limpiarFiltros() {
                         </label>
 
                         <select
-                            id="alergias-filtro"
+                            id="alergias-filtro" class="fc-input"
                             v-model="filtroAlergias"
                         >
                             <option value="todos">Todas</option>
@@ -2029,23 +1958,11 @@ function limpiarFiltros() {
                         </select>
                     </div>
 
-                    <button
-                        type="button"
-                        class="boton secundario"
-                        @click="limpiarFiltros"
-                    >
-                        Limpiar filtros
-                    </button>
-
-                </div>
+                </FiltrosModulo>
 
                 <!-- TABLA -->
 
-                <div
-                    v-if="dispensacionesFiltradas.length"
-                    class="tabla-contenedor historial-tabla"
-                >
-                    <table class="fc-table">
+                <TablaModulo v-if="dispensacionesFiltradas.length" etiqueta="Historial de dispensaciones" ancho-minimo="1100px" class="historial-tabla">
                         <thead>
                             <tr>
                                 <th>Registro</th>
@@ -2160,18 +2077,7 @@ function limpiarFiltros() {
                                 </td>
 
                                 <td>
-                                    <span
-                                        class="estado"
-                                        :class="claseAlergias(
-                                            dispensacion.estado_alergias
-                                        )"
-                                    >
-                                        {{
-                                            textoAlergias(
-                                                dispensacion.estado_alergias
-                                            )
-                                        }}
-                                    </span>
+                                    <EstadoModulo :tipo="dispensacion.estado_alergias === 'con_alergias' ? 'danger' : dispensacion.estado_alergias === 'sin_alergias' ? 'success' : 'warning'" :texto="textoAlergias(dispensacion.estado_alergias)" />
 
                                     <small
                                         v-if="dispensacion.estado_alergias ===
@@ -2269,8 +2175,7 @@ function limpiarFiltros() {
                                 </td>
                             </tr>
                         </tbody>
-                    </table>
-                </div>
+                </TablaModulo>
 
                 <!-- ESTADO VACÍO -->
 
@@ -4389,4 +4294,6 @@ tbody tr:hover {
 
 /* FIN FC-HOMOLOGACION-CONVENIOS */
 
+
+.dispensaciones-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(175px,1fr)); gap:16px; }
 </style>
