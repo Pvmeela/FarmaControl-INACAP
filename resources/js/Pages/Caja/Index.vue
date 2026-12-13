@@ -5,6 +5,18 @@ import FarmaLayout from '@/Layouts/FarmaLayout.vue'
 import EncabezadoModulo from '@/Components/EncabezadoModulo.vue'
 import IndicadorModulo from '@/Components/IndicadorModulo.vue'
 
+import FormularioIntegrado from '@/Components/FormularioIntegrado.vue'
+
+import FormularioSeccion from '@/Components/FormularioSeccion.vue'
+
+import TablaModulo from '@/Components/TablaModulo.vue'
+
+import EstadoModulo from '@/Components/EstadoModulo.vue'
+
+import AlertaModulo from '@/Components/AlertaModulo.vue'
+
+import GraficoModulo from '@/Components/GraficoModulo.vue'
+
 const props = defineProps({
     responsable: {
         type: Object,
@@ -85,6 +97,8 @@ const pagos = computed(() => [
     }
 ])
 
+const datosPagos = computed(() => pagos.value.map(pago => ({ etiqueta: pago.nombre, valor: Number(pago.total), clave: pago.nombre })))
+
 function moneda(valor) {
     return new Intl.NumberFormat('es-CL', {
         style: 'currency',
@@ -103,13 +117,6 @@ function fecha(valor) {
     }).format(new Date(valor))
 }
 
-function porcentaje(total) {
-    const ventas = Number(props.resumen?.total_ventas || 0)
-
-    return ventas > 0
-        ? Math.min(100, Number(total) / ventas * 100)
-        : 0
-}
 
 function abrirCaja() {
     apertura.post('/caja/abrir', {
@@ -155,13 +162,7 @@ function cerrarCaja() {
                 </Link>
             </EncabezadoModulo>
 
-            <div
-                v-if="page.props.flash?.success"
-                class="caja-alerta exito"
-                role="status"
-            >
-                {{ page.props.flash.success }}
-            </div>
+            <AlertaModulo v-if="page.props.flash?.success" tipo="success" :mensaje="page.props.flash.success" />
 
             <!-- INDICADORES -->
 
@@ -197,28 +198,14 @@ function cerrarCaja() {
 
             <!-- APERTURA -->
 
-            <section
-                v-if="!cajaAbierta"
-                class="caja-panel"
-            >
-                <div class="caja-panel-titulo">
-                    <h2>Apertura de caja</h2>
-                    <p>
-                        Registra el fondo inicial para comenzar
-                        una nueva jornada de ventas.
-                    </p>
-                </div>
-
-                <div class="caja-alerta advertencia">
-                    Debes abrir una caja antes de registrar ventas.
-                </div>
+            <FormularioIntegrado v-if="!cajaAbierta" titulo="Apertura de caja" descripcion="Registra el fondo inicial para comenzar una nueva jornada de ventas." :icono="iconoCaja" :mostrar-cerrar="false" :procesando="apertura.processing">
+                <AlertaModulo tipo="warning" mensaje="Debes abrir una caja antes de registrar ventas." />
 
                 <form
                     class="caja-formulario"
                     @submit.prevent="abrirCaja"
                 >
-                    <div class="caja-identificacion">
-                        <h3>Identificación del responsable</h3>
+                    <FormularioSeccion titulo="Identificación del responsable" :icono="iconoCaja">
                         <div class="caja-identificacion-grid">
                             <div class="caja-campo">
                                 <label>Nombre completo</label>
@@ -240,7 +227,7 @@ function cerrarCaja() {
                         <p class="caja-identificacion-ayuda">
                             Los datos se obtienen automáticamente del usuario autenticado.
                         </p>
-                    </div>
+                    </FormularioSeccion>
                     <div class="caja-campo">
                         <label for="monto-apertura">
                             Monto inicial ($)
@@ -297,7 +284,7 @@ function cerrarCaja() {
                             : 'Abrir caja' }}
                     </button>
                 </form>
-            </section>
+            </FormularioIntegrado>
 
             <!-- CAJA ABIERTA -->
 
@@ -314,25 +301,7 @@ function cerrarCaja() {
                             </p>
                         </div>
 
-                        <div
-                            v-for="pago in pagos"
-                            :key="pago.nombre"
-                            class="caja-pago"
-                        >
-                            <div class="caja-pago-fila">
-                                <span>{{ pago.nombre }}</span>
-                                <strong>{{ moneda(pago.total) }}</strong>
-                            </div>
-
-                            <div class="caja-barra">
-                                <div
-                                    class="caja-barra-valor"
-                                    :style="{
-                                        width: `${porcentaje(pago.total)}%`
-                                    }"
-                                />
-                            </div>
-                        </div>
+                        <GraficoModulo titulo="Medios de pago" descripcion="Distribución de ingresos de la jornada." tipo="barras" unidad="CLP" :datos="datosPagos" />
 
                         <div class="caja-total">
                             <span>Total de ventas</span>
@@ -344,20 +313,13 @@ function cerrarCaja() {
 
                     <!-- CIERRE -->
 
-                    <section class="caja-panel">
-                        <div class="caja-panel-titulo">
-                            <h2>Cierre y cuadratura</h2>
-                            <p>
-                                Ingresa el efectivo contado físicamente.
-                            </p>
-                        </div>
+                    <FormularioIntegrado titulo="Cierre y cuadratura" descripcion="Ingresa el efectivo contado físicamente." :icono="iconoCaja" :mostrar-cerrar="false" :procesando="cierre.processing">
 
                         <form
                             class="caja-formulario"
                             @submit.prevent="cerrarCaja"
                         >
-                            <div class="caja-identificacion">
-                                <h3>Responsable del cierre</h3>
+                            <FormularioSeccion titulo="Responsable del cierre" :icono="iconoCaja">
                                 <div class="caja-identificacion-grid">
                                     <div class="caja-campo">
                                         <label>Nombre completo</label>
@@ -376,7 +338,7 @@ function cerrarCaja() {
                                         <input :value="cajaActual.codigo_interno" readonly />
                                     </div>
                                 </div>
-                            </div>
+                            </FormularioSeccion>
                             <div class="caja-total">
                                 <span>Efectivo esperado</span>
                                 <strong>
@@ -405,27 +367,10 @@ function cerrarCaja() {
                                 </small>
                             </div>
 
-                            <div
-                                v-if="cierre.efectivo_declarado !== ''"
-                                class="caja-alerta"
-                                :class="diferencia === 0
-                                    ? 'exito'
-                                    : diferencia < 0
-                                        ? 'critica'
-                                        : 'advertencia'"
-                            >
-                                <strong>
-                                    {{ diferencia === 0
-                                        ? 'Caja cuadrada'
-                                        : diferencia < 0
-                                            ? 'Faltante de efectivo'
-                                            : 'Sobrante de efectivo' }}
-                                </strong>
-
-                                <span>
-                                    {{ moneda(Math.abs(diferencia)) }}
-                                </span>
-                            </div>
+                            <AlertaModulo v-if="cierre.efectivo_declarado !== ''"
+                                :tipo="diferencia === 0 ? 'success' : diferencia < 0 ? 'danger' : 'warning'"
+                                :titulo="diferencia === 0 ? 'Caja cuadrada' : diferencia < 0 ? 'Faltante de efectivo' : 'Sobrante de efectivo'"
+                                :mensaje="moneda(Math.abs(diferencia))" />
 
                             <div class="caja-campo">
                                 <label for="observaciones-cierre">
@@ -462,7 +407,7 @@ function cerrarCaja() {
                                     : 'Confirmar cierre de caja' }}
                             </button>
                         </form>
-                    </section>
+                    </FormularioIntegrado>
                 </div>
 
                 <!-- VENTAS DE LA CAJA -->
@@ -473,7 +418,7 @@ function cerrarCaja() {
                         <p>Últimas 100 operaciones de la caja actual.</p>
                     </div>
 
-                    <div class="caja-tabla-contenedor">
+                    <TablaModulo etiqueta="Ventas de la jornada" ancho-minimo="700px">
                         <table class="caja-tabla">
                             <thead>
                                 <tr>
@@ -510,7 +455,7 @@ function cerrarCaja() {
                                 </tr>
                             </tbody>
                         </table>
-                    </div>
+                    </TablaModulo>
                 </section>
 
             </template>
@@ -525,7 +470,7 @@ function cerrarCaja() {
                     </p>
                 </div>
 
-                <div class="caja-tabla-contenedor">
+                <TablaModulo etiqueta="Historial de cajas" ancho-minimo="1400px">
                     <table class="caja-tabla">
                         <thead>
                             <tr>
@@ -558,20 +503,8 @@ function cerrarCaja() {
                                 <td>{{ moneda(caja.diferencia) }}</td>
 
                                 <td>
-                                    <span
-                                        class="caja-estado"
-                                        :class="Number(caja.diferencia) === 0
-                                            ? 'exito'
-                                            : Number(caja.diferencia) < 0
-                                                ? 'critica'
-                                                : 'advertencia'"
-                                    >
-                                        {{ Number(caja.diferencia) === 0
-                                            ? 'Cuadrada'
-                                            : Number(caja.diferencia) < 0
-                                                ? 'Faltante'
-                                                : 'Sobrante' }}
-                                    </span>
+                                    <EstadoModulo :tipo="Number(caja.diferencia) === 0 ? 'success' : Number(caja.diferencia) < 0 ? 'danger' : 'warning'"
+                                        :texto="Number(caja.diferencia) === 0 ? 'Cuadrada' : Number(caja.diferencia) < 0 ? 'Faltante' : 'Sobrante'" />
                                 </td>
                             </tr>
 
@@ -582,7 +515,7 @@ function cerrarCaja() {
                             </tr>
                         </tbody>
                     </table>
-                </div>
+                    </TablaModulo>
 
                 <div class="caja-paginacion">
                     <span>
@@ -647,7 +580,7 @@ function cerrarCaja() {
     gap: 16px;
 }
 
-.caja-identificacion input[readonly] {
+.caja-identificacion-grid input[readonly] {
     background: #EDF3F6;
     color: var(--fc-primary, #234C63);
     cursor: default;
@@ -787,63 +720,18 @@ function cerrarCaja() {
     cursor: not-allowed;
 }
 
-.caja-alerta {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
-    padding: 13px 16px;
-    border-radius: 9px;
-    font-size: 13px;
-    margin-bottom: 8px;
-}
 
-.exito {
-    background: #dcfce7;
-    color: #166534;
-}
 
-.advertencia {
-    background: #fff7ed;
-    color: #9a3412;
-}
 
-.critica {
-    background: #fee2e2;
-    color: #991b1b;
-}
 
 .caja-error {
     font-size: 12px;
     color: #b91c1c;
 }
 
-.caja-pago {
-    margin-bottom: 24px;
-}
 
-.caja-pago-fila {
-    display: flex;
-    justify-content: space-between;
-    gap: 10px;
-    font-size: 14px;
-    margin-bottom: 9px;
-}
 
-.caja-barra {
-    height: 8px;
-    overflow: hidden;
-    border-radius: 20px;
-    background: var(--fc-light, #CDE6EF);
-}
 
-.caja-barra-valor {
-    height: 100%;
-    border-radius: inherit;
-    background: var(--fc-accent, #2C617A);
-    transition: width .2s ease;
-}
 
 .caja-total {
     display: flex;
@@ -861,10 +749,6 @@ function cerrarCaja() {
     font-weight: 800;
 }
 
-.caja-tabla-contenedor {
-    width: 100%;
-    overflow-x: auto;
-}
 
 .caja-tabla {
     width: 100%;
@@ -890,13 +774,6 @@ function cerrarCaja() {
     background: #f8fafc;
 }
 
-.caja-estado {
-    display: inline-flex;
-    padding: 5px 10px;
-    border-radius: 20px;
-    font-size: 11px;
-    font-weight: 700;
-}
 
 .caja-vacio {
     padding: 36px !important;
@@ -948,9 +825,5 @@ function cerrarCaja() {
     }
 }
 
-@media (prefers-reduced-motion: reduce) {
-    .caja-barra-valor {
-        transition: none;
-    }
-}
+
 </style>
