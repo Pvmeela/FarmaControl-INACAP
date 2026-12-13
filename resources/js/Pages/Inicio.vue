@@ -15,6 +15,7 @@ const entornos = [
         descripcion: 'Gestiona ventas, inventario y procesos comerciales en un entorno farmacéutico profesional.',
         modulos: [
             'Ventas y convenios',
+            'Caja diaria',
             'Inventario',
             'Recetas'
         ],
@@ -30,7 +31,8 @@ const entornos = [
         modulos: [
             'Dispensaciones',
             'Pacientes',
-            'Programas de salud'
+            'Programas de salud',
+            'Carros de paro'
         ],
         boton: 'Acceder a Farmacia Asistencial',
         ruta: '/seleccionar-entorno/cesfam'
@@ -142,12 +144,12 @@ const entornos = [
 
                             <circle
                                 cx="120" cy="90" r="76"
-                                fill="#D0E5F1"
+                                fill="#CDE6EF"
                             />
 
                             <circle
                                 cx="120" cy="90" r="63"
-                                stroke="#91C0DA"
+                                stroke="#78B6CA"
                                 stroke-dasharray="4 6"
                             />
 
@@ -170,7 +172,7 @@ const entornos = [
                                        Q135 94 120 79
                                        Q104 94 88 79
                                        Q73 94 57 79Z"
-                                    fill="#B8D7E8"
+                                    fill="#BEDDE8"
                                 />
 
                                 <path d="M88 63L97 33M151 63L143 33"/>
@@ -179,12 +181,12 @@ const entornos = [
                                 <rect
                                     x="79" y="102"
                                     width="34" height="29"
-                                    rx="4" fill="#E2EFF7"
+                                    rx="4" fill="#CDE6EF"
                                 />
 
                                 <path
                                     d="M130 160V104H159V160"
-                                    fill="#E2EFF7"
+                                    fill="#CDE6EF"
                                 />
 
                                 <path d="M146 130H150"/>
@@ -203,7 +205,7 @@ const entornos = [
                                         width="19" height="43"
                                         rx="9.5"
                                         transform="rotate(24 196 126)"
-                                        fill="#E2EFF7"
+                                        fill="#CDE6EF"
                                     />
                                     <path d="M185 122L202 130"/>
                                 </g>
@@ -450,7 +452,7 @@ const entornos = [
     min-height: 100dvh;
 
     box-sizing: border-box;
-    background: #FFFFFF;
+    background: #F7FAFC;
     color: var(--inicio-texto);
 
     font-family: "Lato", Arial, sans-serif;
@@ -588,10 +590,10 @@ const entornos = [
 }
 
 .inicio-tarjeta.privada {
-    --tarjeta-color: #285574;
-    --tarjeta-acento: #356B8C;
-    --tarjeta-fondo: #E2EFF7;
-    --tarjeta-borde: #D7E6EF;
+    --tarjeta-color: #234C63;
+    --tarjeta-acento: #2C617A;
+    --tarjeta-fondo: #CDE6EF;
+    --tarjeta-borde: #BFD9E4;
 }
 
 .inicio-tarjeta.cesfam {
@@ -876,7 +878,7 @@ const entornos = [
 
 a:focus-visible,
 button:focus-visible {
-    outline: 3px solid #91C0DA;
+    outline: 3px solid #78B6CA;
     outline-offset: 4px;
 }
 
@@ -1005,5 +1007,29 @@ button:focus-visible {
         transform: none;
     }
 }
+
+
+/* Distribución institucional de los accesos */
+@media (min-width: 651px) {
+    .inicio-entornos { grid-template-columns: 1fr; gap: 18px; }
+    .inicio-tarjeta {
+        display: grid;
+        grid-template-columns: minmax(150px, 25%) minmax(0, 1fr);
+        grid-template-areas: "categoria categoria" "ilustracion informacion" "acceso acceso";
+        column-gap: 26px;
+        row-gap: 10px;
+        padding: 22px 28px;
+    }
+    .tarjeta-categoria { grid-area: categoria; }
+    .tarjeta-ilustracion { grid-area: ilustracion; height: 150px; margin: 0; }
+    .ilustracion-principal { height: 150px; }
+    .tarjeta-informacion { grid-area: informacion; justify-content: center; }
+    .tarjeta-modulos { margin: 14px 0 8px; }
+    .tarjeta-acceso { grid-area: acceso; }
+    .inicio-bienvenida { padding: 38px 0 26px; }
+}
+.tarjeta-categoria { background: rgba(255,255,255,.9); border: 1px solid var(--tarjeta-borde); border-radius: 8px; padding: 8px 12px; width: fit-content; max-width: 100%; flex-wrap: wrap; }
+.inicio-tarjeta { border-radius: 15px; }
+.inicio-etiqueta { background: #fff; }
 
 </style>
