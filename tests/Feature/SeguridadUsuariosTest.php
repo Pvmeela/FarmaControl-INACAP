@@ -36,6 +36,8 @@ class SeguridadUsuariosTest extends TestCase
     {
         return [
             'name' => 'Usuario de prueba',
+            'rut' => '12345678-5',
+            'telefono' => '+56912345678',
             'email' => 'nuevo@farmacontrol.test',
             'password' => 'PruebaSegura123',
             'password_confirmation' => 'PruebaSegura123',
@@ -100,6 +102,8 @@ class SeguridadUsuariosTest extends TestCase
             ->withSession(['entorno' => 'privada'])
             ->put("/usuarios/{$usuario->id}", [
                 'name' => 'Usuario actualizado',
+                'rut' => '11111111-1',
+                'telefono' => '+56987654321',
                 'email' => 'actualizado@farmacontrol.test',
                 'rol_id' => $rol->id,
             ])
@@ -109,6 +113,8 @@ class SeguridadUsuariosTest extends TestCase
         $this->assertDatabaseHas('users', [
             'id' => $usuario->id,
             'name' => 'Usuario actualizado',
+                'rut' => '11111111-1',
+                'telefono' => '+56987654321',
             'email' => 'actualizado@farmacontrol.test',
             'rol_id' => $rol->id,
         ]);
@@ -190,6 +196,8 @@ class SeguridadUsuariosTest extends TestCase
             ->from('/usuarios')
             ->put("/usuarios/{$administrador->id}", [
                 'name' => $administrador->name,
+                'rut' => '11111111-1',
+                'telefono' => '+56987654321',
                 'email' => $administrador->email,
                 'rol_id' => $rol->id,
             ])
@@ -382,6 +390,8 @@ class SeguridadUsuariosTest extends TestCase
             ->withSession(['entorno' => 'privada'])
             ->put("/usuarios/{$usuario->id}", [
                 'name' => 'Nombre modificado',
+                'rut' => '11111111-1',
+                'telefono' => '+56987654321',
                 'email' => $usuario->email,
                 'rol_id' => $usuario->rol_id,
                 'password' => null,

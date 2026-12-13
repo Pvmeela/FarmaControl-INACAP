@@ -32,6 +32,7 @@ class DispensacionTest extends TestCase
         $pacienteId = DB::table('pacientes')->insertGetId([
             'codigo_paciente' => 'PAC-TEST-001',
             'nombres' => 'Paciente',
+            'rut' => '12345678-5',
             'apellidos' => 'Prueba',
             'activo' => true,
             'created_at' => now(),
@@ -72,6 +73,7 @@ class DispensacionTest extends TestCase
         $loteId = DB::table('lotes')->insertGetId([
             'medicamento_id' => $medicamentoId,
             'numero_lote' => 'LOTE-TEST-001',
+            'entorno' => 'cesfam',
             'fecha_vencimiento' => now()->addYear()->toDateString(),
             'cantidad_inicial' => 10,
             'cantidad_disponible' => 10,
@@ -79,6 +81,24 @@ class DispensacionTest extends TestCase
             'created_at' => now(),
             'updated_at' => now(),
         ]);
+
+        $ubicacionId = DB::table("ubicaciones")
+            ->where("codigo", "CES-DIS-001")
+            ->value("id");
+
+        $lotes = DB::table("lotes")
+            ->where("medicamento_id", $medicamentoId)
+            ->get();
+
+        foreach ($lotes as $lote) {
+            DB::table("stock_ubicaciones")->insert([
+                "lote_id" => $lote->id,
+                "ubicacion_id" => $ubicacionId,
+                "cantidad" => $lote->cantidad_disponible,
+                "created_at" => now(),
+                "updated_at" => now(),
+            ]);
+        }
 
         $respuesta = $this->actingAs($usuario)
             ->withSession(['entorno' => 'cesfam'])
@@ -88,6 +108,7 @@ class DispensacionTest extends TestCase
                 'receta_id' => $recetaId,
                 'medicamento_id' => $medicamentoId,
                 'alergias_revisadas' => true,
+                'tipo_retiro' => 'paciente',
                 'cantidad' => 1,
             ]);
 
@@ -111,6 +132,7 @@ class DispensacionTest extends TestCase
         $pacienteId = DB::table('pacientes')->insertGetId([
             'codigo_paciente' => 'PAC-TEST-002',
             'nombres' => 'Paciente',
+            'rut' => '12345678-5',
             'apellidos' => 'Cantidad',
             'activo' => true,
             'created_at' => now(),
@@ -151,6 +173,7 @@ class DispensacionTest extends TestCase
         $loteId = DB::table('lotes')->insertGetId([
             'medicamento_id' => $medicamentoId,
             'numero_lote' => 'LOTE-TEST-002',
+            'entorno' => 'cesfam',
             'fecha_vencimiento' => now()->addYear()->toDateString(),
             'cantidad_inicial' => 20,
             'cantidad_disponible' => 20,
@@ -160,6 +183,24 @@ class DispensacionTest extends TestCase
         ]);
 
         // La receta permite 5 unidades, pero se solicitan 8.
+        $ubicacionId = DB::table("ubicaciones")
+            ->where("codigo", "CES-DIS-001")
+            ->value("id");
+
+        $lotes = DB::table("lotes")
+            ->where("medicamento_id", $medicamentoId)
+            ->get();
+
+        foreach ($lotes as $lote) {
+            DB::table("stock_ubicaciones")->insert([
+                "lote_id" => $lote->id,
+                "ubicacion_id" => $ubicacionId,
+                "cantidad" => $lote->cantidad_disponible,
+                "created_at" => now(),
+                "updated_at" => now(),
+            ]);
+        }
+
         $respuesta = $this->actingAs($usuario)
             ->withSession(['entorno' => 'cesfam'])
             ->from('/dispensaciones')
@@ -168,6 +209,7 @@ class DispensacionTest extends TestCase
                 'receta_id' => $recetaId,
                 'medicamento_id' => $medicamentoId,
                 'alergias_revisadas' => true,
+                'tipo_retiro' => 'paciente',
                 'cantidad' => 8,
             ]);
 
@@ -191,6 +233,7 @@ class DispensacionTest extends TestCase
         $pacienteId = DB::table('pacientes')->insertGetId([
             'codigo_paciente' => 'PAC-TEST-003',
             'nombres' => 'Paciente',
+            'rut' => '12345678-5',
             'apellidos' => 'Stock',
             'activo' => true,
             'created_at' => now(),
@@ -231,6 +274,7 @@ class DispensacionTest extends TestCase
         $loteId = DB::table('lotes')->insertGetId([
             'medicamento_id' => $medicamentoId,
             'numero_lote' => 'LOTE-TEST-003',
+            'entorno' => 'cesfam',
             'fecha_vencimiento' => now()->addYear()->toDateString(),
             'cantidad_inicial' => 3,
             'cantidad_disponible' => 3,
@@ -240,6 +284,24 @@ class DispensacionTest extends TestCase
         ]);
 
         // Se solicitan 5 unidades, pero solo hay 3 disponibles.
+        $ubicacionId = DB::table("ubicaciones")
+            ->where("codigo", "CES-DIS-001")
+            ->value("id");
+
+        $lotes = DB::table("lotes")
+            ->where("medicamento_id", $medicamentoId)
+            ->get();
+
+        foreach ($lotes as $lote) {
+            DB::table("stock_ubicaciones")->insert([
+                "lote_id" => $lote->id,
+                "ubicacion_id" => $ubicacionId,
+                "cantidad" => $lote->cantidad_disponible,
+                "created_at" => now(),
+                "updated_at" => now(),
+            ]);
+        }
+
         $respuesta = $this->actingAs($usuario)
             ->withSession(['entorno' => 'cesfam'])
             ->from('/dispensaciones')
@@ -248,6 +310,7 @@ class DispensacionTest extends TestCase
                 'receta_id' => $recetaId,
                 'medicamento_id' => $medicamentoId,
                 'alergias_revisadas' => true,
+                'tipo_retiro' => 'paciente',
                 'cantidad' => 5,
             ]);
 
@@ -272,6 +335,7 @@ class DispensacionTest extends TestCase
         $pacienteId = DB::table('pacientes')->insertGetId([
             'codigo_paciente' => 'PAC-TEST-004',
             'nombres' => 'Paciente',
+            'rut' => '12345678-5',
             'apellidos' => 'FEFO',
             'activo' => true,
             'created_at' => now(),
@@ -315,6 +379,7 @@ class DispensacionTest extends TestCase
         $loteA = DB::table('lotes')->insertGetId([
             'medicamento_id' => $medicamentoId,
             'numero_lote' => 'LOTE-FEFO-A',
+            'entorno' => 'cesfam',
             'fecha_vencimiento' => now()->addDays(20)->toDateString(),
             'cantidad_inicial' => 5,
             'cantidad_disponible' => 5,
@@ -327,6 +392,7 @@ class DispensacionTest extends TestCase
         $loteB = DB::table('lotes')->insertGetId([
             'medicamento_id' => $medicamentoId,
             'numero_lote' => 'LOTE-FEFO-B',
+            'entorno' => 'cesfam',
             'fecha_vencimiento' => now()->addDays(180)->toDateString(),
             'cantidad_inicial' => 10,
             'cantidad_disponible' => 10,
@@ -336,6 +402,24 @@ class DispensacionTest extends TestCase
         ]);
 
         // Dispensar 7 unidades.
+        $ubicacionId = DB::table("ubicaciones")
+            ->where("codigo", "CES-DIS-001")
+            ->value("id");
+
+        $lotes = DB::table("lotes")
+            ->where("medicamento_id", $medicamentoId)
+            ->get();
+
+        foreach ($lotes as $lote) {
+            DB::table("stock_ubicaciones")->insert([
+                "lote_id" => $lote->id,
+                "ubicacion_id" => $ubicacionId,
+                "cantidad" => $lote->cantidad_disponible,
+                "created_at" => now(),
+                "updated_at" => now(),
+            ]);
+        }
+
         $respuesta = $this->actingAs($usuario)
             ->withSession(['entorno' => 'cesfam'])
             ->post('/dispensaciones', [
@@ -343,6 +427,7 @@ class DispensacionTest extends TestCase
                 'receta_id' => $recetaId,
                 'medicamento_id' => $medicamentoId,
                 'alergias_revisadas' => true,
+                'tipo_retiro' => 'paciente',
                 'cantidad' => 7,
             ]);
 
