@@ -836,6 +836,14 @@ class VentaController extends Controller
                 Rule::in(['boleta', 'factura']),
             ],
 
+            'receptor' => ['exclude_unless:tipo_comprobante,factura', 'required', 'array:rut,razon_social,giro,direccion,comuna,correo'],
+            'receptor.rut' => ['exclude_unless:tipo_comprobante,factura', 'required', 'string', 'max:16'],
+            'receptor.razon_social' => ['exclude_unless:tipo_comprobante,factura', 'required', 'string', 'max:150'],
+            'receptor.giro' => ['exclude_unless:tipo_comprobante,factura', 'required', 'string', 'max:150'],
+            'receptor.direccion' => ['exclude_unless:tipo_comprobante,factura', 'required', 'string', 'max:150'],
+            'receptor.comuna' => ['exclude_unless:tipo_comprobante,factura', 'required', 'string', 'max:150'],
+            'receptor.correo' => ['exclude_unless:tipo_comprobante,factura', 'nullable', 'email', 'max:254'],
+
             'paciente_id' => [
                 'nullable',
                 'required_with:receta_id',
@@ -904,6 +912,26 @@ class VentaController extends Controller
         |--------------------------------------------------------------------------
         */
 
+        if ($datos['tipo_comprobante'] === 'factura') {
+            $rut = strtoupper(preg_replace('/[.\s-]/', '', $datos['receptor']['rut']));
+            if (!preg_match('/^[0-9]{1,8}[0-9K]$/D', $rut)) {
+                throw ValidationException::withMessages(['receptor.rut' => 'Ingrese un RUT válido.']);
+            }
+            $numero = substr($rut, 0, -1);
+            $suma = 0;
+            $factor = 2;
+            foreach (str_split(strrev($numero)) as $digito) {
+                $suma += (int) $digito * $factor;
+                $factor = $factor === 7 ? 2 : $factor + 1;
+            }
+            $dv = 11 - ($suma % 11);
+            $esperado = $dv === 11 ? '0' : ($dv === 10 ? 'K' : (string) $dv);
+            if ((int) $numero === 0 || substr($rut, -1) !== $esperado) {
+                throw ValidationException::withMessages(['receptor.rut' => 'El dígito verificador del RUT no es válido.']);
+            }
+            $datos['receptor']['rut'] = $numero . '-' . $esperado;
+        }
+
         $servicioSaldo = app(
             SaldoRecetaService::class
         );
@@ -922,7 +950,7 @@ class VentaController extends Controller
         |
         */
 
-        DB::transaction(function () use (
+        $ventaId = DB::transaction(function () use (
             $datos,
             $request,
             $servicioSaldo,
@@ -1183,6 +1211,10 @@ class VentaController extends Controller
                         ? now()
                         : null,
 
+                'receptor' => $datos['tipo_comprobante'] === 'factura'
+                    ? $datos['receptor']
+                    : null,
+
                 'convenio_id' => $beneficio?->id,
 
                 'convenio' => $beneficio ? mb_substr($beneficio->nombre, 0, 100) : null,
@@ -1354,6 +1386,7 @@ class VentaController extends Controller
                 }
             }
 
+            return $venta->id;
         }, 3);
 
         /*
@@ -1373,7 +1406,7 @@ class VentaController extends Controller
         }
 
         return redirect()
-            ->route('ventas.index')
+            ->route('ventas.comprobante', ['venta' => $ventaId, 'descargar' => 1])
             ->with(
                 'success',
                 $mensaje

@@ -550,6 +550,19 @@
 
     </table>
 
+    @if ($venta->tipo_comprobante === 'factura')
+        <div class="titulo-seccion">Datos del receptor</div>
+        @if ($venta->receptor)
+            <table class="informacion" style="table-layout: fixed; word-wrap: break-word;">
+                <tr><td><div class="etiqueta">RUT</div><div class="valor">{{ $venta->receptor['rut'] ?? 'No informado' }}</div></td><td><div class="etiqueta">Razón social</div><div class="valor">{{ $venta->receptor['razon_social'] ?? 'No informado' }}</div></td></tr>
+                <tr><td><div class="etiqueta">Giro comercial</div><div class="valor">{{ $venta->receptor['giro'] ?? 'No informado' }}</div></td><td><div class="etiqueta">Dirección</div><div class="valor">{{ $venta->receptor['direccion'] ?? 'No informado' }}</div></td></tr>
+                <tr><td><div class="etiqueta">Comuna</div><div class="valor">{{ $venta->receptor['comuna'] ?? 'No informado' }}</div></td><td><div class="etiqueta">Correo electrónico</div><div class="valor">{{ $venta->receptor['correo'] ?? 'No informado' }}</div></td></tr>
+            </table>
+        @else
+            <p>Datos del receptor no registrados (comprobante histórico).</p>
+        @endif
+    @endif
+
     <!-- DETALLE DE MEDICAMENTOS -->
 
     <div class="titulo-seccion">

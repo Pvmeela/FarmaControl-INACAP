@@ -32,6 +32,7 @@ class Venta extends Model
         'fecha_venta',
         'total',
         'tipo_comprobante',
+        'receptor',
         'convenio',
         'convenio_id',
         'beneficio_tipo',
@@ -53,6 +54,7 @@ class Venta extends Model
     {
         return [
             'fecha_venta' => 'datetime',
+            'receptor' => 'array',
             'total' => 'decimal:2',
             'descuento' => 'decimal:2',
             'beneficio_porcentaje' => 'decimal:2',

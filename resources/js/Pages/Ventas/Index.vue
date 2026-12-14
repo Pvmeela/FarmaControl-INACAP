@@ -1,4 +1,5 @@
 <script setup>
+import FormularioSeccion from '@/Components/FormularioSeccion.vue'
 import axiosBusquedaPaciente from 'axios'
 import AlertaModulo from '@/Components/AlertaModulo.vue'
 import EstadoModulo from '@/Components/EstadoModulo.vue'
@@ -59,12 +60,74 @@ const nuevoItem = () => ({
 
 const form = useForm({
     tipo_comprobante: 'boleta',
+    receptor: {
+        rut: '',
+        razon_social: '',
+        giro: '',
+        direccion: '',
+        comuna: '',
+        correo: '',
+    },
     medio_pago: '',
     paciente_id: '',
     receta_id: '',
     convenio_id: '',
     acreditacion_confirmada: false,
     items: [nuevoItem()],
+})
+
+
+const camposReceptor = [
+    { clave: 'rut', etiqueta: 'RUT', maximo: 16 },
+    { clave: 'razon_social', etiqueta: 'Razón social', maximo: 150 },
+    { clave: 'giro', etiqueta: 'Giro comercial', maximo: 150 },
+    { clave: 'direccion', etiqueta: 'Dirección', maximo: 150 },
+    { clave: 'comuna', etiqueta: 'Comuna', maximo: 150 },
+    { clave: 'correo', etiqueta: 'Correo electrónico (opcional)', maximo: 254, opcional: true },
+]
+
+function rutReceptorValido(valor) {
+    const rut = String(valor || '').replace(/[.\s-]/g, '').toUpperCase()
+
+    if (!/^\d{1,8}[0-9K]$/.test(rut)) return false
+
+    const numero = rut.slice(0, -1)
+    if (Number(numero) === 0) return false
+
+    let suma = 0
+    let factor = 2
+
+    for (const digito of numero.split('').reverse()) {
+        suma += Number(digito) * factor
+        factor = factor === 7 ? 2 : factor + 1
+    }
+
+    const dv = 11 - suma % 11
+    const esperado = dv === 11 ? '0' : dv === 10 ? 'K' : String(dv)
+
+    return rut.slice(-1) === esperado
+}
+
+function formatearRutReceptor() {
+    const rut = form.receptor.rut
+        .replace(/[^0-9kK]/g, '')
+        .toUpperCase()
+        .slice(0, 9)
+
+    form.receptor.rut = rut.length > 1
+        ? rut.slice(0, -1).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + '-' + rut.slice(-1)
+        : rut
+}
+
+const receptorValido = computed(() => {
+    if (form.tipo_comprobante !== 'factura') return true
+
+    return rutReceptorValido(form.receptor.rut) &&
+        camposReceptor.every(campo =>
+            campo.opcional || Boolean(form.receptor[campo.clave]?.trim())
+        ) &&
+        (!form.receptor.correo ||
+            /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.receptor.correo))
 })
 
 const mensajeExito = computed(() =>
@@ -517,6 +580,8 @@ const ventaValida = computed(() =>
     (!form.receta_id || Boolean(recetaSeleccionada.value)) &&
 
     form.items.every(item => !problemaMedicamento(item)) &&
+
+    receptorValido.value &&
 
     ['boleta', 'factura'].includes(
         form.tipo_comprobante
@@ -1030,6 +1095,53 @@ function dineroEfectivo(centavos) {
                                 {{ form.errors.tipo_comprobante }}
                             </p>
                         </div>
+
+
+                        <FormularioSeccion
+                            v-if="form.tipo_comprobante === 'factura'"
+                            titulo="Datos del receptor"
+                            descripcion="Utilice exclusivamente datos ficticios para la simulación académica."
+                            :icono="iconos.documento"
+                        >
+                            <div
+                                v-for="campo in camposReceptor"
+                                :key="campo.clave"
+                                class="campo"
+                            >
+                                <label :for="'receptor-' + campo.clave">
+                                    {{ campo.etiqueta }}{{ campo.opcional ? '' : ' *' }}
+                                </label>
+
+                                <input
+                                    :id="'receptor-' + campo.clave"
+                                    v-model.trim="form.receptor[campo.clave]"
+                                    :type="campo.clave === 'correo' ? 'email' : 'text'"
+                                    :maxlength="campo.maximo"
+                                    :required="!campo.opcional"
+                                    :disabled="form.processing"
+                                    :aria-invalid="Boolean(form.errors['receptor.' + campo.clave])"
+                                    @blur="campo.clave === 'rut' && formatearRutReceptor()"
+                                />
+
+                                <p
+                                    v-if="form.errors['receptor.' + campo.clave]"
+                                    class="error"
+                                >
+                                    {{ form.errors['receptor.' + campo.clave] }}
+                                </p>
+
+                                <p
+                                    v-else-if="campo.clave === 'rut' && form.receptor.rut && !rutReceptorValido(form.receptor.rut)"
+                                    class="error"
+                                >
+                                    Ingrese un RUT válido.
+                                </p>
+                            </div>
+
+                            <p v-if="form.errors.receptor" class="error">
+                                {{ form.errors.receptor }}
+                            </p>
+                        </FormularioSeccion>
 
                         <div class="campo">
                             <label for="medio-pago">Medio de pago</label>
