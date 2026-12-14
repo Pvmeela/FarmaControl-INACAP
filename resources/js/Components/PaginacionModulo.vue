@@ -214,7 +214,12 @@ const emit = defineEmits([
     }
 
     .fc-paginacion-controles {
-        justify-content: flex-end;
+        justify-content: flex-start;
+        max-width: 100%;
+    }
+    .fc-paginacion-boton {
+        width: 44px;
+        height: 44px;
     }
 }
 

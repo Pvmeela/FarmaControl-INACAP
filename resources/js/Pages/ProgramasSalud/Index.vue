@@ -48,6 +48,381 @@ const iconos = {
 const busqueda = ref('');
 const filtroTipo = ref('');
 const filtroEstado = ref('');
+const busquedaAsignacion = ref('');
+const selectorAsignacionAbierto = ref(false);
+const gesRegistroId = ref('');
+const catalogoGES = [
+  {
+    "id": 1,
+    "nombre": "GES 001 - Enfermedad renal crónica etapa 4 y 5"
+  },
+  {
+    "id": 2,
+    "nombre": "GES 002 - Cardiopatías congénitas operables en menores de 15 años"
+  },
+  {
+    "id": 3,
+    "nombre": "GES 003 - Cáncer cervicouterino desde los 15 años"
+  },
+  {
+    "id": 4,
+    "nombre": "GES 004 - Alivio del dolor y cuidados paliativos por cáncer"
+  },
+  {
+    "id": 5,
+    "nombre": "GES 005 - Infarto agudo del miocardio"
+  },
+  {
+    "id": 6,
+    "nombre": "GES 006 - Diabetes mellitus tipo 1"
+  },
+  {
+    "id": 7,
+    "nombre": "GES 007 - Diabetes mellitus tipo 2"
+  },
+  {
+    "id": 8,
+    "nombre": "GES 008 - Cáncer de mama desde los 15 años"
+  },
+  {
+    "id": 9,
+    "nombre": "GES 009 - Disrafias espinales"
+  },
+  {
+    "id": 10,
+    "nombre": "GES 010 - Cirugía de escoliosis en menores de 25 años"
+  },
+  {
+    "id": 11,
+    "nombre": "GES 011 - Cirugía de cataratas"
+  },
+  {
+    "id": 12,
+    "nombre": "GES 012 - Endoprótesis total de cadera por artrosis severa desde los 65 años"
+  },
+  {
+    "id": 13,
+    "nombre": "GES 013 - Fisura labiopalatina"
+  },
+  {
+    "id": 14,
+    "nombre": "GES 014 - Cáncer en menores de 15 años"
+  },
+  {
+    "id": 15,
+    "nombre": "GES 015 - Esquizofrenia"
+  },
+  {
+    "id": 16,
+    "nombre": "GES 016 - Cáncer testicular desde los 15 años"
+  },
+  {
+    "id": 17,
+    "nombre": "GES 017 - Linfomas desde los 15 años"
+  },
+  {
+    "id": 18,
+    "nombre": "GES 018 - VIH/SIDA"
+  },
+  {
+    "id": 19,
+    "nombre": "GES 019 - Infección respiratoria aguda ambulatoria en menores de 5 años"
+  },
+  {
+    "id": 20,
+    "nombre": "GES 020 - Neumonía ambulatoria desde los 65 años"
+  },
+  {
+    "id": 21,
+    "nombre": "GES 021 - Hipertensión arterial primaria o esencial desde los 15 años"
+  },
+  {
+    "id": 22,
+    "nombre": "GES 022 - Epilepsia no refractaria desde 1 año y menores de 15 años"
+  },
+  {
+    "id": 23,
+    "nombre": "GES 023 - Salud oral integral a los 6 años"
+  },
+  {
+    "id": 24,
+    "nombre": "GES 024 - Prevención de parto prematuro"
+  },
+  {
+    "id": 25,
+    "nombre": "GES 025 - Trastornos de conducción cardíaca que requieren marcapasos desde los 15 años"
+  },
+  {
+    "id": 26,
+    "nombre": "GES 026 - Colecistectomía preventiva del cáncer de vesícula entre 35 y 49 años"
+  },
+  {
+    "id": 27,
+    "nombre": "GES 027 - Cáncer gástrico"
+  },
+  {
+    "id": 28,
+    "nombre": "GES 028 - Cáncer de próstata desde los 15 años"
+  },
+  {
+    "id": 29,
+    "nombre": "GES 029 - Vicios de refracción desde los 65 años"
+  },
+  {
+    "id": 30,
+    "nombre": "GES 030 - Estrabismo en menores de 9 años"
+  },
+  {
+    "id": 31,
+    "nombre": "GES 031 - Retinopatía diabética"
+  },
+  {
+    "id": 32,
+    "nombre": "GES 032 - Desprendimiento de retina regmatógeno no traumático"
+  },
+  {
+    "id": 33,
+    "nombre": "GES 033 - Hemofilia"
+  },
+  {
+    "id": 34,
+    "nombre": "GES 034 - Depresión desde los 15 años"
+  },
+  {
+    "id": 35,
+    "nombre": "GES 035 - Hiperplasia benigna de próstata sintomática"
+  },
+  {
+    "id": 36,
+    "nombre": "GES 036 - Ayudas técnicas desde los 65 años"
+  },
+  {
+    "id": 37,
+    "nombre": "GES 037 - Ataque cerebrovascular isquémico desde los 15 años"
+  },
+  {
+    "id": 38,
+    "nombre": "GES 038 - Enfermedad pulmonar obstructiva crónica ambulatoria"
+  },
+  {
+    "id": 39,
+    "nombre": "GES 039 - Asma bronquial moderada y grave en menores de 15 años"
+  },
+  {
+    "id": 40,
+    "nombre": "GES 040 - Síndrome de dificultad respiratoria del recién nacido"
+  },
+  {
+    "id": 41,
+    "nombre": "GES 041 - Artrosis leve o moderada de cadera o rodilla desde los 55 años"
+  },
+  {
+    "id": 42,
+    "nombre": "GES 042 - Hemorragia subaracnoidea por ruptura de aneurisma cerebral"
+  },
+  {
+    "id": 43,
+    "nombre": "GES 043 - Tumores primarios del sistema nervioso central desde los 15 años"
+  },
+  {
+    "id": 44,
+    "nombre": "GES 044 - Cirugía de hernia del núcleo pulposo lumbar"
+  },
+  {
+    "id": 45,
+    "nombre": "GES 045 - Leucemia desde los 15 años"
+  },
+  {
+    "id": 46,
+    "nombre": "GES 046 - Urgencia odontológica ambulatoria"
+  },
+  {
+    "id": 47,
+    "nombre": "GES 047 - Salud oral integral a los 60 años"
+  },
+  {
+    "id": 48,
+    "nombre": "GES 048 - Politraumatizado grave"
+  },
+  {
+    "id": 49,
+    "nombre": "GES 049 - Traumatismo craneoencefálico moderado o grave"
+  },
+  {
+    "id": 50,
+    "nombre": "GES 050 - Trauma ocular grave"
+  },
+  {
+    "id": 51,
+    "nombre": "GES 051 - Fibrosis quística"
+  },
+  {
+    "id": 52,
+    "nombre": "GES 052 - Artritis reumatoidea"
+  },
+  {
+    "id": 53,
+    "nombre": "GES 053 - Consumo perjudicial o dependencia de alcohol y drogas de riesgo bajo a moderado en menores de 20 años"
+  },
+  {
+    "id": 54,
+    "nombre": "GES 054 - Analgesia del parto"
+  },
+  {
+    "id": 55,
+    "nombre": "GES 055 - Gran quemado"
+  },
+  {
+    "id": 56,
+    "nombre": "GES 056 - Hipoacusia bilateral con indicación de audífono desde los 65 años"
+  },
+  {
+    "id": 57,
+    "nombre": "GES 057 - Retinopatía del prematuro"
+  },
+  {
+    "id": 58,
+    "nombre": "GES 058 - Displasia broncopulmonar del prematuro"
+  },
+  {
+    "id": 59,
+    "nombre": "GES 059 - Hipoacusia neurosensorial bilateral del prematuro"
+  },
+  {
+    "id": 60,
+    "nombre": "GES 060 - Epilepsia no refractaria desde los 15 años"
+  },
+  {
+    "id": 61,
+    "nombre": "GES 061 - Asma bronquial desde los 15 años"
+  },
+  {
+    "id": 62,
+    "nombre": "GES 062 - Enfermedad de Parkinson"
+  },
+  {
+    "id": 63,
+    "nombre": "GES 063 - Artritis idiopática juvenil"
+  },
+  {
+    "id": 64,
+    "nombre": "GES 064 - Prevención secundaria de enfermedad renal crónica terminal"
+  },
+  {
+    "id": 65,
+    "nombre": "GES 065 - Displasia luxante de caderas"
+  },
+  {
+    "id": 66,
+    "nombre": "GES 066 - Salud oral integral de la persona gestante"
+  },
+  {
+    "id": 67,
+    "nombre": "GES 067 - Esclerosis múltiple remitente recurrente"
+  },
+  {
+    "id": 68,
+    "nombre": "GES 068 - Hepatitis crónica B"
+  },
+  {
+    "id": 69,
+    "nombre": "GES 069 - Hepatitis crónica C"
+  },
+  {
+    "id": 70,
+    "nombre": "GES 070 - Cáncer colorrectal desde los 15 años"
+  },
+  {
+    "id": 71,
+    "nombre": "GES 071 - Cáncer de ovario epitelial"
+  },
+  {
+    "id": 72,
+    "nombre": "GES 072 - Cáncer vesical desde los 15 años"
+  },
+  {
+    "id": 73,
+    "nombre": "GES 073 - Osteosarcoma desde los 15 años"
+  },
+  {
+    "id": 74,
+    "nombre": "GES 074 - Cirugía de lesiones crónicas de válvula aórtica desde los 15 años"
+  },
+  {
+    "id": 75,
+    "nombre": "GES 075 - Trastorno bipolar desde los 15 años"
+  },
+  {
+    "id": 76,
+    "nombre": "GES 076 - Hipotiroidismo desde los 15 años"
+  },
+  {
+    "id": 77,
+    "nombre": "GES 077 - Hipoacusia moderada, severa y profunda en menores de 4 años"
+  },
+  {
+    "id": 78,
+    "nombre": "GES 078 - Lupus eritematoso sistémico"
+  },
+  {
+    "id": 79,
+    "nombre": "GES 079 - Cirugía de lesiones crónicas de válvulas mitral y tricúspide desde los 15 años"
+  },
+  {
+    "id": 80,
+    "nombre": "GES 080 - Erradicación de Helicobacter pylori"
+  },
+  {
+    "id": 81,
+    "nombre": "GES 081 - Cáncer de pulmón desde los 15 años"
+  },
+  {
+    "id": 82,
+    "nombre": "GES 082 - Cáncer de tiroides desde los 15 años"
+  },
+  {
+    "id": 83,
+    "nombre": "GES 083 - Cáncer renal desde los 15 años"
+  },
+  {
+    "id": 84,
+    "nombre": "GES 084 - Mieloma múltiple desde los 15 años"
+  },
+  {
+    "id": 85,
+    "nombre": "GES 085 - Enfermedad de Alzheimer y otras demencias"
+  },
+  {
+    "id": 86,
+    "nombre": "GES 086 - Atención integral de salud en agresión sexual aguda"
+  },
+  {
+    "id": 87,
+    "nombre": "GES 087 - Rehabilitación SARS-CoV-2"
+  },
+  {
+    "id": 88,
+    "nombre": "GES 088 - Tratamiento farmacológico tras alta hospitalaria por cirrosis hepática"
+  },
+  {
+    "id": 89,
+    "nombre": "GES 089 - Tratamiento hospitalario de depresión grave refractaria o psicótica con riesgo suicida en menores de 15 años"
+  },
+  {
+    "id": 90,
+    "nombre": "GES 090 - Cesación del consumo de tabaco desde los 25 años"
+  }
+];
+const gesRegistroResultados = computed(() => {
+    const texto = normalizarTexto(formularioPrograma.nombre);
+    return catalogoGES.filter(p => normalizarTexto(p.nombre).includes(texto));
+});
+const gesRegistroSeleccionado = computed(() => catalogoGES.find(p => String(p.id) === String(gesRegistroId.value)));
+function programaExistenteGES(item) {
+    if (!item) return null;
+    const nombre = normalizarTexto(item.nombre.replace(/^GES \d+ - /, ''));
+    return props.programas.find(p => p.tipo === 'GES' && (normalizarTexto(p.nombre).startsWith(normalizarTexto(item.nombre.split(' - ')[0]) + ' - ') || normalizarTexto(p.nombre.replace(/^GES \d+ - /i, '')) === nombre));
+}
 
 const modal = ref(null);
 const pestanas = ref({});
@@ -214,6 +589,15 @@ function textoPresentacion(medicamento) {
         contenido
     ].filter(Boolean).join(' · ');
 }
+
+const programasAsignacionFiltrados = computed(() => {
+    const texto = normalizarTexto(busquedaAsignacion.value);
+    return programasActivos.value.filter(programa =>
+        String(programa.id) === String(formularioAsignacion.programa_id) ||
+        [codigoPrograma(programa), programa.nombre, programa.tipo, programa.descripcion]
+            .some(valor => normalizarTexto(valor).includes(texto))
+    );
+});
 
 const pacientesDisponibles = computed(() => {
     const programa = props.programas.find(
@@ -387,6 +771,7 @@ function solicitarCierre() {
 
 function abrirRegistro() {
     limpiarMensajes();
+    gesRegistroId.value = '';
 
     formularioPrograma.reset();
     formularioPrograma.clearErrors();
@@ -401,6 +786,24 @@ function abrirRegistro() {
 
 function registrarPrograma() {
     limpiarMensajes();
+    if (formularioPrograma.tipo === 'GES') {
+        const programa = gesRegistroSeleccionado.value;
+        if (!programa) {
+            formularioPrograma.setError('nombre', 'Selecciona un programa GES del catálogo.');
+            return;
+        }
+        const existente = programaExistenteGES(programa);
+        if (existente) {
+            cerrarModal();
+            busqueda.value = existente.nombre;
+            filtroTipo.value = 'GES';
+            filtroEstado.value = '';
+            requestAnimationFrame(() => document.getElementById('directorio-ges-' + existente.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+            return;
+        }
+        formularioPrograma.nombre = programa.nombre;
+
+    }
 
     formularioPrograma.post('/programas-salud', {
         preserveScroll: true,
@@ -422,9 +825,17 @@ function abrirAsignacion(programaId = '') {
     formularioAsignacion.reset();
     formularioAsignacion.clearErrors();
 
-    formularioAsignacion.programa_id = programaId;
+    busquedaAsignacion.value = '';
+    selectorAsignacionAbierto.value = false;
+    formularioAsignacion.programa_id = programaId || (programasActivos.value.length === 1 ? programasActivos.value[0].id : '');
 
     modal.value = 'paciente';
+}
+
+function validarPacienteAsignacion() {
+    if (!pacientesDisponibles.value.some(p => String(p.id) === String(formularioAsignacion.paciente_id))) {
+        formularioAsignacion.paciente_id = '';
+    }
 }
 
 function asignarPaciente() {
@@ -700,10 +1111,20 @@ function cambiarEstadoMedicamento(programa, medicamento) {
                                             id="nombre-programa"
                                             v-model="formularioPrograma.nombre"
                                             maxlength="150"
-                                            placeholder="Ej. Diabetes mellitus tipo 2"
-                                            required
+                                             :placeholder="formularioPrograma.tipo === 'GES' ? 'Buscar por nombre o código GES...' : 'Nombre del programa crónico'"
+                                            autocomplete="off"
+                                            @input="gesRegistroId = ''; formularioPrograma.clearErrors('nombre')"
+                                            :required="formularioPrograma.tipo !== 'GES'"
                                         />
 
+                                        <template v-if="formularioPrograma.tipo === 'GES'">
+                                            <select v-model="gesRegistroId" aria-label="Seleccionar problema de salud GES" class="fc-input" @change="formularioPrograma.clearErrors('nombre')">
+                                                <option value="">Seleccionar del catálogo ({{ gesRegistroResultados.length }})</option>
+                                                <option v-for="p in gesRegistroResultados" :key="p.id" :value="String(p.id)">{{ p.nombre }}{{ programaExistenteGES(p) ? ' · Registrado' : '' }}</option>
+                                            </select>
+                                            <small v-if="!gesRegistroResultados.length">No hay coincidencias.</small>
+                                            <small v-else>Selecciona una patología del catálogo. Solo se registrará el programa elegido.</small>
+                                        </template>
                                         <span class="error">
                                             {{ formularioPrograma.errors.nombre }}
                                         </span>
@@ -719,6 +1140,7 @@ function cambiarEstadoMedicamento(programa, medicamento) {
                                         <select
                                             id="tipo-programa"
                                             v-model="formularioPrograma.tipo"
+                                            @change="gesRegistroId = ''; formularioPrograma.nombre = ''; formularioPrograma.clearErrors()"
                                             required
                                         >
                                             <option value="GES">
@@ -776,7 +1198,7 @@ function cambiarEstadoMedicamento(programa, medicamento) {
                                         {{
                                             formularioPrograma.processing
                                                 ? 'Guardando...'
-                                                : 'Guardar programa'
+                                                : (formularioPrograma.tipo === 'GES' && programaExistenteGES(gesRegistroSeleccionado) ? 'Abrir programa' : 'Guardar programa')
                                         }}
                                     </button>
 
@@ -926,6 +1348,7 @@ function cambiarEstadoMedicamento(programa, medicamento) {
                 <article
                     v-for="programa in programasFiltrados"
                     :key="programa.id"
+                    :id="'directorio-ges-' + programa.id"
                     class="tarjeta-programa fc-card"
                 >
 
@@ -1509,6 +1932,7 @@ function cambiarEstadoMedicamento(programa, medicamento) {
                     <div
                         v-if="modal && modal !== 'programa'"
                         class="modal-fondo"
+                        data-entorno="cesfam"
                         @click.self="solicitarCierre"
                         @keydown.esc="solicitarCierre"
                     >
@@ -1635,25 +2059,23 @@ function cambiarEstadoMedicamento(programa, medicamento) {
                                             Programa de salud *
                                         </label>
 
-                                        <select
-                                            id="programa-asignacion"
-                                            v-model="formularioAsignacion.programa_id"
-                                            @change="formularioAsignacion.paciente_id = ''"
-                                            required
-                                        >
-                                            <option value="" disabled>
-                                                Selecciona un programa
-                                            </option>
-
-                                            <option
-                                                v-for="programa in programasActivos"
-                                                :key="programa.id"
-                                                :value="programa.id"
-                                            >
-                                                {{ codigoPrograma(programa) }} · {{ programa.nombre }}
-                                                — {{ programa.tipo }}
-                                            </option>
-                                        </select>
+                                        <button id="programa-asignacion" type="button"
+                                            class="ges-selector" :aria-expanded="selectorAsignacionAbierto"
+                                            @click="selectorAsignacionAbierto = !selectorAsignacionAbierto; busquedaAsignacion = ''">
+                                            <span>{{ programasActivos.find(p => String(p.id) === String(formularioAsignacion.programa_id))?.nombre || 'Selecciona un programa de salud' }}</span>
+                                            <span aria-hidden="true">⌄</span>
+                                        </button>
+                                        <div v-if="selectorAsignacionAbierto" class="ges-selector-opciones" @keydown.esc="selectorAsignacionAbierto = false">
+                                            <input v-model="busquedaAsignacion" type="search" class="fc-input"
+                                                placeholder="Buscar por nombre o código..." aria-label="Buscar programa" autocomplete="off" />
+                                            <button v-for="programa in programasAsignacionFiltrados" :key="programa.id" type="button"
+                                                class="ges-selector-opcion"
+                                                @click="formularioAsignacion.programa_id = programa.id; validarPacienteAsignacion(); selectorAsignacionAbierto = false">
+                                                {{ programa.nombre }} — {{ programa.tipo }}
+                                            </button>
+                                            <small v-if="!programasAsignacionFiltrados.length">No se encontraron programas.</small>
+                                        </div>
+                                        <small v-if="!programasActivos.length">Registra primero un programa de salud.</small>
 
                                         <span class="error">
                                             {{ formularioAsignacion.errors.programa_id }}
@@ -3624,3 +4046,50 @@ a:focus-visible {
 
 
 <style scoped src="../../../css/compartidos/homologacion-paneles.css"></style>
+<style scoped>
+/* Homologación de formularios: validaciones y adaptación local. */
+form :is(small,span,p):is(.error,.texto-error,.med-error,.error-texto,.fc-error-message) {
+    color: var(--fc-danger) !important;
+    font-size: 12px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+form fieldset, form .campo { min-width: 0; }
+form :is(input,select,textarea):not([type="checkbox"]):not([type="radio"]):not([type="hidden"]) {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+.registro-programa > .registro-encabezado, .modal-panel > .modal-encabezado {
+    background: var(--fc-light) !important;
+    border-radius: 18px !important;
+    padding: 14px 18px !important;
+    box-sizing: border-box;
+    min-width: 0;
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
+}
+@media (max-width: 650px) {
+    .registro-programa > .registro-encabezado, .modal-panel > .modal-encabezado { padding: 12px 14px !important; gap: 8px; }
+}
+</style>
+
+<style scoped>
+#buscar-programa-asignacion { width: 100%; min-width: 0; margin-bottom: 6px; }
+#buscar-programa-asignacion + small { display: block; color: #64748b; font-size: 12px; margin-bottom: 6px; }
+</style>
+
+<style scoped>
+.modal-fondo[data-entorno="cesfam"] { box-sizing: border-box; padding: 12px; overflow: auto; }
+.modal-fondo[data-entorno="cesfam"] .modal-panel { box-sizing: border-box; min-width: 0; width: min(650px, 100%); max-width: 100%; margin: auto; max-height: calc(100dvh - 24px); }
+.modal-fondo[data-entorno="cesfam"] .modal-encabezado { background: var(--fc-light) !important; }
+.modal-fondo[data-entorno="cesfam"] .modal-cuerpo { background: white !important; border-radius: 0 !important; min-width: 0; }
+.modal-fondo[data-entorno="cesfam"] .modal-pie { background: var(--fc-background) !important; border-radius: 0 !important; }
+</style>
+
+<style scoped>
+.ges-selector { display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; min-height:46px; padding:11px 15px; border:1px solid var(--fc-border); border-radius:14px; background:white; text-align:left; color:inherit; }
+.ges-selector-opciones { display:grid; gap:6px; padding:10px; border:1px solid var(--fc-border); border-radius:14px; background:white; max-height:240px; overflow:auto; }
+.ges-selector-opcion { text-align:left; padding:10px; border-radius:8px; color:inherit; }
+.ges-selector-opcion:hover,.ges-selector-opcion:focus-visible { background:var(--fc-light); }
+</style>

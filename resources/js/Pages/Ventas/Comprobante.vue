@@ -201,12 +201,7 @@ function imprimir() {
                             <div class="marca-farmacontrol">
 
                                 <div class="icono-marca">
-                                    <svg
-                                        viewBox="0 0 24 24"
-                                        fill="none"
-                                    >
-                                        <path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z" />
-                                    </svg>
+                                    <img :src="'/images/logo-farmacontrol-comprobante.png'" alt="Logo FarmaControl">
                                 </div>
 
                                 <span>FarmaControl</span>
@@ -799,16 +794,14 @@ function imprimir() {
     display: flex;
     align-items: center;
     justify-content: center;
-    background: #172554;
-    color: white;
+    background: transparent;
+    flex-shrink: 0;
 }
 
-.icono-marca svg {
-    width: 23px;
-    height: 23px;
-    stroke: currentColor;
-    stroke-width: 1.5;
-    stroke-linejoin: round;
+.icono-marca img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
 }
 
 .descripcion-marca {

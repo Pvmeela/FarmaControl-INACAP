@@ -619,7 +619,8 @@ function accesosRapidos(modulos, administrador) {
 .dashboard-principal {
     display: flex;
     flex-direction: column;
-    gap: 26px;
+    gap: 24px;
+    background: var(--fc-background);
     width: 100%;
     min-width: 0;
     color: #1F2937;
@@ -1311,9 +1312,6 @@ function accesosRapidos(modulos, administrador) {
 
 /* FC-DASHBOARD-MODULOS-COMPACTOS */
 
-.dashboard-principal {
-    gap: 24px;
-}
 
 .dashboard-principal .dp-modulos-seccion {
     gap: 22px;

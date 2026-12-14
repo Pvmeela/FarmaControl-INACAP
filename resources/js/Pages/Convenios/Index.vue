@@ -2690,3 +2690,31 @@ button:focus-visible {
 }
 
 </style>
+
+<style scoped>
+/* Homologación de formularios: validaciones y adaptación local. */
+form :is(small,span,p):is(.error,.texto-error,.med-error,.error-texto,.fc-error-message) {
+    color: var(--fc-danger) !important;
+    font-size: 12px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+form fieldset, form .campo { min-width: 0; }
+form :is(input,select,textarea):not([type="checkbox"]):not([type="radio"]):not([type="hidden"]) {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+form .titulo-formulario {
+    background: var(--fc-light) !important;
+    border-radius: 18px !important;
+    padding: 14px 18px !important;
+    box-sizing: border-box;
+    min-width: 0;
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
+}
+@media (max-width: 650px) {
+    form .titulo-formulario { padding: 12px 14px !important; gap: 8px; }
+}
+</style>

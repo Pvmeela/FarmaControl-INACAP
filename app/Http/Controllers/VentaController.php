@@ -265,6 +265,7 @@ class VentaController extends Controller
         $beneficios = $this->beneficiosParaPaciente(null);
 
         return Inertia::render('Ventas/Index', [
+            'cajaAbierta' => app(\App\Services\CajaService::class)->obtenerCajaAbierta($request->user()->id) !== null,
             'beneficios' => $beneficios,
             'ventas' => $ventas,
 

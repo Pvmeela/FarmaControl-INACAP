@@ -4181,3 +4181,18 @@ tbody tr:hover {
     }
 }
 </style>
+<style scoped>
+/* Homologación de formularios: validaciones y adaptación local. */
+form :is(small,span,p):is(.error,.texto-error,.med-error,.error-texto,.fc-error-message) {
+    color: var(--fc-danger) !important;
+    font-size: 12px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+form fieldset, form .campo { min-width: 0; }
+form :is(input,select,textarea):not([type="checkbox"]):not([type="radio"]):not([type="hidden"]) {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+</style>

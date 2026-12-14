@@ -1,3 +1,4 @@
+
 <script setup>
 import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
 import { Link } from '@inertiajs/vue3'
@@ -68,24 +69,22 @@ onBeforeUnmount(() => {
         class="fc-navegacion-modulo"
         aria-label="Navegación del módulo"
     >
-
         <Link
             href="/dashboard"
             class="fc-nav-inicio"
             title="Volver al panel principal"
             aria-label="Volver al panel principal"
         >
-            <svg viewBox="0 0 24 24">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M3 10l9-7 9 7v11h-7v-7h-4v7H3z"/>
             </svg>
         </Link>
 
-        <svg class="fc-nav-separador" viewBox="0 0 24 24">
+        <svg class="fc-nav-separador" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M9 6l6 6-6 6"/>
         </svg>
 
         <div class="fc-nav-grupo">
-
             <button
                 ref="boton"
                 type="button"
@@ -93,28 +92,27 @@ onBeforeUnmount(() => {
                 :aria-expanded="abierto"
                 @click="abierto = !abierto"
             >
-                <svg viewBox="0 0 24 24">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M12 3l9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/>
                 </svg>
 
-                {{ seccion }}
+                <span>{{ seccion }}</span>
 
                 <svg
                     class="fc-nav-flecha"
                     :class="{ girada: abierto }"
                     viewBox="0 0 24 24"
+                    aria-hidden="true"
                 >
                     <path d="M6 9l6 6 6-6"/>
                 </svg>
             </button>
 
             <Transition name="fc-nav">
-
                 <div
                     v-if="abierto"
                     class="fc-nav-desplegable"
                 >
-
                     <div class="fc-nav-etiqueta">
                         {{ seccion }}
                     </div>
@@ -128,9 +126,8 @@ onBeforeUnmount(() => {
                         :aria-current="modulo.nombre === actual ? 'page' : undefined"
                         @click="abierto = false"
                     >
-
                         <span class="fc-nav-icono">
-                            <svg viewBox="0 0 24 24">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
                                 <path :d="iconos[modulo.ruta] || 'M4 4h16v16H4z'"/>
                             </svg>
                         </span>
@@ -139,57 +136,51 @@ onBeforeUnmount(() => {
                             {{ modulo.nombre }}
                         </span>
 
-                        <svg viewBox="0 0 24 24">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
                             <path
                                 :d="modulo.nombre === actual
                                     ? 'M5 12l4 4L19 6'
                                     : 'M9 6l6 6-6 6'"
                             />
                         </svg>
-
                     </Link>
 
                     <div class="fc-nav-pie">
-
                         <Link
                             href="/dashboard"
                             class="fc-nav-opcion"
                             @click="abierto = false"
                         >
-                            <svg viewBox="0 0 24 24">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
                                 <path d="M19 12H5M12 5l-7 7 7 7"/>
                             </svg>
 
                             Volver al panel principal
                         </Link>
-
                     </div>
-
                 </div>
-
             </Transition>
-
         </div>
 
-        <svg class="fc-nav-separador" viewBox="0 0 24 24">
+        <svg class="fc-nav-separador" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M9 6l6 6-6 6"/>
         </svg>
 
-        <span class="fc-nav-actual">
+        <span class="fc-nav-actual" aria-current="page">
             {{ actual }}
         </span>
-
     </nav>
 </template>
 
 <style scoped>
-
 .fc-navegacion-modulo {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
     gap: 9px;
     position: relative;
+    min-width: 0;
+    max-width: 100%;
     font-family: inherit;
     font-size: calc(13px * var(--fc-font-scale, 1));
     color: var(--fc-primary);
@@ -210,24 +201,28 @@ onBeforeUnmount(() => {
 .fc-nav-inicio {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     color: var(--fc-accent);
     padding: 5px;
     border-radius: 4px;
     text-decoration: none;
+    flex-shrink: 0;
 }
 
 .fc-nav-inicio:hover {
-    background: white;
+    background: var(--fc-white);
 }
 
 .fc-nav-separador {
-    color: #94a3b8;
+    color: #94A3B8;
     width: 12px !important;
     height: 12px !important;
 }
 
 .fc-nav-grupo {
     position: relative;
+    min-width: 0;
+    max-width: 100%;
 }
 
 .fc-nav-seccion {
@@ -243,11 +238,18 @@ onBeforeUnmount(() => {
     font-size: inherit;
     font-weight: 700;
     cursor: pointer;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+.fc-nav-seccion span {
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .fc-nav-seccion:hover,
 .fc-nav-seccion[aria-expanded="true"] {
-    background: white;
+    background: var(--fc-white);
     border-color: var(--fc-border);
 }
 
@@ -260,8 +262,10 @@ onBeforeUnmount(() => {
 }
 
 .fc-nav-actual {
-    color: #64748b;
+    color: #64748B;
     font-weight: 500;
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .fc-nav-desplegable {
@@ -270,10 +274,12 @@ onBeforeUnmount(() => {
     left: 0;
     width: 295px;
     max-width: calc(100vw - 48px);
+    max-height: 55vh;
+    overflow-y: auto;
     z-index: 30;
     padding: 8px;
     box-sizing: border-box;
-    background: white;
+    background: var(--fc-white);
     border: 1px solid var(--fc-border);
     border-radius: 9px;
     box-shadow: 0 10px 30px rgba(15, 23, 42, .12);
@@ -281,7 +287,7 @@ onBeforeUnmount(() => {
 
 .fc-nav-etiqueta {
     padding: 12px 10px;
-    color: #64748b;
+    color: #64748B;
     font-size: 10px;
     font-weight: 800;
     letter-spacing: .6px;
@@ -322,6 +328,8 @@ onBeforeUnmount(() => {
 
 .fc-nav-nombre {
     flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .fc-nav-pie {
@@ -348,10 +356,52 @@ onBeforeUnmount(() => {
     outline-offset: 2px;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 650px) {
+    .fc-navegacion-modulo {
+        width: 100%;
+        gap: 6px;
+        margin: 0;
+        font-size: 12px;
+    }
+
+    .fc-nav-inicio {
+        min-width: 36px;
+        min-height: 44px;
+    }
+
+    .fc-nav-grupo {
+        position: static;
+    }
+
+    .fc-nav-seccion {
+        min-height: 44px;
+        padding: 7px;
+        gap: 5px;
+    }
+
     .fc-nav-desplegable {
-        left: -25px;
-        width: 250px;
+        position: absolute;
+        top: calc(100% + 6px);
+        left: 0;
+        right: 0;
+        width: 100%;
+        max-width: 100%;
+        max-height: 50vh;
+    }
+
+    .fc-nav-opcion {
+        font-size: 12px;
+    }
+}
+
+@media (max-width: 360px) {
+    .fc-navegacion-modulo {
+        gap: 4px;
+        font-size: 11px;
+    }
+
+    .fc-nav-seccion {
+        padding: 5px;
     }
 }
 
@@ -362,5 +412,4 @@ onBeforeUnmount(() => {
         transition: none;
     }
 }
-
 </style>

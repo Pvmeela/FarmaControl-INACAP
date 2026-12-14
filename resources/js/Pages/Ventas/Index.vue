@@ -13,6 +13,7 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3'
 import FarmaLayout from '../../Layouts/FarmaLayout.vue'
 
 const props = defineProps({
+    cajaAbierta: { type: Boolean, default: false },
     beneficios: {
         type: Array,
         default: () => [],
@@ -533,11 +534,11 @@ const totalPesos = computed(() =>
 )
 
 const netoPesos = computed(() =>
-    netoCentavos.value / 100
+    Math.round(netoCentavos.value / 100)
 )
 
 const ivaPesos = computed(() =>
-    (totalFinalCentavos.value - netoCentavos.value) / 100
+    Math.round(totalFinalCentavos.value / 100) - netoPesos.value
 )
 
 const itemsSeleccionados = computed(() =>
@@ -565,6 +566,7 @@ const unidadesSeleccionadas = computed(() =>
 // VALIDACIÓN DE VENTA
 
 const ventaValida = computed(() =>
+    props.cajaAbierta &&
 
     ['efectivo', 'debito', 'credito'].includes(form.medio_pago) &&
 
@@ -807,6 +809,7 @@ function verComprobante(venta) {
 }
 
 async function irFormulario() {
+    if (!props.cajaAbierta) return
     mostrarFormulario.value = true
     await nextTick()
 
@@ -983,6 +986,7 @@ function dineroEfectivo(centavos) {
                     type="button"
                     class="boton-principal boton-nueva-venta"
                     @click="irFormulario"
+                    :disabled="!cajaAbierta"
                 >
                     <svg viewBox="0 0 24 24">
                         <path :d="iconos.agregar" />
@@ -992,6 +996,9 @@ function dineroEfectivo(centavos) {
                 </button>
             </div>
 </EncabezadoModulo>
+<AlertaModulo v-if="!cajaAbierta" tipo="warning" titulo="Caja cerrada" mensaje="Debes abrir una caja antes de registrar una venta.">
+    <Link href="/caja" class="fc-btn fc-btn-secondary" style="margin-top: 8px; display: inline-flex;">Ir a apertura de caja</Link>
+</AlertaModulo>
 <div class="fc-registro-integrado">
 <form
                 v-if="mostrarFormulario"
@@ -2119,7 +2126,7 @@ function dineroEfectivo(centavos) {
                                 v-if="!ventaValida"
                                 class="ayuda-resumen"
                             >
-                                {{ !form.medio_pago
+                                {{ !cajaAbierta ? 'Debes abrir una caja antes de registrar una venta.' : !form.medio_pago
         ? 'Selecciona un medio de pago.'
         : form.medio_pago === 'efectivo' && !efectivoSuficiente
             ? 'Ingresa un monto recibido suficiente.'
@@ -4312,5 +4319,33 @@ button:disabled {
 .pv-vuelto.insuficiente {
     background: #FEE2E2;
     color: #B91C1C;
+}
+</style>
+
+<style scoped>
+/* Homologación local de secciones de registro. */
+form :is(.separador) {
+    background: var(--fc-light) !important;
+    border-radius: 18px !important;
+    padding: 14px 18px !important;
+    min-width: 0;
+    box-sizing: border-box;
+    flex-wrap: wrap;
+}
+form :is(.separador) h3 {
+    color: #111827 !important;
+    font-size: 16px !important;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+form :is(.separador) p { color: #4B5563 !important; overflow-wrap: anywhere; }
+form :is(p,small,span).error, form .receta-error-campo, form .fc-error-message {
+    color: var(--fc-danger) !important;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+form fieldset { min-width: 0; }
+@media (max-width: 650px) {
+    form :is(.separador) { padding: 12px 14px !important; gap: 8px; }
 }
 </style>

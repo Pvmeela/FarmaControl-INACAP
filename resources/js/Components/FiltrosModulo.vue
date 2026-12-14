@@ -88,6 +88,7 @@ defineEmits(['update:modelValue', 'limpiar'])
 .fc-filtros-buscador {
     position: relative;
     flex: 1 1 260px;
+    min-width: 0;
 }
 .fc-filtros-buscador svg {
     position: absolute;
@@ -101,8 +102,9 @@ defineEmits(['update:modelValue', 'limpiar'])
 }
 .fc-filtros-buscador input {
     width: 100%;
-    min-height: 42px;
-    padding: 10px 14px 10px 42px;
+    min-height: 46px;
+    padding: 11px 15px 11px 42px !important;
+    box-sizing: border-box;
     border: 1px solid var(--fc-border);
     background: white;
     color: #334155;
@@ -146,6 +148,13 @@ defineEmits(['update:modelValue', 'limpiar'])
     }
     .fc-filtros-buscador {
         flex: auto;
+        width: 100%;
+    }
+    .fc-filtros-contenido :deep(select) {
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100%;
+        flex: auto !important;
     }
 }
 </style>

@@ -3796,3 +3796,30 @@ function resolver() {
 }
 .rs-kpi-link { display:block; text-decoration:none; color:inherit; min-width:0; }
 </style>
+<style scoped>
+/* Homologación local de secciones de registro. */
+form :is(.rs-form-section) {
+    background: var(--fc-light) !important;
+    border-radius: 18px !important;
+    padding: 14px 18px !important;
+    min-width: 0;
+    box-sizing: border-box;
+    flex-wrap: wrap;
+}
+form :is(.rs-form-section) h3 {
+    color: #111827 !important;
+    font-size: 16px !important;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+form :is(.rs-form-section) p { color: #4B5563 !important; overflow-wrap: anywhere; }
+form :is(p,small,span).error, form .receta-error-campo, form .fc-error-message {
+    color: var(--fc-danger) !important;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+form fieldset { min-width: 0; }
+@media (max-width: 650px) {
+    form :is(.rs-form-section) { padding: 12px 14px !important; gap: 8px; }
+}
+</style>

@@ -57,6 +57,7 @@ function pausar(id) {
 function mostrar(mensaje, tipo = 'success', titulo = '') {
     if (typeof mensaje !== 'string' || !mensaje.trim()) return
 
+    if (tipo === 'error') tipo = 'danger'
     if (!Object.hasOwn(titulos, tipo)) tipo = 'info'
 
     if (notificaciones.value.some(
@@ -89,6 +90,7 @@ function recibirFlash(flash = {}) {
     mostrar(flash.error, 'danger')
     mostrar(flash.warning, 'warning')
     mostrar(flash.message, 'info')
+    mostrar(flash.info, 'info')
 }
 
 function recibirLocal(evento) {
@@ -212,23 +214,24 @@ onUnmounted(() => {
 }
 
 .fc-toast {
-    --toast-color: #15803D;
+    --toast-color: var(--fc-success, #166534);
 
     width: fit-content;
     max-width: min(440px, calc(100vw - 32px));
     background: #FFFFFF;
     border: 1px solid #E2E8F0;
-    border-radius: 999px;
+    border-radius: 12px;
+    border-left: 3px solid var(--toast-color);
     box-shadow: 0 4px 18px rgba(15, 23, 42, .10);
     pointer-events: auto;
 }
 
 .fc-toast--warning {
-    --toast-color: #C2410C;
+    --toast-color: var(--fc-warning, #92400E);
 }
 
 .fc-toast--danger {
-    --toast-color: #B91C1C;
+    --toast-color: var(--fc-danger, #B91C1C);
 }
 
 .fc-toast--info {
@@ -277,8 +280,8 @@ onUnmounted(() => {
     display: grid;
     place-items: center;
     flex-shrink: 0;
-    width: 22px;
-    height: 22px;
+    width: 32px;
+    height: 32px;
     padding: 0;
     background: transparent;
     border: 0;

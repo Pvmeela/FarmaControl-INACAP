@@ -93,20 +93,20 @@ defineEmits(['ver', 'editar', 'cambiar-estado'])
     color: white;
 }
 .fc-accion--danger {
-    background: #FEF2F2;
-    border-color: #FECACA;
-    color: #B91C1C;
+    background: var(--fc-danger-light);
+    border-color: var(--fc-danger-border);
+    color: var(--fc-danger);
 }
 .fc-accion--danger:hover:not(:disabled) {
-    background: #B91C1C;
+    background: var(--fc-danger);
 }
 .fc-accion--success {
-    background: #F0FDF4;
-    border-color: #BBF7D0;
-    color: #15803D;
+    background: var(--fc-success-light);
+    border-color: var(--fc-success-border);
+    color: var(--fc-success);
 }
 .fc-accion--success:hover:not(:disabled) {
-    background: #15803D;
+    background: var(--fc-success);
 }
 .fc-accion:disabled {
     opacity: .45;

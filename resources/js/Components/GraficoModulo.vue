@@ -894,8 +894,8 @@ button.gc-barra-fila:focus-visible {
         border-bottom: 1px solid var(--fc-border) !important;
         background: var(--fc-light) !important;
         align-items: center !important;
-        margin: -18px -18px 0 !important;
-        padding: 20px 24px !important;
+        margin: -15px -15px 0 !important;
+        padding: 16px !important;
     }
 
     .fc-grafico-compartido {
@@ -917,10 +917,6 @@ button.gc-barra-fila:focus-visible {
         height: 175px;
     }
 
-    .gc-encabezado {
-        margin: -15px -15px 0 !important;
-        padding: 16px !important;
-    }
 }
 
 @media (prefers-reduced-motion: reduce) {

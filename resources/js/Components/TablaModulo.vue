@@ -39,6 +39,7 @@ defineProps({
 .fc-tabla-compartida {
     width: 100%;
     min-width: 0;
+    max-width: 100%;
     overflow-x: auto;
     background: var(--fc-white);
     border: 1px solid var(--fc-border);

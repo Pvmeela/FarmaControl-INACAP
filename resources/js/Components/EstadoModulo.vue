@@ -46,16 +46,16 @@ defineProps({
     color: var(--fc-primary);
 }
 .fc-estado--success {
-    background: #DCFCE7;
-    color: #166534;
+    background: var(--fc-success-light);
+    color: var(--fc-success);
 }
 .fc-estado--warning {
-    background: #FFEDD5;
-    color: #9A3412;
+    background: var(--fc-warning-light);
+    color: var(--fc-warning);
 }
 .fc-estado--danger {
-    background: #FEE2E2;
-    color: #991B1B;
+    background: var(--fc-danger-light);
+    color: var(--fc-danger);
 }
 .fc-estado--neutral {
     background: #F1F5F9;

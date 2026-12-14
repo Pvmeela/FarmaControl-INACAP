@@ -69,6 +69,13 @@
             letter-spacing: -1px;
         }
 
+        .logo-farma {
+            width: 34px;
+            height: 34px;
+            vertical-align: middle;
+            margin-right: 6px;
+        }
+
         .descripcion {
             font-size: 9px;
             color: #64748b;
@@ -428,6 +435,9 @@
         <tr>
             <td>
                 <div class="marca">
+                    @if (is_file(public_path('images/logo-farmacontrol-comprobante.png')))
+                        <img class="logo-farma" alt="FarmaControl" src="data:image/png;base64,{{ base64_encode(file_get_contents(public_path('images/logo-farmacontrol-comprobante.png'))) }}">
+                    @endif
                     FarmaControl
                 </div>
 

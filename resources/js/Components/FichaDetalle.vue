@@ -196,8 +196,10 @@ function cancelar(evento) {
     background: var(--fc-hover);
 }
 @media (max-width: 640px) {
-    .fc-ficha-encabezado,
     .fc-ficha-cuerpo {
+        padding: 16px;
+    }
+    .fc-ficha-encabezado {
         padding: 16px;
         background: var(--fc-light) !important;
         background-image: none !important;
