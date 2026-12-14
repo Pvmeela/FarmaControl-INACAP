@@ -38,7 +38,7 @@ const puedeCambiarEntorno = computedEntorno(() => {
 import MarcaAcademica from '@/Components/MarcaAcademica.vue'
 import FooterInstitucional from '@/Components/FooterInstitucional.vue'
 
-import { computed, ref, onMounted, onUnmounted } from 'vue'
+import { computed, ref, watch, onMounted, onUnmounted } from 'vue'
 import { Link, router, usePage } from '@inertiajs/vue3'
 
 const page = usePage()
@@ -124,7 +124,7 @@ const modulos = [
     {
         nombre: 'Auditoría y trazabilidad',
         ruta: '/auditoria',
-        icono: 'recetas',
+        icono: 'auditoria',
         entornos: ['privada', 'cesfam'],
         roles: rolesGestion,
     },
@@ -137,7 +137,7 @@ const modulos = [
     {
         nombre: 'Medicamentos controlados',
         ruta: '/medicamentos-controlados',
-        icono: 'medicamentos',
+        icono: 'controlados',
         entornos: ['privada', 'cesfam'],
         roles: rolesOperativos,
     },
@@ -234,6 +234,21 @@ nombre: 'Caja diaria',
         entornos: ['cesfam'],
         roles: rolesOperativos,
     },
+
+    {
+        nombre: 'Carro unidosis',
+        ruta: '/carros-unidosis',
+        icono: 'carroClinico',
+        entornos: ['cesfam'],
+        roles: rolesOperativos,
+    },
+    {
+        nombre: 'Reportes',
+        ruta: '/reportes',
+        icono: 'reportes',
+        entornos: ['privada', 'cesfam'],
+        roles: rolesGestion,
+    },
 ]
 
 const modulosVisibles = computed(() =>
@@ -268,6 +283,11 @@ const modulosVisibles = computed(() =>
 // ICONOS
 
 const iconos = {
+    controlados: 'M12 3l8 3v6c0 5-8 9-8 9s-8-4-8-9V6z M9 12l2 2 4-4',
+    auditoria: 'M5 3h14v18H5z M8 7h8 M8 11h8 M8 15h5',
+    carroClinico: 'M4 7h16v13H4z M8 7V3h8v4 M12 10v7 M9 13.5h6',
+
+    reportes: 'M4 3h16v18H4z M8 16v-4 M12 16V8 M16 16v-6',
     caja: 'M3 5h18v14H3z M3 10h18 M7 15h4 M16 15h2',
 
     convenios: 'M3 5h18v14H3z M3 10h18 M7 15h4 M15 15h2',
@@ -298,9 +318,13 @@ function rutaActiva(ruta) {
 }
 
 function alternarMenu() {
-    if (window.innerWidth <= 768) {
+    const esMovil = window.matchMedia('(max-width: 768px)').matches
+
+    if (esMovil) {
+        menuContraido.value = false
         menuMovil.value = !menuMovil.value
     } else {
+        menuMovil.value = false
         menuContraido.value = !menuContraido.value
     }
 }
@@ -327,42 +351,50 @@ function cerrarSesion() {
 
 const categoriasMenu = [
     {
-        id: 'seguridad',
-        titulo: 'SEGURIDAD Y CONTROL',
-        rutas: ['/auditoria'],
-    },
-    {
         id: 'farmaceutica',
-        titulo: 'GESTIÓN FARMACÉUTICA',
-        rutas: ['/medicamentos', '/medicamentos-controlados'],
+        titulo: 'Medicamentos',
+        icono: 'medicamentos',
+        rutas: [
+            '/medicamentos',
+            '/medicamentos-controlados',
+        ],
     },
     {
         id: 'logistica',
-        titulo: 'LOGÍSTICA E INVENTARIO',
+        titulo: 'Inventario',
+        icono: 'inventario',
         rutas: [
             '/lotes',
             '/movimientos',
             '/transferencias',
-            '/reposicion-stock',
         ],
     },
     {
         id: 'abastecimiento',
-        titulo: 'COMPRAS Y ABASTECIMIENTO',
+        titulo: 'Abastecimiento',
+        icono: 'proveedores',
         rutas: [
             '/proveedores',
             '/ordenes-compra',
+            '/reposicion-stock',
         ],
     },
     {
         id: 'comercial',
-        titulo: 'GESTIÓN COMERCIAL',
+        titulo: 'Gestión comercial',
+        icono: 'ventas',
         entornos: ['privada'],
-        rutas: ['/caja', '/ventas', '/convenios', '/recetas'],
+        rutas: [
+            '/caja',
+            '/ventas',
+            '/convenios',
+            '/recetas',
+        ],
     },
     {
         id: 'asistencial',
-        titulo: 'GESTIÓN ASISTENCIAL',
+        titulo: 'Gestión asistencial',
+        icono: 'pacientes',
         entornos: ['cesfam'],
         rutas: [
             '/pacientes',
@@ -373,13 +405,30 @@ const categoriasMenu = [
     },
     {
         id: 'carros',
-        titulo: 'CARROS CLÍNICOS',
+        titulo: 'Carros clínicos',
+        icono: 'dispensaciones',
         entornos: ['cesfam'],
-        rutas: ['/carros-paro'],
+        rutas: [
+            '/carros-paro',
+            '/carros-unidosis',
+        ],
     },
 ]
 
-const gruposCerrados = ref({})
+function recuperarGruposMenu() {
+    try {
+        const datos = JSON.parse(
+            sessionStorage.getItem('fc-grupos-menu') || '{}'
+        )
+
+        return datos && typeof datos === 'object'
+            && !Array.isArray(datos) ? datos : {}
+    } catch {
+        return {}
+    }
+}
+
+const gruposAbiertos = ref(recuperarGruposMenu())
 
 const gruposMenu = computed(() => {
 
@@ -405,7 +454,7 @@ const gruposMenu = computed(() => {
     )
 
     const otros = modulosVisibles.value.filter(
-        modulo => !rutasAsignadas.has(modulo.ruta)
+        modulo => !rutasAsignadas.has(modulo.ruta) && !['/usuarios', '/auditoria', '/reportes'].includes(modulo.ruta)
     )
 
     if (otros.length) {
@@ -421,15 +470,6 @@ const gruposMenu = computed(() => {
     )
 })
 
-function grupoAbierto(id) {
-    return (menuContraido.value && !menuMovil.value) ||
-        !gruposCerrados.value[id]
-}
-
-function alternarGrupo(id) {
-    gruposCerrados.value[id] =
-        !gruposCerrados.value[id]
-}
 
 // FECHA Y HORA DE CHILE
 
@@ -461,7 +501,14 @@ onMounted(() => {
     relojChile.value = new Date()
 
     intervaloRelojChile = setInterval(() => {
-        relojChile.value = new Date()
+        const ahora = new Date()
+
+        if (
+            Math.floor(ahora.getTime() / 60000) !==
+            Math.floor(relojChile.value.getTime() / 60000)
+        ) {
+            relojChile.value = ahora
+        }
     }, 1000)
 })
 
@@ -469,6 +516,73 @@ onUnmounted(() => {
     if (intervaloRelojChile !== null) {
         clearInterval(intervaloRelojChile)
     }
+})
+
+
+function grupoAbierto(id) {
+    if (menuContraido.value && !menuMovil.value) {
+        return true
+    }
+
+    if (
+        Object.prototype.hasOwnProperty.call(
+            gruposAbiertos.value, id
+        )
+    ) {
+        return gruposAbiertos.value[id] === true
+    }
+
+    if (id === 'seguridad' && rutaActiva('/usuarios')) {
+        return true
+    }
+
+    const grupo = gruposMenu.value.find(g => g.id === id)
+
+    return grupo?.modulos.some(
+        m => rutaActiva(m.ruta)
+    ) ?? false
+}
+
+function alternarGrupo(id) {
+    gruposAbiertos.value = {
+        ...gruposAbiertos.value,
+        [id]: !grupoAbierto(id),
+    }
+
+    try {
+        sessionStorage.setItem(
+            'fc-grupos-menu',
+            JSON.stringify(gruposAbiertos.value)
+        )
+    } catch {}
+}
+
+let consultaMenuMovil
+
+function sincronizarMenuResponsivo(evento) {
+    menuMovil.value = false
+
+    if (evento.matches) {
+        menuContraido.value = false
+    }
+}
+
+onMounted(() => {
+    consultaMenuMovil = window.matchMedia(
+        '(max-width: 768px)'
+    )
+
+    consultaMenuMovil.addEventListener(
+        'change',
+        sincronizarMenuResponsivo
+    )
+})
+
+onUnmounted(() => {
+    consultaMenuMovil?.removeEventListener(
+        'change',
+        sincronizarMenuResponsivo
+    )
 })
 
 </script>
@@ -526,19 +640,17 @@ onUnmounted(() => {
 
             <nav class="navegacion">
 
-                <p class="etiqueta-menu">GENERAL</p>
+
 
                 <Link
                     href="/dashboard"
                     class="enlace-menu"
-                    :class="{ activo: rutaActiva('/dashboard') }"
                     title="Panel principal"
-                    @click="cerrarMenus"
+                    @click="menuUsuario = false"
                 >
                     <svg viewBox="0 0 24 24">
                         <path :d="iconos.dashboard" />
                     </svg>
-
                     <span>Panel principal</span>
                 </Link>
 
@@ -547,84 +659,93 @@ onUnmounted(() => {
                     :key="grupo.id"
                 >
                     <button
+                        v-if="grupo.icono"
                         type="button"
-                        class="etiqueta-menu fc-grupo-titulo"
+                        class="enlace-menu fc-menu-grupo"
+                        :title="grupo.titulo"
                         :aria-expanded="grupoAbierto(grupo.id)"
                         :aria-controls="'menu-' + grupo.id"
                         @click="alternarGrupo(grupo.id)"
                     >
+                        <svg viewBox="0 0 24 24">
+                            <path :d="iconos[grupo.icono]" />
+                        </svg>
+
                         <span>{{ grupo.titulo }}</span>
 
                         <svg
                             viewBox="0 0 24 24"
-                            class="fc-grupo-flecha"
-                            :class="{
-                                'fc-grupo-cerrado':
-                                    !grupoAbierto(grupo.id)
-                            }"
+                            class="fc-menu-flecha"
+                            :class="{ abierta: grupoAbierto(grupo.id) }"
                             aria-hidden="true"
                         >
-                            <path d="M6 9l6 6 6-6" />
+                            <path :d="iconos.flecha" />
                         </svg>
                     </button>
 
+
+
                     <div
-                        v-show="grupoAbierto(grupo.id)"
+                        v-show="!grupo.icono || grupoAbierto(grupo.id)"
                         :id="'menu-' + grupo.id"
-                        class="fc-grupo-enlaces"
+                        :class="{ 'fc-menu-submenu': grupo.icono }"
                     >
+
+
                         <Link
                             v-for="modulo in grupo.modulos"
                             :key="modulo.ruta"
                             :href="modulo.ruta"
                             :title="modulo.nombre"
                             class="enlace-menu"
-                            :class="{ activo: rutaActiva(modulo.ruta) }"
-                            @click="cerrarMenus"
+                            @click="menuUsuario = false"
                         >
                             <svg viewBox="0 0 24 24">
                                 <path :d="iconos[modulo.icono]" />
                             </svg>
-
-                            <span>{{ modulo.nombre }}</span>
+                            <span>{{ modulo.ruta === '/medicamentos' ? 'Catálogo de medicamentos' : modulo.nombre }}</span>
                         </Link>
-
-                        <button
-                            v-if="grupo.id === 'carros'"
-                            type="button"
-                            class="enlace-menu carro-pendiente"
-                            title="Carro unidosis: Próximamente"
-                            disabled
-                        >
-                            <svg viewBox="0 0 24 24">
-                                <path :d="iconos.medicamentos" />
-                            </svg>
-
-                            <span>
-                                Carro unidosis
-                                <small>Próximamente</small>
-                            </span>
-                        </button>
                     </div>
                 </template>
 
-                <template v-if="esAdministrador">
-                    <p class="etiqueta-menu">ADMINISTRACIÓN</p>
+                <Link
+                    v-if="esAdministrador"
+                    href="/usuarios"
+                    class="enlace-menu"
+                    :title="menuContraido ? 'Usuarios' : undefined"
+                    @click="menuUsuario = false"
+                >
+                    <svg viewBox="0 0 24 24">
+                        <path :d="iconos.usuarios" />
+                    </svg>
+                    <span>Usuarios</span>
+                </Link>
 
-                    <Link
-                        href="/usuarios"
-                        class="enlace-menu"
-                        :class="{ activo: rutaActiva('/usuarios') }"
-                        title="Usuarios"
-                        @click="cerrarMenus"
-                    >
-                        <svg viewBox="0 0 24 24">
-                            <path :d="iconos.usuarios" />
-                        </svg>
+                <Link
+                    v-if="modulosVisibles.some(m => m.ruta === '/auditoria')"
+                    href="/auditoria"
+                    class="enlace-menu"
+                    :title="menuContraido ? 'Auditoría y trazabilidad' : undefined"
+                    @click="menuUsuario = false"
+                >
+                    <svg viewBox="0 0 24 24">
+                        <path :d="iconos.auditoria" />
+                    </svg>
+                    <span>Auditoría y trazabilidad</span>
+                </Link>
 
-                        <span>Usuarios</span>
-                    </Link>
-                </template>
+                <Link
+                    v-if="modulosVisibles.some(m => m.ruta === '/reportes')"
+                    href="/reportes"
+                    class="enlace-menu"
+                    :title="menuContraido ? 'Reportes' : undefined"
+                    @click="menuUsuario = false"
+                >
+                    <svg viewBox="0 0 24 24">
+                        <path :d="iconos.reportes" />
+                    </svg>
+                    <span>Reportes</span>
+                </Link>
 
             </nav>
 
@@ -794,88 +915,576 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
-.farma-layout { --ancho-sidebar: 252px; min-height: 100vh; background: var(--fc-background); color: var(--fc-text); font-family: var(--fc-font); }
-.farma-layout.menu-contraido { --ancho-sidebar: 76px; }
-.sidebar { position: fixed; inset: 0 auto 0 0; z-index: 40; width: var(--ancho-sidebar); display: flex; flex-direction: column; background: var(--fc-sidebar); color: var(--fc-sidebar-texto); border-right: 1px solid var(--fc-border); overflow: hidden; transition: width .2s ease; }
-.marca { display: flex; align-items: center; gap: 12px; padding: 24px 18px; color: inherit; text-decoration: none; }
-.marca-icono { width: 44px; height: 44px; flex-shrink: 0; }
-.marca-icono img { width: 100%; height: 100%; object-fit: contain; }
-.texto-marca, .texto-entorno, .datos-perfil, .nota-academica, .informacion-perfil { display: flex; flex-direction: column; gap: 3px; }
-.texto-marca strong { font-size: 20px; font-weight: 700; }
-.texto-marca span, .texto-entorno span, .nota-academica span { font-size: 11px; color: var(--fc-sidebar-detalle); }
-.entorno-sidebar { display: flex; align-items: center; gap: 12px; margin: 0 14px 14px; padding: 12px; background: #ffffff80; border: 1px solid var(--fc-border); border-radius: 10px; }
-.punto-entorno { width: 9px; height: 9px; flex-shrink: 0; border-radius: 50%; background: var(--fc-accent); box-shadow: 0 0 0 4px var(--fc-sidebar-activo); }
-.texto-entorno small { font-size: 10px; color: var(--fc-sidebar-detalle); }
-.texto-entorno strong { font-size: 13px; }
-.navegacion { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 0 12px 14px; scrollbar-width: thin; scrollbar-color: var(--fc-decoracion) transparent; }
-.etiqueta-menu { margin: 16px 8px 7px; color: var(--fc-sidebar-texto); font-size: 10px; font-weight: 700; letter-spacing: .4px; }
-.fc-grupo-titulo { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: calc(100% - 16px); padding: 10px 0 4px; border-top: 1px solid var(--fc-decoracion); text-align: left; }
-.fc-grupo-flecha { width: 13px; height: 13px; transition: transform .2s ease; }
-.fc-grupo-cerrado { transform: rotate(-90deg); }
-.fc-grupo-enlaces { display: flex; flex-direction: column; }
-.enlace-menu { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 40px; padding: 9px 11px; margin-bottom: 3px; border-radius: 8px; color: var(--fc-sidebar-texto); font-size: 13px; text-align: left; text-decoration: none; }
-.enlace-menu svg, .boton-menu svg, .flecha-perfil, .fc-grupo-flecha { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
-.enlace-menu svg, .boton-menu svg { width: 19px; height: 19px; }
-.enlace-menu:hover { background: var(--fc-sidebar-hover); }
-.enlace-menu.activo { background: var(--fc-sidebar-activo); box-shadow: inset 3px 0 var(--fc-accent); font-weight: 700; }
-.sidebar-inferior { padding: 12px; border-top: 1px solid var(--fc-decoracion); }
-.boton-salir { color: var(--fc-danger); }
-.boton-salir:hover { background: var(--fc-danger-light); }
-.nota-academica { margin: 10px 8px 0; font-size: 11px; }
-.carro-pendiente, .carro-pendiente:hover { opacity: .55; background: transparent; cursor: not-allowed; }
-.carro-pendiente small { display: block; font-size: 10px; }
-.area-principal { display: flex; flex-direction: column; min-height: 100vh; min-width: 0; margin-left: var(--ancho-sidebar); transition: margin-left .2s ease; }
-.barra-superior { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 76px; padding: 12px 28px; background: white; border-bottom: 1px solid var(--fc-border); }
-.barra-izquierda, .barra-derecha { display: flex; align-items: center; gap: 16px; min-width: 0; }
-.boton-menu { display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid var(--fc-border); border-radius: 8px; color: var(--fc-primary); flex-shrink: 0; }
-.boton-menu:hover { background: var(--fc-light); }
-.ruta-navegacion { display: flex; align-items: center; gap: 9px; color: var(--fc-muted); font-size: 13px; }
-.ruta-navegacion strong { color: var(--fc-heading); }
-.fc-reloj-header { display: flex; flex-direction: column; align-items: flex-end; color: var(--fc-primary); font-size: 13px; text-align: right; }
-.fc-reloj-header span { color: var(--fc-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
-.fc-reloj-header, .logo-institucional { padding-right: 16px; border-right: 1px solid var(--fc-border); }
-.logo-institucional { flex-shrink: 0; }
-.logo-institucional img { width: 105px; height: auto; object-fit: contain; }
-.logo-alternativo { color: #E30613; font-weight: 900; }
-.perfil { position: relative; flex-shrink: 0; }
-.boton-perfil { display: flex; align-items: center; gap: 10px; text-align: left; }
-.avatar { display: grid; place-items: center; width: 39px; height: 39px; border-radius: 10px; background: var(--fc-light); color: var(--fc-primary); font-weight: 700; }
-.datos-perfil strong { font-size: 13px; }
-.datos-perfil span { font-size: 11px; color: var(--fc-muted); }
-.flecha-perfil { width: 15px; height: 15px; }
-.menu-perfil { position: absolute; right: 0; top: calc(100% + 14px); width: 245px; padding: 7px; background: white; border: 1px solid var(--fc-border); border-radius: 12px; box-shadow: var(--fc-shadow-hover); }
-.informacion-perfil { padding: 12px; border-bottom: 1px solid var(--fc-border); overflow-wrap: anywhere; }
-.informacion-perfil span { font-size: 12px; color: var(--fc-muted); }
-.menu-perfil a, .menu-perfil button { display: block; width: 100%; padding: 10px 12px; border-radius: 7px; font-size: 13px; text-align: left; }
-.menu-perfil a:hover, .menu-perfil button:hover { background: var(--fc-light); }
-.menu-perfil button { color: var(--fc-danger); }
-.contenido-principal { flex: 1; width: 100%; max-width: 1600px; min-width: 0; margin: 0 auto; padding: 26px 28px 95px; }
-.encabezado-pagina { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin-bottom: 24px; padding-bottom: 18px; border-bottom: 1px solid var(--fc-border); }
-.encabezado-pagina h1 { color: var(--fc-heading); font-size: var(--fc-font-title); font-weight: 700; }
-.encabezado-pagina p { color: var(--fc-muted); margin-top: 6px; }
-.fondo-movil { display: none; }
-.v-enter-active, .v-leave-active { transition: opacity .18s ease; }
-.v-enter-from, .v-leave-to { opacity: 0; }
+
+/* ==================================================
+   ESTRUCTURA GENERAL
+   ================================================== */
+
+.farma-layout {
+    --ancho-sidebar: 252px;
+    --fc-menu-activo: #294E82;
+    --fc-menu-linea: #507DB550;
+
+    min-height: 100vh;
+    background: var(--fc-background);
+    color: var(--fc-text);
+    font-family: var(--fc-font);
+}
+
+.farma-layout[data-entorno="cesfam"] {
+    --fc-menu-activo: #594475;
+    --fc-menu-linea: #8570B550;
+}
+
+.farma-layout.menu-contraido {
+    --ancho-sidebar: 76px;
+}
+
+/* ==================================================
+   MENU LATERAL
+   ================================================== */
+
+.sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 40;
+    width: var(--ancho-sidebar);
+    display: flex;
+    flex-direction: column;
+    background: var(--fc-sidebar);
+    color: var(--fc-sidebar-texto);
+    border-right: 1px solid var(--fc-border);
+    overflow: hidden;
+}
+
+.marca {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    gap: 12px;
+    padding: 22px 17px;
+    color: inherit;
+    text-decoration: none;
+}
+
+.marca-icono {
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+}
+
+.marca-icono img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.texto-marca,
+.texto-entorno,
+.datos-perfil,
+.nota-academica,
+.informacion-perfil {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.texto-marca strong {
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.texto-marca span,
+.texto-entorno span,
+.nota-academica span {
+    font-size: 11px;
+    color: var(--fc-sidebar-detalle);
+}
+
+/* Entorno actual */
+
+.entorno-sidebar {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    gap: 12px;
+    margin: 0 13px 14px;
+    padding: 12px;
+    background: #FFFFFF85;
+    border: 1px solid var(--fc-border);
+    border-radius: 12px;
+}
+
+.punto-entorno {
+    width: 9px;
+    height: 9px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--fc-accent);
+    box-shadow: 0 0 0 4px var(--fc-sidebar-activo);
+}
+
+.texto-entorno small {
+    font-size: 10px;
+    color: var(--fc-sidebar-detalle);
+}
+
+.texto-entorno strong {
+    font-size: 13px;
+}
+
+/* Navegacion */
+
+.navegacion {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 0 12px 12px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--fc-decoracion) transparent;
+    scroll-behavior: auto;
+    overflow-anchor: none;
+}
+
+.etiqueta-menu {
+    margin: 17px 9px 7px;
+    color: var(--fc-sidebar-texto);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .5px;
+}
+
+.enlace-menu {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 42px;
+    padding: 9px 11px;
+    margin: 0 0 3px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--fc-sidebar-texto);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.35;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.enlace-menu svg,
+.boton-menu svg,
+.flecha-perfil {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex-shrink: 0;
+}
+
+.enlace-menu svg,
+.boton-menu svg {
+    width: 19px;
+    height: 19px;
+}
+
+.enlace-menu:hover {
+    background: #FFFFFF70;
+}
+
+
+
+.enlace-menu:focus-visible,
+.boton-menu:focus-visible {
+    outline: 2px solid var(--fc-menu-activo);
+    outline-offset: -2px;
+}
+
+/* Categorias desplegables */
+
+.fc-menu-grupo {
+    min-height: 42px;
+    margin: 0 0 3px;
+    font-weight: 600;
+}
+
+.fc-menu-grupo span {
+    flex: 1;
+    min-width: 0;
+}
+
+.fc-menu-grupo .fc-menu-flecha {
+    width: 14px;
+    height: 14px;
+    margin-left: auto;
+}
+
+.fc-menu-flecha.abierta {
+    transform: rotate(180deg);
+}
+
+.fc-menu-submenu {
+    margin: 2px 0 8px 20px;
+    padding: 2px 0 2px 9px;
+    border-left: 1px solid var(--fc-menu-linea);
+}
+
+.fc-menu-submenu .enlace-menu {
+    min-height: 38px;
+    padding: 8px 9px;
+    font-size: 13px;
+    gap: 9px;
+
+    font-weight: 500;
+}
+
+.fc-menu-submenu .enlace-menu svg {
+    width: 16px;
+    height: 16px;
+}
+
+/* Acciones inferiores */
+
+.sidebar-inferior {
+    flex-shrink: 0;
+    padding: 10px 12px 12px;
+    background: #FFFFFF20;
+    border-top: 1px solid var(--fc-menu-linea);
+}
+
+.boton-salir {
+    color: var(--fc-danger);
+}
+
+.boton-salir:hover {
+    background: var(--fc-danger-light);
+}
+
+.boton-salir:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+}
+
+.nota-academica {
+    margin: 10px 10px 2px;
+    padding-top: 10px;
+    border-top: 1px solid var(--fc-menu-linea);
+    font-size: 11px;
+}
+
+/* ==================================================
+   AREA PRINCIPAL
+   ================================================== */
+
+.area-principal {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-width: 0;
+    margin-left: var(--ancho-sidebar);
+}
+
+.contenido-principal {
+    flex: 1;
+    width: 100%;
+    max-width: 1600px;
+    min-width: 0;
+    margin: 0 auto;
+    padding: 26px 28px 95px;
+}
+
+/* ==================================================
+   BARRA SUPERIOR
+   ================================================== */
+
+.barra-superior {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    min-height: 76px;
+    padding: 12px 28px;
+    background: white;
+    border-bottom: 1px solid var(--fc-border);
+}
+
+.barra-izquierda,
+.barra-derecha {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+}
+
+.boton-menu {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    border: 1px solid var(--fc-border);
+    border-radius: 8px;
+    color: var(--fc-primary);
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.boton-menu:hover {
+    background: var(--fc-light);
+}
+
+.ruta-navegacion {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: var(--fc-muted);
+    font-size: 13px;
+}
+
+.ruta-navegacion strong {
+    color: var(--fc-heading);
+}
+
+/* Fecha y hora */
+
+.fc-reloj-header {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    color: var(--fc-primary);
+    font-size: 13px;
+    text-align: right;
+}
+
+.fc-reloj-header span {
+    color: var(--fc-muted);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+.fc-reloj-header,
+.logo-institucional {
+    padding-right: 16px;
+    border-right: 1px solid var(--fc-border);
+}
+
+/* Logo institucional */
+
+.logo-institucional {
+    flex-shrink: 0;
+}
+
+.logo-institucional img {
+    width: 105px;
+    height: auto;
+    object-fit: contain;
+}
+
+.logo-alternativo {
+    color: #E30613;
+    font-weight: 900;
+}
+
+/* Perfil */
+
+.perfil {
+    position: relative;
+    flex-shrink: 0;
+}
+
+.boton-perfil {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.avatar {
+    display: grid;
+    place-items: center;
+    width: 39px;
+    height: 39px;
+    border-radius: 10px;
+    background: var(--fc-light);
+    color: var(--fc-primary);
+    font-weight: 700;
+}
+
+.datos-perfil strong {
+    font-size: 13px;
+}
+
+.datos-perfil span {
+    font-size: 11px;
+    color: var(--fc-muted);
+}
+
+.flecha-perfil {
+    width: 15px;
+    height: 15px;
+}
+
+.menu-perfil {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 14px);
+    width: 245px;
+    padding: 7px;
+    background: white;
+    border: 1px solid var(--fc-border);
+    border-radius: 12px;
+    box-shadow: var(--fc-shadow-hover);
+}
+
+.informacion-perfil {
+    padding: 12px;
+    border-bottom: 1px solid var(--fc-border);
+    overflow-wrap: anywhere;
+}
+
+.informacion-perfil span {
+    font-size: 12px;
+    color: var(--fc-muted);
+}
+
+.menu-perfil a,
+.menu-perfil button {
+    display: block;
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 7px;
+    font-size: 13px;
+    text-align: left;
+}
+
+.menu-perfil a:hover,
+.menu-perfil button:hover {
+    background: var(--fc-light);
+}
+
+.menu-perfil button {
+    color: var(--fc-danger);
+}
+
+.fondo-movil {
+    display: none;
+}
+
+/* ==================================================
+   ESCRITORIO: MENU CONTRAIDO
+   ================================================== */
+
 @media (min-width: 769px) {
-    .menu-contraido :is(.texto-marca, .texto-entorno, .enlace-menu span, .etiqueta-menu, .nota-academica) { display: none; }
-    .menu-contraido :is(.marca, .entorno-sidebar, .enlace-menu) { justify-content: center; padding-inline: 5px; }
-    .menu-contraido .fc-grupo-enlaces { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--fc-decoracion); }
+
+    .menu-contraido :is(
+        .texto-marca,
+        .texto-entorno,
+        .enlace-menu span,
+        .etiqueta-menu,
+        .nota-academica,
+        .fc-menu-grupo
+    ) {
+        display: none;
+    }
+
+    .menu-contraido :is(
+        .marca,
+        .entorno-sidebar,
+        .enlace-menu
+    ) {
+        justify-content: center;
+        padding-inline: 5px;
+    }
+
+    .menu-contraido .fc-menu-submenu {
+        margin: 4px 0;
+        padding: 4px 0;
+        border: 0;
+    }
 }
-@media (max-width: 1200px) { .ruta-navegacion { display: none; } }
+
+@media (max-width: 1200px) {
+    .ruta-navegacion {
+        display: none;
+    }
+}
+
+/* ==================================================
+   DISPOSITIVOS MOVILES
+   ================================================== */
+
 @media (max-width: 768px) {
-    .sidebar { width: 252px; transform: translateX(-100%); visibility: hidden; transition: transform .2s ease, visibility .2s; }
-    .menu-movil-abierto .sidebar { transform: translateX(0); visibility: visible; }
-    .area-principal { margin-left: 0; }
-    .fondo-movil { display: block; position: fixed; inset: 0; z-index: 35; background: #0f172a80; }
-    .barra-superior { padding: 12px; gap: 8px; }
-    .barra-derecha { gap: 8px; }
-    .fc-reloj-header { font-size: 11px; }
-    .fc-reloj-header, .logo-institucional { padding-right: 8px; }
-    .logo-institucional img { width: 80px; }
-    .datos-perfil, .flecha-perfil { display: none; }
-    .contenido-principal { padding: 20px 16px 95px; }
+
+    .sidebar {
+        display: none;
+        width: min(280px, 88vw);
+    }
+
+    .menu-movil-abierto .sidebar {
+        display: flex;
+    }
+
+    .area-principal {
+        margin-left: 0;
+    }
+
+    .fondo-movil {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 35;
+        border: 0;
+        background: #0F172A80;
+    }
+
+    .barra-superior {
+        padding: 12px;
+        gap: 8px;
+    }
+
+    .barra-derecha {
+        gap: 8px;
+    }
+
+    .fc-reloj-header {
+        font-size: 11px;
+    }
+
+    .fc-reloj-header,
+    .logo-institucional {
+        padding-right: 8px;
+    }
+
+    .logo-institucional img {
+        width: 80px;
+    }
+
+    .datos-perfil,
+    .flecha-perfil {
+        display: none;
+    }
+
+    .contenido-principal {
+        padding: 20px 16px 95px;
+    }
 }
-@media (prefers-reduced-motion: reduce) { .sidebar, .area-principal, .fc-grupo-flecha, .v-enter-active, .v-leave-active { transition: none; } }
+
+@media (max-width: 480px) {
+    .fc-reloj-header {
+        display: none;
+    }
+}
+
 </style>
 
 <style>

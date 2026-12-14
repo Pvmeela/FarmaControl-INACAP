@@ -5,6 +5,7 @@ import FarmaLayout from '@/Layouts/FarmaLayout.vue'
 import EncabezadoModulo from '@/Components/EncabezadoModulo.vue'
 import IndicadorModulo from '@/Components/IndicadorModulo.vue'
 import GraficoModulo from '@/Components/GraficoModulo.vue'
+import FichaDetalle from '@/Components/FichaDetalle.vue'
 
 const props = defineProps({
     entorno: String,
@@ -354,71 +355,98 @@ function codigo(id) {
                 </div>
             </section>
 
-            <div v-if="seleccionado" class="panel detalle">
-                <header class="cabecera">
-                    <div class="titulo-panel">
-                        <h2>Detalle de actividad</h2>
-                        <p>{{ codigo(seleccionado.id) }}</p>
+
+            <FichaDetalle
+                :abierto="!!seleccionado"
+                titulo="Detalle de actividad"
+                descripcion="Información y trazabilidad de la operación registrada."
+                :codigo="seleccionado ? codigo(seleccionado.id) : ''"
+                ancho="820px"
+                @cerrar="seleccionado = null"
+            >
+                <div v-if="seleccionado">
+
+                    <div class="resumen-detalle">
+                        <div>
+                            <strong>Resultado de la operación</strong>
+                            <p>{{ seleccionado.accion }}</p>
+                        </div>
+
+                        <span
+                            class="estado"
+                            :class="seleccionado.resultado"
+                        >
+                            {{ resultados[seleccionado.resultado] }}
+                        </span>
                     </div>
 
-                    <button
-                        type="button"
-                        @click="seleccionado = null"
-                    >Cerrar</button>
-                </header>
+                    <div class="datos-detalle">
 
-                <div class="datos-detalle">
-                    <div>
-                        <small>Usuario</small>
-                        <strong>{{ seleccionado.usuario || 'Sin identificar' }}</strong>
+                        <div>
+                            <small>Usuario</small>
+                            <strong>{{ seleccionado.usuario || 'Sin identificar' }}</strong>
+                        </div>
+
+                        <div>
+                            <small>Rol registrado</small>
+                            <strong>{{ seleccionado.rol || 'Sin rol' }}</strong>
+                        </div>
+
+                        <div>
+                            <small>Entorno</small>
+                            <strong>{{
+                                seleccionado.entorno === 'cesfam'
+                                    ? 'Farmacia Asistencial CESFAM'
+                                    : seleccionado.entorno === 'privada'
+                                        ? 'Farmacia Privada'
+                                        : 'Sin entorno'
+                            }}</strong>
+                        </div>
+
+                        <div>
+                            <small>Fecha y hora</small>
+                            <strong>{{ fecha(seleccionado.created_at) }}</strong>
+                        </div>
+
+                        <div>
+                            <small>Módulo</small>
+                            <strong>{{ seleccionado.modulo }}</strong>
+                        </div>
+
+                        <div>
+                            <small>Acción realizada</small>
+                            <strong>{{ seleccionado.accion }}</strong>
+                        </div>
+
+                        <div>
+                            <small>Método HTTP</small>
+                            <strong>{{ seleccionado.metodo }}</strong>
+                        </div>
+
+                        <div>
+                            <small>Código de respuesta</small>
+                            <strong>{{ seleccionado.codigo_respuesta }}</strong>
+                        </div>
+
+                        <div>
+                            <small>Operación sensible</small>
+                            <strong>{{ seleccionado.sensible ? 'Sí' : 'No' }}</strong>
+                        </div>
+
+                        <div class="ruta-detalle">
+                            <small>Ruta de operación</small>
+                            <strong>{{ seleccionado.ruta }}</strong>
+                        </div>
+
                     </div>
 
-                    <div>
-                        <small>Rol registrado</small>
-                        <strong>{{ seleccionado.rol || 'Sin rol' }}</strong>
+                    <div class="aviso-detalle">
+                        Registro de trazabilidad del sistema.
+                        Uso exclusivamente académico de INACAP.
                     </div>
 
-                    <div>
-                        <small>Fecha y hora</small>
-                        <strong>{{ fecha(seleccionado.created_at) }}</strong>
-                    </div>
-
-                    <div>
-                        <small>Módulo</small>
-                        <strong>{{ seleccionado.modulo }}</strong>
-                    </div>
-
-                    <div>
-                        <small>Acción</small>
-                        <strong>{{ seleccionado.accion }}</strong>
-                    </div>
-
-                    <div>
-                        <small>Resultado</small>
-                        <strong>{{ resultados[seleccionado.resultado] }}</strong>
-                    </div>
-
-                    <div>
-                        <small>Método HTTP</small>
-                        <strong>{{ seleccionado.metodo }}</strong>
-                    </div>
-
-                    <div>
-                        <small>Código de respuesta</small>
-                        <strong>{{ seleccionado.codigo_respuesta }}</strong>
-                    </div>
-
-                    <div>
-                        <small>Ruta de operación</small>
-                        <strong>{{ seleccionado.ruta }}</strong>
-                    </div>
-
-                    <div>
-                        <small>Operación sensible</small>
-                        <strong>{{ seleccionado.sensible ? 'Sí' : 'No' }}</strong>
-                    </div>
                 </div>
-            </div>
+            </FichaDetalle>
 
             <div class="aviso">
                 <strong>Registro de trazabilidad académica</strong>
@@ -694,15 +722,41 @@ tbody tr:hover {
     color: #4B5563;
 }
 
+
+.resumen-detalle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+    padding: 16px;
+    border-radius: 12px;
+    background: var(--pastel);
+    margin-bottom: 18px;
+}
+
+.resumen-detalle strong {
+    font-size: 14px;
+    color: #111827;
+}
+
+.resumen-detalle p {
+    margin-top: 5px;
+    font-size: 13px;
+    color: #4B5563;
+}
+
 .datos-detalle {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 14px;
-    padding: 22px;
+    gap: 12px;
+    padding: 0;
 }
 
 .datos-detalle > div {
+    min-width: 0;
     padding: 14px;
+    background: var(--fondo);
     border: 1px solid var(--borde);
     border-radius: 12px;
     overflow-wrap: anywhere;
@@ -711,11 +765,28 @@ tbody tr:hover {
 .datos-detalle small {
     display: block;
     color: #4B5563;
-    margin-bottom: 6px;
+    font-size: 12px;
+    margin-bottom: 7px;
 }
 
 .datos-detalle strong {
     font-size: 13px;
+    color: #1F2937;
+    font-weight: 700;
+}
+
+.ruta-detalle {
+    grid-column: 1 / -1;
+}
+
+.aviso-detalle {
+    margin-top: 18px;
+    padding: 13px 15px;
+    border-left: 3px solid var(--principal);
+    background: var(--fondo);
+    border-radius: 8px;
+    font-size: 12px;
+    color: #4B5563;
 }
 
 .aviso {

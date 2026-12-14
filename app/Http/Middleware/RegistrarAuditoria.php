@@ -38,6 +38,7 @@ class RegistrarAuditoria
         'carros-unidosis' => 'Carro unidosis',
         'usuarios' => 'Usuarios',
         'auditoria' => 'Auditoria',
+        'reportes' => 'Reportes',
     ];
 
     public function handle(
@@ -58,6 +59,7 @@ class RegistrarAuditoria
 
         $esConsultaSensible =
             $nombre === 'auditoria.index' ||
+            $nombre === 'reportes.exportar' ||
             $nombre === 'seleccionar.entorno' ||
             str_contains($nombre, '.pdf') ||
             str_contains($nombre, '.comprobante');
@@ -154,7 +156,13 @@ class RegistrarAuditoria
                     'rol' => $rol,
                     'entorno' => $entorno,
                     'modulo' => $modulo,
-                    'accion' => $this->accion($nombre),
+                    'accion' => $nombre === 'reportes.exportar'
+                        ? match ($ruta?->parameter('formato')) {
+                            'pdf' => 'Exportacion PDF',
+                            'xlsx' => 'Exportacion Excel',
+                            default => 'Exportacion de reporte',
+                        }
+                        : $this->accion($nombre),
                     'metodo' => $request->method(),
                     'ruta' => $ruta?->uri() ?? $nombre,
                     'codigo_respuesta' => $codigo,
@@ -168,6 +176,8 @@ class RegistrarAuditoria
                         'dispensaciones',
                         'caja',
                         'auditoria',
+                        'reportes',
+                        'carros-unidosis',
                     ], true),
                 ]);
             } catch (Throwable $errorAuditoria) {
@@ -212,6 +222,10 @@ class RegistrarAuditoria
             'usos' => 'Utilizacion',
             'pdf' => 'Consulta de documento',
             'descargar' => 'Descarga de documento',
+            'exportar' => 'Exportacion de reporte',
+            'preparar' => 'Preparacion unidosis',
+            'validar' => 'Validacion farmaceutica',
+            'entregar' => 'Entrega de unidosis',
             'comprobante' => 'Consulta de comprobante',
             default => ucfirst(str_replace('-', ' ', $accion)),
         };

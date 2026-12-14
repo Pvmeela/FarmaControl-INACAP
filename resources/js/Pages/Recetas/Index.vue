@@ -744,6 +744,90 @@ function ajustarCantidadReceta(detalle, cambio) {
     )
 }
 
+
+function formatoRutEnEscritura(valor) {
+    const limpio = String(valor ?? '')
+        .replace(/[^0-9kK]/g, '')
+        .toUpperCase()
+        .slice(0, 9)
+
+    return limpio.length < 2
+        ? limpio
+        : formatearRut(limpio)
+}
+
+function actualizarRutPaciente(event) {
+    rutBusquedaPaciente.value =
+        formatoRutEnEscritura(event.target.value)
+
+    event.target.value = rutBusquedaPaciente.value
+    errorBusquedaPaciente.value = ''
+}
+
+function actualizarRutPrescriptor(event) {
+    form.rut_prescriptor =
+        formatoRutEnEscritura(event.target.value)
+
+    event.target.value = form.rut_prescriptor
+    form.clearErrors('rut_prescriptor')
+}
+
+
+const requisitosPendientes = computed(() => {
+    const errores = []
+
+    if (!pacienteSeleccionado.value || !form.paciente_id)
+        errores.push('Busca y selecciona un paciente.')
+
+    if (!form.fecha_emision)
+        errores.push('Ingresa la fecha de emisión.')
+
+    if (!form.fecha_vencimiento)
+        errores.push('Ingresa la fecha de vencimiento.')
+
+    if (!form.profesional_prescriptor.trim())
+        errores.push('Ingresa el profesional prescriptor.')
+
+    if (!rutValido(form.rut_prescriptor))
+        errores.push('Ingresa un RUT válido del profesional.')
+
+    if (!form.tipo_receta)
+        errores.push('Selecciona el tipo de receta.')
+
+    if (!form.formato_receta)
+        errores.push('Selecciona el formato de receta.')
+
+    if (form.fecha_emision > hoy)
+        errores.push('La fecha de emisión no puede ser futura.')
+
+    if (form.fecha_vencimiento &&
+        (form.fecha_vencimiento < hoy ||
+         form.fecha_vencimiento < form.fecha_emision))
+        errores.push('Revisa la fecha de vencimiento.')
+
+    if (!form.detalles.length)
+        errores.push('Agrega al menos un medicamento.')
+
+    if (medicamentosIncompatibles.value.length)
+        errores.push('Existen medicamentos incompatibles con el tipo de receta.')
+
+    const ids = form.detalles.map(d => String(d.medicamento_id))
+
+    if (new Set(ids).size !== ids.length)
+        errores.push('No puedes repetir medicamentos.')
+
+    form.detalles.forEach((d, i) => {
+        if (!d.medicamento_id)
+            errores.push(`Selecciona el medicamento ${i + 1}.`)
+
+        if (!Number.isInteger(Number(d.cantidad_prescrita)) ||
+            Number(d.cantidad_prescrita) < 1)
+            errores.push(`Revisa la cantidad del medicamento ${i + 1}.`)
+    })
+
+    return errores
+})
+
 </script>
 
 <template>
@@ -804,7 +888,19 @@ function ajustarCantidadReceta(detalle, cambio) {
                         <!-- DATOS GENERALES -->
 
                         <div class="subtitulo-formulario">
-                            <span class="numero-paso">1</span>
+
+    <span class="receta-icono-seccion">
+        <svg viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true">
+            <path d="M9 3h6v4H9z M9 5H5v16h14V5h-4 M8 11h8 M8 15h8"/>
+        </svg>
+    </span>
+
 
                             <div>
                                 <h3>Información general</h3>
@@ -822,28 +918,31 @@ function ajustarCantidadReceta(detalle, cambio) {
                                     RUT del paciente *
                                 </label>
 
-                                
+
 <div class="fc-busqueda-paciente-receta">
     <div class="fc-rut-receta">
         <input
             id="paciente_id"
             required
             class="fc-input"
-            v-model="rutBusquedaPaciente"
+            :value="rutBusquedaPaciente"
+    :aria-invalid="!!rutBusquedaPaciente &&
+        !rutValido(rutBusquedaPaciente)"
+
             type="text"
             maxlength="12"
             placeholder="Ej.: 12.345.678-5"
             autocomplete="off"
             :disabled="buscandoPaciente || !!pacienteSeleccionado"
             @keydown.enter.prevent="buscarPacienteReceta"
-            @input="errorBusquedaPaciente = ''"
+            @input="actualizarRutPaciente"
         />
 
         <button
             v-if="!pacienteSeleccionado"
             type="button"
             class="fc-boton-buscar-paciente"
-            :disabled="buscandoPaciente || !rutBusquedaPaciente.trim()"
+            :disabled="buscandoPaciente || !rutValido(rutBusquedaPaciente)"
             @click="buscarPacienteReceta"
         >
             <svg viewBox="0 0 24 24"
@@ -873,7 +972,26 @@ function ajustarCantidadReceta(detalle, cambio) {
         Ingresa el RUT de un paciente registrado.
     </small>
 
-    <p v-if="errorBusquedaPaciente"
+
+<p
+    v-if="rutBusquedaPaciente &&
+        !rutValido(rutBusquedaPaciente) &&
+        !errorBusquedaPaciente"
+    class="receta-error-campo"
+    role="status"
+>
+    El RUT ingresado no es válido.
+</p>
+
+<small
+    v-if="rutValido(rutBusquedaPaciente) &&
+        !errorBusquedaPaciente"
+    class="rut-correcto"
+>
+    RUT válido
+</small>
+
+<p v-if="errorBusquedaPaciente"
        class="error"
        role="alert">
         {{ errorBusquedaPaciente }}
@@ -1062,10 +1180,19 @@ function ajustarCantidadReceta(detalle, cambio) {
                                 <input class="fc-input"
                                     id="fecha_emision"
                                     v-model="form.fecha_emision"
+:aria-invalid="!!(form.fecha_emision && form.fecha_emision > hoy)"
                                     type="date"
                                     :max="hoy"
                                     required
                                 />
+    <p
+        v-if="form.fecha_emision && form.fecha_emision > hoy"
+        class="receta-error-campo"
+        role="status"
+    >
+        La fecha de emisión no puede ser futura.
+    </p>
+
 
                                 <p
                                     v-if="form.errors.fecha_emision"
@@ -1083,10 +1210,19 @@ function ajustarCantidadReceta(detalle, cambio) {
                                 <input class="fc-input"
                                     id="fecha_vencimiento"
                                     v-model="form.fecha_vencimiento"
+:aria-invalid="!!(form.fecha_vencimiento && (form.fecha_vencimiento < hoy || form.fecha_vencimiento < form.fecha_emision))"
                                     type="date"
                                     :min="hoy"
                                     required
                                 />
+    <p
+        v-if="form.fecha_vencimiento && (form.fecha_vencimiento < hoy || form.fecha_vencimiento < form.fecha_emision)"
+        class="receta-error-campo"
+        role="status"
+    >
+        La fecha de vencimiento debe ser vigente y posterior o igual a la emisión.
+    </p>
+
 
                                 <p
                                     v-if="form.errors.fecha_vencimiento"
@@ -1182,7 +1318,11 @@ function ajustarCantidadReceta(detalle, cambio) {
 
     <input class="fc-input"
         id="rut_prescriptor"
-        v-model="form.rut_prescriptor"
+        :value="form.rut_prescriptor"
+    @input="actualizarRutPrescriptor"
+    :aria-invalid="!!form.rut_prescriptor &&
+        !rutValido(form.rut_prescriptor)"
+
         type="text"
         maxlength="12"
         placeholder="Ej.: 12.345.678-5"
@@ -1279,7 +1419,19 @@ function ajustarCantidadReceta(detalle, cambio) {
 
                             <div class="medicamentos-encabezado">
                                 <div class="subtitulo-formulario">
-                                    <span class="numero-paso">2</span>
+
+    <span class="receta-icono-seccion">
+        <svg viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true">
+            <path d="M8 4a5 5 0 0 1 7 0l5 5a5 5 0 0 1-7 7l-5-5a5 5 0 0 1 0-7z M10 13l7-7"/>
+        </svg>
+    </span>
+
 
                                     <div>
                                         <h3>Medicamentos prescritos</h3>
@@ -1359,7 +1511,7 @@ function ajustarCantidadReceta(detalle, cambio) {
                                             Medicamento *
                                         </label>
 
-                                        
+
 <div class="fc-busqueda-receta">
     <template v-if="medicamentoActualReceta(detalle)">
         <div class="fc-medicamento-elegido">
@@ -1465,7 +1617,7 @@ function ajustarCantidadReceta(detalle, cambio) {
                                             Cantidad prescrita *
                                         </label>
 
-                                        
+
 <div class="fc-cantidad-receta">
     <button type="button"
         aria-label="Disminuir cantidad"
@@ -1653,7 +1805,52 @@ function ajustarCantidadReceta(detalle, cambio) {
                             </div>
                         </div>
 
-                        <!-- BOTONES DEL FORMULARIO -->
+
+<div
+    v-if="Object.keys(form.errors).length"
+    class="receta-alerta-error"
+    role="alert"
+>
+    <strong>No se pudo registrar la receta</strong>
+
+    <p>Corrige los siguientes datos:</p>
+
+    <ul>
+        <li
+            v-for="(mensaje, campo) in form.errors"
+            :key="campo"
+        >
+            {{ mensaje }}
+        </li>
+    </ul>
+</div>
+
+
+    <div
+        v-if="requisitosPendientes.length"
+        class="receta-alerta-pendiente"
+        role="status"
+    >
+        <strong>Datos pendientes de completar</strong>
+
+        <ul>
+            <li
+                v-for="mensaje in requisitosPendientes"
+                :key="mensaje"
+            >
+                {{ mensaje }}
+            </li>
+        </ul>
+    </div>
+
+    <div
+        v-else-if="puedeRegistrar"
+        class="receta-alerta-correcta"
+    >
+        Receta lista para registrar.
+    </div>
+
+    <!-- BOTONES DEL FORMULARIO -->
 
                         <div class="acciones-formulario">
                             <button
@@ -3742,6 +3939,183 @@ a:focus-visible {
 
 /* FC-HOMOLOGACION-VISUAL */
 
+
+
+/* Homologacion y validaciones de recetas */
+
+.formulario {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 0 !important;
+}
+
+.formulario fieldset {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.formulario .subtitulo-formulario {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-width: 0;
+    padding: 15px 18px;
+    margin-bottom: 20px;
+    box-sizing: border-box;
+    background: var(--fc-light);
+    border-radius: 18px;
+}
+
+.receta-icono-seccion {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    background: white;
+    color: #111827;
+    border: 1px solid var(--fc-border);
+    border-radius: 11px;
+}
+
+.receta-icono-seccion svg {
+    width: 21px;
+    height: 21px;
+}
+
+.subtitulo-formulario h3 {
+    color: #111827;
+    font-size: 15px;
+    font-weight: 800;
+}
+
+.subtitulo-formulario p {
+    color: #4B5563;
+    font-size: 12px;
+}
+
+.medicamentos-encabezado {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    width: 100%;
+    min-width: 0;
+}
+
+.medicamentos-encabezado .subtitulo-formulario {
+    margin-bottom: 0;
+}
+
+.medicamentos-encabezado > button {
+    align-self: flex-end;
+}
+
+.grilla-formulario {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.grilla-formulario > *,
+.campo,
+.seccion-medicamentos,
+.medicamento-tarjeta {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+.ancho-completo {
+    grid-column: 1 / -1;
+}
+
+.fc-rut-receta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.fc-rut-receta input {
+    flex: 1 1 150px;
+    width: 0;
+    min-width: 0;
+}
+
+.formulario [aria-invalid="true"] {
+    border-color: #DC2626 !important;
+    background: #FEF2F2 !important;
+}
+
+.receta-error-campo {
+    margin-top: 6px;
+    color: #B91C1C;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.receta-alerta-error,
+.receta-alerta-pendiente,
+.receta-alerta-correcta {
+    padding: 16px 18px;
+    margin: 18px 0;
+    border: 1px solid;
+    border-radius: 14px;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.receta-alerta-error {
+    background: #FEF2F2;
+    border-color: #FECACA;
+    color: #991B1B;
+}
+
+.receta-alerta-pendiente {
+    background: #FFF7ED;
+    border-color: #FED7AA;
+    color: #9A3412;
+}
+
+.receta-alerta-correcta {
+    background: #F0FDF4;
+    border-color: #BBF7D0;
+    color: #166534;
+}
+
+.receta-alerta-error ul,
+.receta-alerta-pendiente ul {
+    padding-left: 20px;
+    margin-top: 8px;
+    list-style: disc;
+}
+
+.acciones-formulario {
+    flex-wrap: wrap;
+    padding-bottom: 12px;
+}
+
+.fc-registro-integrado {
+    min-width: 0;
+    width: 100%;
+    margin-bottom: 28px;
+}
+
+@media (max-width: 768px) {
+    .grilla-formulario {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 480px) {
+    .acciones-formulario button,
+    .medicamentos-encabezado > button {
+        width: 100%;
+    }
+}
 
 </style>
 

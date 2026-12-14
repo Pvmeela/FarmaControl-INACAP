@@ -23,7 +23,7 @@ class TransferenciaInventarioController extends Controller
 
         $ubicaciones = Ubicacion::where('entorno', $entorno)
             ->where('activo', true)
-            ->where('tipo', '!=', 'carro_paro')
+            ->whereNotIn('tipo', ['carro_paro', 'carro_unidosis'])
             ->orderBy('nombre')
             ->get();
 
