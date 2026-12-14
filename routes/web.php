@@ -136,6 +136,21 @@ Route::middleware([
     'usuario.activo'
 ])->group(function () {
 
+    // Consulta de medicamentos sujetos a control especial.
+    Route::get('/medicamentos-controlados', [
+        \App\Http\Controllers\MedicamentoControladoController::class,
+        'index'
+    ])->middleware(
+        'rol:Administrador,Quimico Farmaceutico,Tecnico en Farmacia'
+    )->name('medicamentos-controlados.index');
+
+    Route::get('/auditoria', [
+        \App\Http\Controllers\AuditoriaController::class,
+        'index'
+    ])->middleware(
+        'rol:Administrador,Quimico Farmaceutico'
+    )->name('auditoria.index');
+
     // Caja diaria exclusiva de Farmacia Privada.
     Route::middleware([
         "entorno:privada",
@@ -703,6 +718,13 @@ Route::middleware([
         RecetaController::class,
         'index'
     ])->name('recetas.index');
+
+    Route::post('/recetas/buscar-paciente', [
+        RecetaController::class,
+        'buscarPaciente'
+    ])->middleware('throttle:30,1')
+      ->name('recetas.buscar-paciente');
+
 
     // Registrar recetas simuladas.
 

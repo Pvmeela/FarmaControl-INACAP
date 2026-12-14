@@ -108,7 +108,7 @@ class PacienteController extends Controller
         $datos = $request->validate([
             'rut' => [
                 'bail',
-                'nullable',
+                'required',
                 'string',
                 'max:12',
                 $rutUnico,

@@ -5,6 +5,15 @@ import EstadoModulo from '@/Components/EstadoModulo.vue'
 import TablaModulo from '@/Components/TablaModulo.vue'
 import FiltrosModulo from '@/Components/FiltrosModulo.vue'
 import FormularioIntegrado from '@/Components/FormularioIntegrado.vue'
+import FormularioSeccion from '@/Components/FormularioSeccion.vue'
+
+// FC-USUARIOS-FORMULARIO-UNIFICADO
+const iconosFormulario = {
+    agregar: 'M13 7a4 4 0 1 1-8 0a4 4 0 1 1 8 0M2 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2M19 8v6M16 11h6',
+    editar: 'M16 3l5 5-12 12-6 1 1-6L16 3zM13 6l5 5',
+    personal: 'M16 7a4 4 0 1 1-8 0a4 4 0 1 1 8 0M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2',
+    credenciales: 'M4 10h16v12H4zM8 10V6a4 4 0 0 1 8 0v4M12 15v3'
+}
 import IndicadorModulo from '@/Components/IndicadorModulo.vue'
 import EncabezadoModulo from '@/Components/EncabezadoModulo.vue'
 
@@ -894,35 +903,19 @@ const iconos = {
                     class="panel formulario-panel fc-card"
                 >
 
-                    <FormularioIntegrado :titulo="modoEdicion ? 'Editar usuario' : 'Registrar nuevo usuario'" :descripcion="modoEdicion ? 'Actualiza la información y las credenciales de la cuenta.' : 'Completa la información de la nueva cuenta.'" :icono="iconos[modoEdicion ? 'editar' : 'agregar']" :procesando="ocupado" mostrar-cerrar @cerrar="cancelar">
+                    <FormularioIntegrado :titulo="modoEdicion ? 'Editar usuario' : 'Registrar nuevo usuario'" :descripcion="modoEdicion ? 'Actualiza la información y las credenciales de la cuenta.' : 'Completa la información de la nueva cuenta.'" :icono="iconosFormulario[modoEdicion ? 'editar' : 'agregar']" :procesando="ocupado" mostrar-cerrar @cerrar="cancelar">
                     <form @submit.prevent="guardarUsuario">
 
                         <div class="formulario-contenido">
 
                             <!-- INFORMACIÓN PERSONAL -->
 
-                            <div class="subtitulo-formulario">
-
-                                <span class="numero-seccion">
-                                    01
-                                </span>
-
-                                <div>
-
-                                    <h3>
-                                        Información personal
-                                    </h3>
-
-                                    <p>
-                                        Datos de identificación
-                                        de la cuenta.
-                                    </p>
-
-                                </div>
-
-                            </div>
-
-                            <div class="campos-grid">
+                            <FormularioSeccion
+        titulo="Información personal"
+        descripcion="Datos de identificación de la cuenta."
+        :icono="iconosFormulario.personal"
+    >
+    <div class="campos-grid">
 
                                 <div class="campo">
 
@@ -1156,35 +1149,18 @@ const iconos = {
 
                             </div>
 
-                            <div class="separador"></div>
+                            </FormularioSeccion>
 
                             <!-- CREDENCIALES -->
 
-                            <div class="subtitulo-formulario">
-
-                                <span class="numero-seccion">
-                                    02
-                                </span>
-
-                                <div>
-
-                                    <h3>
-                                        Credenciales de acceso
-                                    </h3>
-
-                                    <p>
-                                        {{
-                                            modoEdicion
-                                                ? 'Deja ambos campos vacíos para conservar la contraseña actual.'
-                                                : 'Configura una contraseña segura para la cuenta.'
-                                        }}
-                                    </p>
-
-                                </div>
-
-                            </div>
-
-                            <div class="campos-grid">
+                            <FormularioSeccion
+        titulo="Credenciales de acceso"
+        :descripcion="modoEdicion
+            ? 'Deja ambos campos vacíos para conservar la contraseña actual.'
+            : 'Configura una contraseña segura para la cuenta.'"
+        :icono="iconosFormulario.credenciales"
+    >
+    <div class="campos-grid">
 
                                 <div class="campo">
 
@@ -1344,6 +1320,8 @@ const iconos = {
                                 </div>
 
                             </div>
+</FormularioSeccion>
+
 
                             <!-- ESTADO DURANTE EDICIÓN -->
 

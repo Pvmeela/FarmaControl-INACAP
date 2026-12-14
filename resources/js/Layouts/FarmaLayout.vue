@@ -122,10 +122,24 @@ const puedeConsultarDispensaciones = computed(() =>
 
 const modulos = [
     {
+        nombre: 'Auditoría y trazabilidad',
+        ruta: '/auditoria',
+        icono: 'recetas',
+        entornos: ['privada', 'cesfam'],
+        roles: rolesGestion,
+    },
+    {
         nombre: 'Medicamentos',
         ruta: '/medicamentos',
         icono: 'medicamentos',
         entornos: ['privada', 'cesfam'],
+    },
+    {
+        nombre: 'Medicamentos controlados',
+        ruta: '/medicamentos-controlados',
+        icono: 'medicamentos',
+        entornos: ['privada', 'cesfam'],
+        roles: rolesOperativos,
     },
     {
         nombre: 'Inventario y lotes',
@@ -313,9 +327,14 @@ function cerrarSesion() {
 
 const categoriasMenu = [
     {
+        id: 'seguridad',
+        titulo: 'SEGURIDAD Y CONTROL',
+        rutas: ['/auditoria'],
+    },
+    {
         id: 'farmaceutica',
         titulo: 'GESTIÓN FARMACÉUTICA',
-        rutas: ['/medicamentos'],
+        rutas: ['/medicamentos', '/medicamentos-controlados'],
     },
     {
         id: 'logistica',

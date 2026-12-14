@@ -21,8 +21,15 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Mantener el funcionamiento de Inertia.js.
         $middleware->web(append: [
+            \App\Http\Middleware\RegistrarAuditoria::class,
             HandleInertiaRequests::class,
         ]);
+
+
+        $middleware->prependToPriorityList(
+            \Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests::class,
+            \App\Http\Middleware\RegistrarAuditoria::class
+        );
 
         // Registrar middleware de seguridad.
         $middleware->alias([

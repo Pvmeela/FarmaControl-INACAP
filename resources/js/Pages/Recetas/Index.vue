@@ -1,4 +1,11 @@
 <script setup>
+import axiosRecetas from 'axios'
+import {
+    ref as refBusquedaReceta,
+    watch as watchBusquedaReceta
+} from 'vue'
+
+import { reactive as reactivoBusquedaReceta } from 'vue'
 import IndicadorModulo from '@/Components/IndicadorModulo.vue'
 import AlertaModulo from '@/Components/AlertaModulo.vue'
 import FiltrosModulo from '@/Components/FiltrosModulo.vue'
@@ -81,12 +88,93 @@ const mensajeExito = computed(() =>
 // INFORMACIÓN DEL PACIENTE
 // ==========================================
 
-const pacienteSeleccionado = computed(() =>
-    props.pacientes.find(
-        paciente =>
-            String(paciente.id) === String(form.paciente_id)
-    ) || null
-)
+
+// FC-BUSQUEDA-PACIENTE-RECETAS
+
+const rutBusquedaPaciente = refBusquedaReceta('')
+const pacienteEncontrado = refBusquedaReceta(null)
+const buscandoPaciente = refBusquedaReceta(false)
+const errorBusquedaPaciente = refBusquedaReceta('')
+
+let solicitudPaciente = 0
+
+const pacienteSeleccionado = computed(() => {
+    const paciente = pacienteEncontrado.value
+
+    return paciente &&
+        String(paciente.id) === String(form.paciente_id)
+        ? paciente
+        : null
+})
+
+function limpiarBusquedaPaciente() {
+    solicitudPaciente++
+
+    pacienteEncontrado.value = null
+    rutBusquedaPaciente.value = ''
+    errorBusquedaPaciente.value = ''
+    buscandoPaciente.value = false
+    form.paciente_id = ''
+    form.clearErrors('paciente_id')
+}
+
+async function buscarPacienteReceta() {
+    if (buscandoPaciente.value || form.processing) return
+
+    errorBusquedaPaciente.value = ''
+    pacienteEncontrado.value = null
+    form.paciente_id = ''
+    form.clearErrors('paciente_id')
+
+    if (!rutValido(rutBusquedaPaciente.value)) {
+        errorBusquedaPaciente.value = 'Ingresa un RUT válido.'
+        return
+    }
+
+    const solicitud = ++solicitudPaciente
+
+    buscandoPaciente.value = true
+
+    try {
+        const respuesta = await axiosRecetas.post(
+            '/recetas/buscar-paciente',
+            {
+                rut: rutBusquedaPaciente.value
+            },
+            {
+                headers: {
+                    Accept: 'application/json'
+                }
+            }
+        )
+
+        if (solicitud !== solicitudPaciente) return
+
+        const paciente = respuesta.data.paciente
+
+        pacienteEncontrado.value = paciente
+        form.paciente_id = paciente.id
+        rutBusquedaPaciente.value = formatearRut(paciente.rut)
+
+    } catch (error) {
+        if (solicitud !== solicitudPaciente) return
+
+        errorBusquedaPaciente.value =
+            error.response?.data?.errors?.rut?.[0] ||
+            error.response?.data?.message ||
+            'No fue posible realizar la búsqueda.'
+
+    } finally {
+        if (solicitud === solicitudPaciente) {
+            buscandoPaciente.value = false
+        }
+    }
+}
+
+watchBusquedaReceta(mostrarFormulario, visible => {
+    if (!visible) limpiarBusquedaPaciente()
+})
+
 
 const estadoAlergias = computed(() =>
     pacienteSeleccionado.value?.estado_alergias
@@ -443,6 +531,10 @@ const contieneControlados = computed(() =>
 )
 
 const puedeRegistrar = computed(() => {
+    if (buscandoPaciente.value || !pacienteSeleccionado.value) {
+        return false
+    }
+
     if (form.processing) return false
 
     if (
@@ -563,6 +655,95 @@ function claseAlergias(paciente) {
 
     return 'estado-amarillo'
 }
+
+// FC-BUSCADOR-RECETAS
+
+const busquedasReceta = reactivoBusquedaReceta(new WeakMap())
+
+function normalizarBusquedaReceta(valor) {
+    return String(valor ?? '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .trim()
+}
+
+function textoBusquedaReceta(detalle) {
+    return busquedasReceta.get(detalle) || ''
+}
+
+function actualizarBusquedaReceta(detalle, valor) {
+    busquedasReceta.set(detalle, valor)
+}
+
+function medicamentoActualReceta(detalle) {
+    return props.medicamentos.find(
+        m => String(m.id) === String(detalle.medicamento_id)
+    )
+}
+
+function compatibleReceta(medicamento) {
+    if (medicamento.es_controlado &&
+        (!medicamento.tipo_control ||
+         !medicamento.requiere_receta ||
+         !['retenida', 'cheque'].includes(medicamento.tipo_receta))) {
+        return false
+    }
+
+    return !medicamento.requiere_receta ||
+        medicamento.tipo_receta === form.tipo_receta
+}
+
+function resultadosBusquedaReceta(detalle, indice) {
+    const texto = normalizarBusquedaReceta(
+        textoBusquedaReceta(detalle)
+    )
+
+    if (!texto) return []
+
+    return props.medicamentos.filter(m => {
+        if (medicamentoSeleccionadoEnOtraFila(m.id, indice)) {
+            return false
+        }
+
+        const contenido = normalizarBusquedaReceta([
+            m.nombre,
+            m.principio_activo,
+            m.codigo,
+            m.laboratorio,
+            m.concentracion,
+            m.forma_farmaceutica,
+            m.presentacion
+        ].join(' '))
+
+        return texto.split(/\s+/).every(
+            palabra => contenido.includes(palabra)
+        )
+    }).slice(0, 8)
+}
+
+function seleccionarMedicamentoReceta(detalle, medicamento) {
+    if (!compatibleReceta(medicamento)) return
+
+    detalle.medicamento_id = medicamento.id
+    busquedasReceta.delete(detalle)
+}
+
+function cambiarMedicamentoReceta(detalle) {
+    detalle.medicamento_id = ''
+    busquedasReceta.delete(detalle)
+}
+
+function ajustarCantidadReceta(detalle, cambio) {
+    detalle.cantidad_prescrita = Math.max(
+        1,
+        Math.min(
+            2147483647,
+            Math.trunc(Number(detalle.cantidad_prescrita) || 1) + cambio
+        )
+    )
+}
+
 </script>
 
 <template>
@@ -638,30 +819,67 @@ function claseAlergias(paciente) {
 
 <div class="campo">
                                 <label for="paciente_id">
-                                    Paciente *
+                                    RUT del paciente *
                                 </label>
 
-                                <select class="fc-input"
-                                    id="paciente_id"
-                                    v-model="form.paciente_id"
-                                    required
-                                >
-                                    <option value="">
-                                        Seleccionar paciente
-                                    </option>
+                                
+<div class="fc-busqueda-paciente-receta">
+    <div class="fc-rut-receta">
+        <input
+            id="paciente_id"
+            required
+            class="fc-input"
+            v-model="rutBusquedaPaciente"
+            type="text"
+            maxlength="12"
+            placeholder="Ej.: 12.345.678-5"
+            autocomplete="off"
+            :disabled="buscandoPaciente || !!pacienteSeleccionado"
+            @keydown.enter.prevent="buscarPacienteReceta"
+            @input="errorBusquedaPaciente = ''"
+        />
 
-                                    <option
-                                        v-for="paciente in pacientes"
-                                        :key="paciente.id"
-                                        :value="paciente.id"
-                                    >
-                                        {{ paciente.codigo_paciente }}
-                                        —
-                                        {{ nombrePaciente(paciente) }}
-                                        —
-                                        {{ formatearRut(paciente.rut) }}
-                                    </option>
-                                </select>
+        <button
+            v-if="!pacienteSeleccionado"
+            type="button"
+            class="fc-boton-buscar-paciente"
+            :disabled="buscandoPaciente || !rutBusquedaPaciente.trim()"
+            @click="buscarPacienteReceta"
+        >
+            <svg viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round">
+                <circle cx="10.5" cy="10.5" r="6.5"/>
+                <path d="m16 16 5 5"/>
+            </svg>
+
+            {{ buscandoPaciente ? 'Buscando...' : 'Buscar' }}
+        </button>
+
+        <button
+            v-else
+            type="button"
+            class="fc-boton-cambiar-paciente"
+            @click="limpiarBusquedaPaciente"
+        >
+            Cambiar
+        </button>
+    </div>
+
+    <small v-if="!pacienteSeleccionado && !errorBusquedaPaciente"
+           class="fc-ayuda-rut">
+        Ingresa el RUT de un paciente registrado.
+    </small>
+
+    <p v-if="errorBusquedaPaciente"
+       class="error"
+       role="alert">
+        {{ errorBusquedaPaciente }}
+    </p>
+</div>
+
 
                                 <p
                                     v-if="form.errors.paciente_id"
@@ -1141,39 +1359,90 @@ function claseAlergias(paciente) {
                                             Medicamento *
                                         </label>
 
-                                        <select class="fc-input"
-                                            :id="`medicamento-${indice}`"
-                                            v-model="detalle.medicamento_id"
-                                            required
-                                        >
-                                            <option value="">
-                                                Seleccionar medicamento
-                                            </option>
+                                        
+<div class="fc-busqueda-receta">
+    <template v-if="medicamentoActualReceta(detalle)">
+        <div class="fc-medicamento-elegido">
+            <strong>
+                {{ medicamentoActualReceta(detalle).nombre }}
+            </strong>
 
-                                            <option
-                                                v-for="medicamento in medicamentos"
-                                                :key="medicamento.id"
-                                                :value="medicamento.id"
-                                                :disabled="
-                                                    medicamentoSeleccionadoEnOtraFila(
-                                                        medicamento.id,
-                                                        indice
-                                                    )
-                                                "
-                                            >
-                                                {{ medicamento.nombre }}
-                                                —
-                                                {{ textoPresentacion(medicamento) }}
+            <small>
+                {{ textoPresentacion(medicamentoActualReceta(detalle)) }}
+            </small>
 
-                                                {{ medicamento.es_controlado
-    ? ' — CONTROLADO'
-    : '' }}
+            <small v-if="medicamentoActualReceta(detalle).requiere_receta">
+                {{ textoTipoReceta(medicamentoActualReceta(detalle).tipo_receta) }}
+            </small>
 
-{{ medicamento.requiere_receta
-    ? ' — ' + textoTipoReceta(medicamento.tipo_receta)
-    : '' }}
-                                            </option>
-                                        </select>
+            <p v-if="!compatibleReceta(medicamentoActualReceta(detalle))"
+               class="error">
+                Medicamento incompatible con el tipo de receta seleccionado.
+            </p>
+
+            <button type="button"
+                class="fc-cambiar-medicamento"
+                @click="cambiarMedicamentoReceta(detalle)">
+                Cambiar medicamento
+            </button>
+        </div>
+    </template>
+
+    <template v-else>
+        <input
+            class="fc-input"
+            :id="`medicamento-${indice}`"
+            :value="textoBusquedaReceta(detalle)"
+            placeholder="Nombre, código o principio activo"
+            autocomplete="off"
+            type="search"
+            @keydown.enter.prevent
+            @input="actualizarBusquedaReceta(detalle, $event.target.value)"
+        />
+
+        <div v-if="textoBusquedaReceta(detalle)"
+             class="fc-resultados-receta">
+
+            <button
+                v-for="medicamento in resultadosBusquedaReceta(detalle, indice)"
+                :key="medicamento.id"
+                type="button"
+                class="fc-resultado-receta"
+                :disabled="!compatibleReceta(medicamento)"
+                @click="seleccionarMedicamentoReceta(detalle, medicamento)"
+            >
+                <strong>{{ medicamento.nombre }}</strong>
+
+                <small>
+                    {{ textoPresentacion(medicamento) }}
+                </small>
+
+                <small>
+                    {{ medicamento.laboratorio || medicamento.codigo }}
+                </small>
+
+                <small v-if="medicamento.requiere_receta">
+                    {{ textoTipoReceta(medicamento.tipo_receta) }}
+                </small>
+
+                <small v-if="medicamento.es_controlado"
+                       class="fc-controlado-receta">
+                    Medicamento controlado
+                </small>
+
+                <small v-if="!compatibleReceta(medicamento)"
+                       class="error">
+                    No compatible con esta receta
+                </small>
+            </button>
+
+            <small v-if="!resultadosBusquedaReceta(detalle, indice).length">
+                No se encontraron medicamentos.
+            </small>
+        </div>
+    </template>
+</div>
+
 
                                         <p
                                             v-if="form.errors[
@@ -1196,7 +1465,16 @@ function claseAlergias(paciente) {
                                             Cantidad prescrita *
                                         </label>
 
-                                        <input class="fc-input"
+                                        
+<div class="fc-cantidad-receta">
+    <button type="button"
+        aria-label="Disminuir cantidad"
+        :disabled="Number(detalle.cantidad_prescrita) <= 1"
+        @click="ajustarCantidadReceta(detalle, -1)">
+        −
+    </button>
+
+    <input class="fc-input"
                                             :id="`cantidad-${indice}`"
                                             v-model.number="
                                                 detalle.cantidad_prescrita
@@ -1206,6 +1484,14 @@ function claseAlergias(paciente) {
                                             step="1"
                                             required
                                         />
+
+    <button type="button"
+        aria-label="Aumentar cantidad"
+        @click="ajustarCantidadReceta(detalle, 1)">
+        +
+    </button>
+</div>
+
 
                                         <p
                                             v-if="form.errors[
@@ -3503,4 +3789,197 @@ a:focus-visible {
 
 .historial :deep(.fc-filtros) { margin: 16px 0; }
 .historial :deep(.selector-filtro) { min-height:42px; border:1px solid var(--fc-border); border-radius:8px; padding:0 12px; background:white; color:var(--fc-primary); }
+</style>
+
+<style scoped>
+.fc-busqueda-receta {
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+}
+
+.fc-resultados-receta {
+    display: grid;
+    gap: 6px;
+    max-height: 290px;
+    overflow-y: auto;
+    padding: 6px;
+    background: white;
+    border: 1px solid var(--fc-border);
+    border-radius: 14px;
+}
+
+.fc-resultado-receta,
+.fc-medicamento-elegido {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 12px;
+    text-align: left;
+    border: 1px solid var(--fc-border);
+    border-radius: 12px;
+    background: white;
+    color: #111827;
+    overflow-wrap: anywhere;
+}
+
+.fc-resultado-receta {
+    cursor: pointer;
+}
+
+.fc-resultado-receta:hover:not(:disabled) {
+    background: var(--fc-light);
+    border-color: var(--fc-accent);
+}
+
+.fc-resultado-receta:disabled {
+    opacity: .65;
+    cursor: not-allowed;
+}
+
+.fc-resultado-receta small,
+.fc-medicamento-elegido small {
+    color: #4B5563;
+    font-size: 12px;
+}
+
+.fc-medicamento-elegido {
+    background: var(--fc-light);
+}
+
+.fc-cambiar-medicamento {
+    align-self: flex-start;
+    color: var(--fc-primary);
+    background: white;
+    border: 1px solid var(--fc-border);
+    border-radius: 9px;
+    padding: 7px 10px;
+    cursor: pointer;
+}
+
+.fc-cantidad-receta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.fc-cantidad-receta input {
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    text-align: center;
+    appearance: textfield;
+}
+
+.fc-cantidad-receta input::-webkit-inner-spin-button,
+.fc-cantidad-receta input::-webkit-outer-spin-button {
+    appearance: none;
+}
+
+.fc-cantidad-receta button {
+    flex-shrink: 0;
+    width: 36px;
+    height: 42px;
+    background: var(--fc-light);
+    color: var(--fc-primary);
+    border: 1px solid var(--fc-border);
+    border-radius: 10px;
+    font-size: 20px;
+    cursor: pointer;
+}
+
+.fc-cantidad-receta button:disabled {
+    opacity: .4;
+    cursor: not-allowed;
+}
+
+.fc-controlado-receta {
+    color: #92400E !important;
+    font-weight: 700;
+}
+
+.grilla-medicamento {
+    grid-template-columns:
+        minmax(0, 1.7fr)
+        minmax(0, 1fr)
+        minmax(0, 1.3fr);
+}
+
+@media (max-width: 900px) {
+    .grilla-medicamento {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+</style>
+
+<style scoped>
+.fc-busqueda-paciente-receta {
+    display: grid;
+    gap: 8px;
+    width: 100%;
+}
+
+.fc-rut-receta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.fc-rut-receta input {
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+}
+
+.fc-boton-buscar-paciente,
+.fc-boton-cambiar-paciente {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    flex-shrink: 0;
+    min-height: 42px;
+    padding: 10px 16px;
+    border: 1px solid var(--fc-primary);
+    border-radius: 12px;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.fc-boton-buscar-paciente {
+    background: var(--fc-primary);
+    color: white;
+}
+
+.fc-boton-cambiar-paciente {
+    background: var(--fc-light);
+    color: var(--fc-primary);
+    border-color: var(--fc-border);
+}
+
+.fc-boton-buscar-paciente svg {
+    width: 17px;
+    height: 17px;
+}
+
+.fc-boton-buscar-paciente:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.fc-ayuda-rut {
+    color: #4B5563;
+    font-size: 12px;
+}
+
+@media (max-width: 480px) {
+    .fc-rut-receta {
+        flex-wrap: wrap;
+    }
+
+    .fc-rut-receta input {
+        flex-basis: 100%;
+    }
+}
 </style>

@@ -24,6 +24,45 @@ class RecetaController extends Controller
     |--------------------------------------------------------------------------
     */
 
+
+    public function buscarPaciente(Request $request)
+    {
+        $datos = $request->validate([
+            'rut' => ['required', 'string', 'max:20'],
+        ]);
+
+        try {
+            $rut = $this->normalizarRut($datos['rut']);
+        } catch (ValidationException $e) {
+            throw ValidationException::withMessages([
+                'rut' => 'Ingresa un RUT válido.',
+            ]);
+        }
+
+        $paciente = Paciente::where('activo', true)
+            ->whereIn('rut', [$rut, str_replace('.', '', $rut)])
+            ->first([
+                'id',
+                'codigo_paciente',
+                'nombres',
+                'apellidos',
+                'rut',
+                'fecha_nacimiento',
+                'estado_alergias',
+                'alergias',
+            ]);
+
+        if (!$paciente) {
+            return response()->json([
+                'message' => 'No se encontró un paciente activo con ese RUT.',
+            ], 404)->header('Cache-Control', 'private, no-store');
+        }
+
+        return response()->json([
+            'paciente' => $paciente,
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
     public function index()
     {
         $servicioSaldo = app(SaldoRecetaService::class);
@@ -56,10 +95,7 @@ class RecetaController extends Controller
                 return $receta;
             });
 
-        $pacientes = Paciente::where('activo', true)
-            ->orderBy('apellidos')
-            ->orderBy('nombres')
-            ->get();
+        $pacientes = collect();
 
         $medicamentos = Medicamento::where('activo', true)
             ->orderBy('nombre')

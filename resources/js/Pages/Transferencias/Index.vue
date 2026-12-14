@@ -902,21 +902,23 @@ function seleccionarDestino(nombre) {
 
             <section class="fc-card tr-flow-card">
                 <header class="tr-panel-header fc-panel-header">
-                    <div class="tr-header-icon fc-panel-header-icon">
-                        <svg class="tr-icono" viewBox="0 0 24 24">
-                            <path :d="iconos.seguridad" />
-                        </svg>
-                    </div>
+    <div class="tr-distribucion-heading">
+        <div class="tr-header-icon fc-panel-header-icon">
+            <svg class="tr-icono" viewBox="0 0 24 24">
+                <path :d="iconos.seguridad" />
+            </svg>
+        </div>
 
-                    <div>
-                        <h2 class="fc-section-title">
-                            Distribución interna de existencias
-                        </h2>
-                        <p class="fc-description">
-                            Traslado controlado y trazable de medicamentos.
-                        </p>
-                    </div>
-                </header>
+        <div class="tr-distribucion-texto">
+            <h2 class="fc-section-title">
+                Distribución interna de existencias
+            </h2>
+            <p class="fc-description">
+                Traslado controlado y trazable de medicamentos.
+            </p>
+        </div>
+    </div>
+</header>
 
                 <div class="tr-flow">
                     <article class="tr-location">
@@ -2219,4 +2221,34 @@ function seleccionarDestino(nombre) {
     color: var(--fc-primary) !important;
     border-radius: 12px !important;
 }
+
+/* Alineacion del encabezado de distribucion interna */
+.tr-distribucion-heading {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 14px;
+    width: 100%;
+    min-width: 0;
+}
+
+.tr-distribucion-heading > .tr-header-icon {
+    flex-shrink: 0;
+    margin: 0;
+}
+
+.tr-distribucion-texto {
+    flex: 1;
+    min-width: 0;
+    text-align: left;
+}
+
+.tr-distribucion-texto h2 {
+    margin: 0 0 4px;
+}
+
+.tr-distribucion-texto p {
+    margin: 0;
+}
+
 </style>

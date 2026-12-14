@@ -430,7 +430,7 @@ const campos = [
         etiqueta: 'RUT del paciente',
         placeholder: 'Ingrese RUT simulado',
         maximo: 12,
-        requerido: false,
+        requerido: true,
     },
     {
         nombre: 'nombres',
