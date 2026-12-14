@@ -22,6 +22,7 @@ const menuCarro = ref(false)
 const menuInventario = ref(false)
 const menuRegistros = ref(false)
 const cerrandoSesion = ref(false)
+const cambiandoEntorno = ref(false)
 const logoDisponible = ref(true)
 
 const usuario = computed(() => page.props.auth?.user ?? null)
@@ -105,6 +106,7 @@ const modulos = [
         icono: 'dispensaciones',
         entornos: ['cesfam'],
     },
+    { nombre: 'Reportes', ruta: '/reportes', icono: 'recetas', entornos: ['privada', 'cesfam'] },
 ]
 
 const modulosVisibles = computed(() =>
@@ -112,6 +114,8 @@ const modulosVisibles = computed(() =>
         if (!modulo.entornos.includes(entorno.value)) {
             return false
         }
+
+        if (modulo.nombre === 'Reportes') return ['Administrador', 'Quimico Farmaceutico'].includes(rolUsuario.value)
 
         if (modulo.nombre === 'Programas de salud') {
             return [
@@ -204,8 +208,17 @@ function cerrarMenus() {
     menuUsuario.value = false
 }
 
+function cambiarEntorno() {
+    if (cambiandoEntorno.value || cerrandoSesion.value) return
+    cerrarMenus()
+    cambiandoEntorno.value = true
+    router.post('/cambiar-entorno', {}, {
+        onFinish: () => { cambiandoEntorno.value = false },
+    })
+}
+
 function cerrarSesion() {
-    if (cerrandoSesion.value) return
+    if (cerrandoSesion.value || cambiandoEntorno.value) return
 
     cerrarMenus()
     cerrandoSesion.value = true
@@ -369,17 +382,19 @@ function cerrarSesion() {
 
             <div class="sidebar-inferior">
 
-                <Link
-                    href="/"
-                    class="enlace-menu"
+                <button
+                    type="button"
+                    class="enlace-menu boton-carro"
                     title="Cambiar entorno"
+                    :disabled="cambiandoEntorno || cerrandoSesion"
+                    @click="cambiarEntorno"
                 >
                     <svg viewBox="0 0 24 24">
                         <path :d="iconos.cambiar" />
                     </svg>
 
                     <span>Cambiar entorno</span>
-                </Link>
+                </button>
 
                 <button
                     class="enlace-menu boton-salir"
@@ -482,9 +497,9 @@ function cerrarSesion() {
                                     Administración de usuarios
                                 </Link>
 
-                                <Link href="/" @click="cerrarMenus">
+                                <button type="button" :disabled="cambiandoEntorno || cerrandoSesion" @click="cambiarEntorno">
                                     Cambiar entorno
-                                </Link>
+                                </button>
 
                                 <button
                                     :disabled="cerrandoSesion"

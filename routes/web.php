@@ -98,6 +98,15 @@ Route::middleware([
     'usuario.activo'
 ])->group(function () {
 
+    Route::post('/cambiar-entorno', function (Request $request) {
+        $actual = $request->session()->get('entorno', 'privada');
+        $request->session()->put('entorno', $actual === 'cesfam' ? 'privada' : 'cesfam');
+        Inertia::clearHistory();
+
+        return redirect()->route('dashboard');
+    })->name('cambiar.entorno');
+
+
 
     Route::middleware(['entorno:cesfam', 'rol:Administrador,Quimico Farmaceutico,Tecnico en Farmacia'])->prefix('carros-unidosis')->name('carros-unidosis.')->group(function () {
         Route::get('/', [\App\Http\Controllers\CarroUnidosisController::class, 'index'])->name('index');
@@ -108,6 +117,11 @@ Route::middleware([
         Route::post('/{preparacion}/validar', [\App\Http\Controllers\CarroUnidosisController::class, 'validar'])->whereNumber('preparacion')->name('validar');
         Route::post('/{preparacion}/entregar', [\App\Http\Controllers\CarroUnidosisController::class, 'entregar'])->whereNumber('preparacion')->name('entregar');
         Route::post('/{preparacion}/cancelar', [\App\Http\Controllers\CarroUnidosisController::class, 'cancelar'])->whereNumber('preparacion')->name('cancelar');
+    });
+
+    Route::middleware('rol:Administrador,Quimico Farmaceutico')->group(function () {
+        Route::get('/reportes', [\App\Http\Controllers\ReporteController::class, 'index'])->name('reportes.index');
+        Route::get('/reportes/exportar/{formato}', [\App\Http\Controllers\ReporteController::class, 'exportar'])->name('reportes.exportar');
     });
 
     // Carros de paro: simulación exclusiva de CESFAM.
