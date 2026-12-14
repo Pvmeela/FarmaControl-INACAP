@@ -1344,7 +1344,7 @@ const iconos = {
 
                                 </div>
 
-                                <EstadoModulo :texto="estaActivo(usuario) ? 'Activo' : 'Inactivo'" :tipo="estaActivo(usuario) ? 'success' : 'danger'" />
+                                <EstadoModulo :texto="estaActivo(usuarioEnEdicion) ? 'Activo' : 'Inactivo'" :tipo="estaActivo(usuarioEnEdicion) ? 'success' : 'danger'" />
 
                             </div>
 
