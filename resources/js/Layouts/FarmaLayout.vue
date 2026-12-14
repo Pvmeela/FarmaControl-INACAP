@@ -187,11 +187,13 @@ nombre: 'Caja diaria',
         entornos: ['privada'],
         roles: rolesGestion,
     },
+    { nombre: 'Clientes de facturación', ruta: '/clientes-facturacion', icono: 'pacientes', entornos: ['privada'], roles: rolesGestion },
     {
         nombre: 'Pacientes',
         ruta: '/pacientes',
         icono: 'pacientes',
-        entornos: ['cesfam'],
+        entornos: ['privada', 'cesfam'],
+        roles: [...rolesOperativos, 'Personal Clinico'],
     },
     {
         nombre: 'Programas de salud',
@@ -220,6 +222,8 @@ nombre: 'Caja diaria',
         entornos: ['cesfam'],
         roles: rolesOperativos,
     },
+    { nombre: 'Carro unidosis', ruta: '/carros-unidosis', icono: 'medicamentos', entornos: ['cesfam'], roles: rolesOperativos },
+    { nombre: 'Reportes', ruta: '/reportes', icono: 'recetas', entornos: ['privada', 'cesfam'], roles: rolesGestion },
 ]
 
 const modulosVisibles = computed(() =>
@@ -339,7 +343,10 @@ const categoriasMenu = [
         id: 'comercial',
         titulo: 'GESTIÓN COMERCIAL',
         entornos: ['privada'],
-        rutas: ['/caja', '/ventas', '/convenios', '/recetas'],
+        rutas: ['/caja', '/ventas', '/convenios'],
+    },
+    {
+        id: 'registros-privada', titulo: 'REGISTROS', entornos: ['privada'], rutas: ['/pacientes', '/recetas', '/clientes-facturacion'],
     },
     {
         id: 'asistencial',
@@ -356,8 +363,9 @@ const categoriasMenu = [
         id: 'carros',
         titulo: 'CARROS CLÍNICOS',
         entornos: ['cesfam'],
-        rutas: ['/carros-paro'],
+        rutas: ['/carros-paro', '/carros-unidosis'],
     },
+    { id: 'reportes', titulo: 'REPORTES', rutas: ['/reportes'] },
 ]
 
 const gruposCerrados = ref({})
@@ -569,23 +577,6 @@ onUnmounted(() => {
 
                             <span>{{ modulo.nombre }}</span>
                         </Link>
-
-                        <button
-                            v-if="grupo.id === 'carros'"
-                            type="button"
-                            class="enlace-menu carro-pendiente"
-                            title="Carro unidosis: Próximamente"
-                            disabled
-                        >
-                            <svg viewBox="0 0 24 24">
-                                <path :d="iconos.medicamentos" />
-                            </svg>
-
-                            <span>
-                                Carro unidosis
-                                <small>Próximamente</small>
-                            </span>
-                        </button>
                     </div>
                 </template>
 
@@ -763,13 +754,12 @@ onUnmounted(() => {
 
             </main>
 
+            <MarcaAcademica />
             <FooterInstitucional variante="compacto" />
 
         </div>
 
-        <!-- MARCA DE AGUA -->
 
-        <MarcaAcademica />
 
     </div>
 </template>

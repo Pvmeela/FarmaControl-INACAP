@@ -12,6 +12,7 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3'
 import FarmaLayout from '../../Layouts/FarmaLayout.vue'
 
 const props = defineProps({
+    clientesFacturacion: { type: Array, default: () => [] },
     beneficios: {
         type: Array,
         default: () => [],
@@ -59,6 +60,8 @@ const nuevoItem = () => ({
 
 const form = useForm({
     tipo_comprobante: 'boleta',
+    receptor: {rut:'', razon_social:'', giro:'', direccion:'', comuna:'', correo:''},
+    guardar_receptor: false,
     medio_pago: '',
     paciente_id: '',
     receta_id: '',
@@ -67,6 +70,19 @@ const form = useForm({
     items: [nuevoItem()],
 })
 
+const buscarReceptor = ref('')
+const formatoRut = v => { const s=String(v??'').replace(/[^0-9kK]/g,'').toUpperCase(); return s.length>1 ? s.slice(0,-1).replace(/\B(?=(\d{3})+(?!\d))/g,'.')+'-'+s.slice(-1) : s }
+const normalizarReceptor = v => String(v ?? '').toLowerCase().replace(/[.\s-]/g, '')
+const clientesCoincidentes = computed(() => {
+    const q = normalizarReceptor(buscarReceptor.value)
+    return q ? props.clientesFacturacion.filter(c => [c.rut,c.razon_social].some(v => normalizarReceptor(v).includes(q))).slice(0,8) : []
+})
+function seleccionarReceptor(c) {
+    for (const k of Object.keys(form.receptor)) form.receptor[k] = c[k] ?? ''
+    form.receptor.rut = formatoRut(form.receptor.rut)
+    buscarReceptor.value = ''
+    form.clearErrors()
+}
 const mensajeExito = computed(() =>
     props.flash?.success ||
     page.props.flash?.success ||
@@ -723,7 +739,12 @@ function registrarVenta() {
     form.post('/ventas', {
         preserveScroll: true,
 
+        onError: async () => {
+            await nextTick()
+            document.getElementById("errores-facturacion")?.scrollIntoView({block:"center", behavior:"smooth"})
+        },
         onSuccess: () => {
+            buscarReceptor.value = ""
             montoRecibido.value = ''
             consultasMedicamentos.value.clear()
             quitarPaciente()
@@ -935,6 +956,10 @@ function dineroEfectivo(centavos) {
                 @submit.prevent="registrarVenta"
             >
 
+                <div v-if="Object.keys(form.errors).length" id="errores-facturacion" role="alert" style="grid-column:1/-1;background:#fff1f2;color:#9f1239;padding:14px;border:1px solid #be123c;border-radius:8px">
+                    <strong>No se pudo registrar la venta. Revise los siguientes datos:</strong>
+                    <p v-for="(error, campo) in form.errors" :key="campo">{{ error }}</p>
+                </div>
                 <!-- PANEL DE MEDICAMENTOS -->
 
                 <section class="tarjeta panel-productos">
@@ -1031,6 +1056,18 @@ function dineroEfectivo(centavos) {
                             </p>
                         </div>
 
+<div v-if="form.tipo_comprobante === 'factura'" class="campo receptor-compacto">
+<h3>Datos del receptor de factura</h3>
+<label for="buscar-receptor">Buscar cliente por RUT o razón social</label>
+<input id="buscar-receptor" v-model="buscarReceptor" placeholder="Buscar cliente registrado" />
+<button v-for="cliente in clientesCoincidentes" :key="cliente.id" type="button" class="receptor-opcion" @click="seleccionarReceptor(cliente)">{{ formatoRut(cliente.rut) }} — {{ cliente.razon_social }}</button>
+<div class="receptor-grid"><div v-for="[campo, etiqueta] in [['rut','RUT'],['razon_social','Razón social'],['giro','Giro'],['direccion','Dirección'],['comuna','Comuna'],['correo','Correo (opcional)']]" :key="campo" class="campo">
+<label :for="'receptor-'+campo">{{ etiqueta }}{{ campo !== 'correo' ? ' *' : '' }}</label>
+<input :id="'receptor-'+campo" v-model.trim="form.receptor[campo]" @blur="campo === 'rut' && (form.receptor.rut = formatoRut(form.receptor.rut))" type="text" :maxlength="campo === 'rut' ? 16 : campo === 'correo' ? 254 : 150" :aria-invalid="!!form.errors['receptor.'+campo]" />
+<p v-if="form.errors['receptor.'+campo]" class="error" role="alert">{{ form.errors['receptor.'+campo] }}</p>
+</div>
+</div><label class="receptor-check"><input type="checkbox" v-model="form.guardar_receptor" /> Guardar o actualizar cliente para futuras facturas</label>
+</div>
                         <div class="campo">
                             <label for="medio-pago">Medio de pago</label>
 
@@ -4201,4 +4238,8 @@ button:disabled {
     background: #FEE2E2;
     color: #B91C1C;
 }
+</style>
+
+<style scoped>
+.receptor-compacto{border:1px solid #94a3b8;padding:14px;border-radius:12px;gap:8px}.receptor-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}.receptor-compacto input:not([type=checkbox]){min-height:38px!important;height:40px!important;padding:8px 10px!important;font-size:14px!important}.receptor-opcion{display:block;text-align:left;padding:10px;border:1px solid #b7cbe4;border-radius:8px;background:#eff6ff;color:#244a78;width:100%}.receptor-check{display:flex;align-items:center;gap:8px}.receptor-check input{width:18px!important;height:18px!important;min-height:0!important}@media(max-width:650px){.receptor-grid{grid-template-columns:1fr}}
 </style>

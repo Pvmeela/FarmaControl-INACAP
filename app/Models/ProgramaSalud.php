@@ -23,6 +23,8 @@ class ProgramaSalud extends Model
 
     protected $fillable = [
         'nombre',
+        'codigo_ges',
+        'fuente',
         'tipo',
         'descripcion',
         'activo',

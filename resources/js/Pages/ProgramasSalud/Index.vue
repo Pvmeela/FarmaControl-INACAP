@@ -82,7 +82,10 @@ const fechaFormateada = fechaActual.toLocaleDateString(
 
 // FORMULARIOS
 
+const editandoPrograma = ref(null);
 const formularioPrograma = useForm({
+    codigo_ges: null,
+    fuente: "",
     nombre: '',
     tipo: 'GES',
     descripcion: '',
@@ -195,7 +198,7 @@ function normalizarTexto(valor) {
 }
 
 function codigoPrograma(programa) {
-    return programa.codigo_interno ||
+    return programa.codigo_ges ? `GES-${String(programa.codigo_ges).padStart(2, "0")}` : programa.codigo_interno ||
         'PRG-' + String(programa.id).padStart(6, '0');
 }
 
@@ -386,6 +389,7 @@ function solicitarCierre() {
 // PROGRAMAS
 
 function abrirRegistro() {
+    editandoPrograma.value = null;
     limpiarMensajes();
 
     formularioPrograma.reset();
@@ -399,19 +403,24 @@ function abrirRegistro() {
     });
 }
 
+function editarPrograma(programa) {
+    abrirRegistro();
+    editandoPrograma.value = programa.id;
+    formularioPrograma.nombre = programa.nombre;
+    formularioPrograma.tipo = programa.tipo;
+    formularioPrograma.codigo_ges = programa.codigo_ges;
+    formularioPrograma.fuente = programa.fuente || '';
+    formularioPrograma.descripcion = programa.descripcion || '';
+}
 function registrarPrograma() {
     limpiarMensajes();
-
-    formularioPrograma.post('/programas-salud', {
-        preserveScroll: true,
-
-        onSuccess: () => {
-            cerrarModal();
-
-            mensaje.value =
-                'Programa de salud registrado correctamente.';
-        },
-    });
+    const opciones = { preserveScroll: true, onSuccess: () => { cerrarModal(); mensaje.value = 'Programa guardado correctamente.'; } };
+    if (editandoPrograma.value) formularioPrograma.put(`/programas-salud/${editandoPrograma.value}`, opciones);
+    else formularioPrograma.post('/programas-salud', opciones);
+}
+function estadoPrograma(programa) {
+    if (!window.confirm(programa.activo ? '¿Desactivar este programa? Se conserva el historial.' : '¿Activar este programa?')) return;
+    router.patch(`/programas-salud/${programa.id}/estado`, {activo: !programa.activo}, {preserveScroll: true});
 }
 
 // BENEFICIARIOS
@@ -670,7 +679,7 @@ function cambiarEstadoMedicamento(programa, medicamento) {
             >
                 <div class="registro-encabezado">
                     <div>
-                        <h2>Registrar programa de salud</h2>
+                        <h2>{{ editandoPrograma ? 'Editar programa de salud' : 'Registrar programa de salud' }}</h2>
                         <p>Completa los datos del nuevo programa asistencial.</p>
                     </div>
 
@@ -738,6 +747,12 @@ function cambiarEstadoMedicamento(programa, medicamento) {
 
                                     <div class="campo">
 
+                                        <label v-if="formularioPrograma.tipo === 'GES'" for="codigo-ges">Código oficial GES</label>
+                                        <input v-if="formularioPrograma.tipo === 'GES'" id="codigo-ges" type="number" min="1" max="999999" v-model="formularioPrograma.codigo_ges" />
+                                        <span class="error">{{ formularioPrograma.errors.codigo_ges }}</span>
+                                        <label for="fuente-ges">Fuente</label>
+                                        <input id="fuente-ges" v-model="formularioPrograma.fuente" maxlength="255" />
+                                        <span class="error">{{ formularioPrograma.errors.fuente }}</span>
                                         <label for="descripcion-programa">
                                             Descripción
                                         </label>
@@ -970,6 +985,11 @@ function cambiarEstadoMedicamento(programa, medicamento) {
                                 </div>
 
                                 <h3>{{ programa.nombre }}</h3>
+                                <p v-if="programa.fuente">{{ programa.fuente }}</p>
+                                <div class="flex flex-wrap gap-2">
+                                    <button type="button" class="boton secundario" @click="editarPrograma(programa)">Editar</button>
+                                    <button type="button" class="boton secundario" @click="estadoPrograma(programa)">{{ programa.activo ? 'Desactivar' : 'Activar' }}</button>
+                                </div>
 
                                 <p>
                                     {{

@@ -10,7 +10,7 @@
     <style>
         @page {
             size: A4 portrait;
-            margin: 35px 40px 65px 40px;
+            margin: 25px 35px 65px 35px;
         }
 
         * {
@@ -19,10 +19,10 @@
 
         body {
             font-family: 'DejaVu Sans', sans-serif;
-            font-size: 11px;
+            font-size: 10px;
             color: #334155;
             margin: 0;
-            line-height: 1.5;
+            line-height: 1.25;
         }
 
         /* MARCA DE AGUA */
@@ -54,7 +54,7 @@
             width: 100%;
             border-collapse: collapse;
             border-bottom: 3px solid #172554;
-            margin-bottom: 22px;
+            margin-bottom: 12px;
         }
 
         .encabezado td {
@@ -126,7 +126,7 @@
             background-color: #fef2f2;
             padding: 12px;
             text-align: center;
-            margin-bottom: 24px;
+            margin-bottom: 12px;
         }
 
         .aviso-titulo {
@@ -152,7 +152,7 @@
             letter-spacing: 0.6px;
             border-bottom: 1px solid #cbd5e1;
             padding-bottom: 8px;
-            margin-top: 23px;
+            margin-top: 12px;
             margin-bottom: 13px;
         }
 
@@ -161,7 +161,7 @@
         .informacion {
             width: 100%;
             border-collapse: collapse;
-            margin-bottom: 20px;
+            margin-bottom: 10px;
         }
 
         .informacion td {
@@ -189,7 +189,7 @@
         .tabla-medicamentos {
             width: 100%;
             border-collapse: collapse;
-            margin-bottom: 22px;
+            margin-bottom: 12px;
         }
 
         .tabla-medicamentos thead {
@@ -206,7 +206,7 @@
         }
 
         .tabla-medicamentos td {
-            padding: 13px 9px;
+            padding: 8px 9px;
             border-bottom: 1px solid #e2e8f0;
             vertical-align: middle;
             font-size: 10px;
@@ -260,7 +260,7 @@
         }
 
         .tabla-totales td {
-            padding: 8px 10px;
+            padding: 5px 10px;
             font-size: 11px;
         }
 
@@ -287,7 +287,7 @@
             background-color: #eff6ff;
             border-top: 2px solid #172554;
             border-bottom: 2px solid #172554;
-            padding: 15px 10px;
+            padding: 9px 10px;
             color: #172554;
             font-weight: bold;
             font-size: 14px;
@@ -387,7 +387,7 @@
         $fechaVenta = $venta->fecha_venta
             ? \Carbon\Carbon::parse(
                 $venta->fecha_venta
-            )->format('d/m/Y H:i')
+            )->timezone('America/Santiago')->format('d/m/Y H:i')
             : 'No disponible';
     @endphp
 
@@ -413,7 +413,7 @@
 
         <div class="pie-texto">
             Documento generado el
-            {{ $fechaGeneracion->format('d/m/Y H:i') }}
+            {{ $fechaGeneracion->copy()->timezone('America/Santiago')->format('d/m/Y H:i') }}
         </div>
 
         <div class="pie-advertencia">
@@ -556,6 +556,18 @@
         Detalle de medicamentos
     </div>
 
+    @if($venta->tipo_comprobante === 'factura')
+        <div style="border:1px solid #cbd5e1;padding:6px;margin-bottom:8px;font-size:9px">
+            <strong>Receptor de factura</strong><br>
+            @if($venta->receptor)
+                RUT: {{ $venta->receptor['rut'] ?? '' }} | Razón social: {{ $venta->receptor['razon_social'] ?? '' }}<br>
+                Giro: {{ $venta->receptor['giro'] ?? '' }} | Dirección: {{ $venta->receptor['direccion'] ?? '' }}<br>
+                Comuna: {{ $venta->receptor['comuna'] ?? '' }} | Correo: {{ $venta->receptor['correo'] ?? '—' }}
+            @else
+                Factura histórica sin datos del receptor registrados.
+            @endif
+        </div>
+    @endif
     <table class="tabla-medicamentos">
 
         <thead>
@@ -683,7 +695,7 @@
 
             <tr>
                 <td class="concepto">
-                    Descuento
+                    Descuento @if($venta->convenio) — {{ $venta->convenio }} ({{ (float) $venta->beneficio_porcentaje }} %) @endif
                 </td>
 
                 <td class="monto">
@@ -697,7 +709,7 @@
                 </td>
 
                 <td class="monto">
-                    {{ $dinero($totales['neto']) }}
+                    {{ $dinero(round((float) $totales['neto'])) }}
                 </td>
             </tr>
 
@@ -707,7 +719,7 @@
                 </td>
 
                 <td class="monto">
-                    {{ $dinero($totales['iva']) }}
+                    {{ $dinero(round((float) $totales['total']) - round((float) $totales['neto'])) }}
                 </td>
             </tr>
 
@@ -728,34 +740,6 @@
             <br>
             IVA incluido en los precios de venta.
         </div>
-
-    </div>
-
-    <!-- NOTA ACADEMICA -->
-
-    <div class="nota-academica">
-
-        <strong>
-            Información sobre la simulación
-        </strong>
-
-        <p>
-            Este comprobante ha sido generado por FarmaControl
-            exclusivamente para fines de aprendizaje y
-            demostración académica en INACAP.
-        </p>
-
-        <p>
-            El desglose del IVA del 19% corresponde al supuesto
-            tributario utilizado en la simulación. Los precios
-            incluyen el impuesto, por lo que este no se agrega
-            nuevamente al total registrado.
-        </p>
-
-        <p>
-            Este documento no acredita una transacción comercial
-            real ni posee validez legal o tributaria.
-        </p>
 
     </div>
 

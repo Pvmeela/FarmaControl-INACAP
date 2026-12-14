@@ -136,6 +136,29 @@ Route::middleware([
     'usuario.activo'
 ])->group(function () {
 
+    Route::middleware(['entorno:cesfam', 'rol:Administrador,Quimico Farmaceutico,Tecnico en Farmacia'])->prefix('carros-unidosis')->name('carros-unidosis.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\CarroUnidosisController::class, 'index'])->name('index');
+        Route::post('/preparaciones', [\App\Http\Controllers\CarroUnidosisController::class, 'preparar'])->name('preparar');
+    });
+    Route::middleware(['entorno:cesfam', 'rol:Administrador,Quimico Farmaceutico'])->post('/carros-unidosis', [\App\Http\Controllers\CarroUnidosisController::class, 'store'])->name('carros-unidosis.store');
+    Route::middleware(['entorno:cesfam', 'rol:Quimico Farmaceutico'])->prefix('carros-unidosis')->name('carros-unidosis.')->group(function () {
+        Route::post('/{preparacion}/validar', [\App\Http\Controllers\CarroUnidosisController::class, 'validar'])->whereNumber('preparacion')->name('validar');
+        Route::post('/{preparacion}/entregar', [\App\Http\Controllers\CarroUnidosisController::class, 'entregar'])->whereNumber('preparacion')->name('entregar');
+        Route::post('/{preparacion}/cancelar', [\App\Http\Controllers\CarroUnidosisController::class, 'cancelar'])->whereNumber('preparacion')->name('cancelar');
+    });
+
+    Route::middleware('rol:Administrador,Quimico Farmaceutico')->group(function () {
+        Route::get('/reportes', [\App\Http\Controllers\ReporteController::class, 'index'])->name('reportes.index');
+        Route::get('/reportes/exportar/{formato}', [\App\Http\Controllers\ReporteController::class, 'exportar'])->name('reportes.exportar');
+    });
+
+    Route::middleware(['entorno:privada','rol:Administrador,Quimico Farmaceutico'])->prefix('clientes-facturacion')->group(function () {
+        Route::get('/', [\App\Http\Controllers\ClienteFacturacionController::class,'index']);
+        Route::post('/', [\App\Http\Controllers\ClienteFacturacionController::class,'store']);
+        Route::put('/{id}', [\App\Http\Controllers\ClienteFacturacionController::class,'update'])->whereNumber('id');
+        Route::patch('/{id}/estado', [\App\Http\Controllers\ClienteFacturacionController::class,'estado'])->whereNumber('id');
+    });
+
     // Caja diaria exclusiva de Farmacia Privada.
     Route::middleware([
         "entorno:privada",
@@ -561,12 +584,10 @@ Route::middleware([
     |--------------------------------------------------------------------------
     | Pacientes simulados - RF-15
     |--------------------------------------------------------------------------
-    |
-    | Exclusivo de Farmacia Asistencial (CESFAM).
-    |
+    | Registro compartido; acceso de gestión autorizado en ambos entornos.
     */
 
-    Route::middleware('entorno:cesfam')->group(function () {
+    Route::middleware(['entorno:privada,cesfam', 'rol:Administrador,Quimico Farmaceutico,Tecnico en Farmacia,Personal Clinico'])->group(function () {
 
         // Consultar pacientes.
 
@@ -627,6 +648,9 @@ Route::middleware([
             ProgramaSaludController::class,
             'store'
         ])->name('programas-salud.store');
+
+        Route::put('/programas-salud/{programa}', [ProgramaSaludController::class, 'update'])->name('programas-salud.update');
+        Route::patch('/programas-salud/{programa}/estado', [ProgramaSaludController::class, 'estadoPrograma'])->name('programas-salud.estado-programa');
 
         // Incorporar pacientes a un programa.
 

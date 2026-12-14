@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
 
 const props = defineProps({
@@ -39,6 +39,19 @@ const urlPdf = computed(
 const urlDescarga = computed(
     () => `/ventas/${props.venta.id}/pdf/descargar`
 )
+
+onMounted(() => {
+    const url = new URL(window.location.href)
+    if (url.searchParams.get('descargar') !== '1') return
+    url.searchParams.delete('descargar')
+    window.history.replaceState(window.history.state, '', url.toString())
+    const enlace = document.createElement('a')
+    enlace.href = urlDescarga.value
+    enlace.download = `comprobante-simulado-${props.venta.id}.pdf`
+    document.body.appendChild(enlace)
+    enlace.click()
+    enlace.remove()
+})
 
 const dinero = valor => {
     return new Intl.NumberFormat('es-CL', {
@@ -265,6 +278,13 @@ function imprimir() {
 
                     </div>
 
+                    <section v-if="esFactura" class="seccion">
+                        <h3 class="titulo-seccion">Receptor de factura</h3>
+                        <div v-if="venta.receptor" class="datos-venta">
+                            <div v-for="[campo, etiqueta] in [['rut','RUT'],['razon_social','Razón social'],['giro','Giro'],['direccion','Dirección'],['comuna','Comuna'],['correo','Correo (opcional)']]" :key="campo" class="dato"><span>{{ etiqueta }}</span><strong>{{ venta.receptor[campo] || '—' }}</strong></div>
+                        </div>
+                        <p v-else>Factura histórica sin datos del receptor registrados.</p>
+                    </section>
                     <!-- DATOS DE LA VENTA -->
 
                     <section class="seccion">

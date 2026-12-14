@@ -37,36 +37,41 @@ class ProgramaSaludController extends Controller
 
     public function store(Request $request)
     {
+        $datos = $this->validarPrograma($request);
+        ProgramaSalud::create($datos + ['activo' => true]);
+        return back()->with('success', 'Programa registrado correctamente.');
+    }
+
+    private function validarPrograma(Request $request, ?ProgramaSalud $programa = null): array
+    {
+        $nombre = Rule::unique('programas_salud', 'nombre')->where('tipo', $request->tipo);
+        $codigo = Rule::unique('programas_salud', 'codigo_ges');
+        if ($programa) { $nombre->ignore($programa->id); $codigo->ignore($programa->id); }
         $datos = $request->validate([
-            'nombre' => [
-                'required',
-                'string',
-                'max:150',
-                Rule::unique('programas_salud', 'nombre')
-                    ->where('tipo', $request->tipo),
-            ],
-            'tipo' => [
-                'required',
-                Rule::in(['GES', 'Cronico']),
-            ],
-            'descripcion' => [
-                'nullable',
-                'string',
-                'max:1000',
-            ],
+            'nombre'=>['required','string','max:150',$nombre],
+            'tipo'=>['required',Rule::in(['GES','Cronico'])],
+            'codigo_ges'=>['nullable','integer','min:1','max:999999',$codigo],
+            'fuente'=>['nullable','string','max:255'],
+            'descripcion'=>['nullable','string','max:1000'],
         ]);
+        if ($datos['tipo'] !== 'GES') $datos['codigo_ges'] = null;
+        if ($programa && $programa->codigo_ges !== null && ((int)($datos['codigo_ges'] ?? 0) !== (int)$programa->codigo_ges || $datos['tipo'] !== 'GES')) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['codigo_ges'=>'No se puede cambiar el código GES existente.']);
+        }
+        return $datos;
+    }
 
-        ProgramaSalud::create([
-            'nombre' => $datos['nombre'],
-            'tipo' => $datos['tipo'],
-            'descripcion' => $datos['descripcion'] ?? null,
-            'activo' => true,
-        ]);
+    public function update(Request $request, ProgramaSalud $programa)
+    {
+        $programa->update($this->validarPrograma($request, $programa));
+        return back()->with('success', 'Programa actualizado.');
+    }
 
-        return back()->with(
-            'success',
-            'Programa de salud registrado correctamente.'
-        );
+    public function estadoPrograma(Request $request, ProgramaSalud $programa)
+    {
+        $datos = $request->validate(['activo'=>['required','boolean']]);
+        $programa->update($datos);
+        return back()->with('success', 'Estado actualizado. Se conservan las asociaciones históricas.');
     }
 
     public function asignar(Request $request)

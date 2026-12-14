@@ -1,5 +1,5 @@
 <template>
-    <Teleport to="body">
+
 
         <aside class="fc-marca-institucional">
 
@@ -29,16 +29,15 @@
 
         </aside>
 
-    </Teleport>
+
 </template>
 
 <style scoped>
 
 .fc-marca-institucional {
-    position: fixed;
-    right: 18px;
-    bottom: 16px;
-    z-index: 9999;
+    position: static;
+    margin: 16px auto;
+    width: fit-content;
 
     display: flex;
     align-items: center;

@@ -455,7 +455,7 @@ const campos = [
 
     <FarmaLayout :ocultar-encabezado="true" v-slot="{ modulos }"
         titulo="Gestión de pacientes"
-        subtitulo="Administra los registros y antecedentes de pacientes de Farmacia Asistencial."
+        subtitulo="Administra los registros y antecedentes de pacientes simulados."
     >
 
 
@@ -467,7 +467,7 @@ const campos = [
     titulo="Pacientes"
     descripcion="Administra los antecedentes de identificación de los pacientes y su información relevante para la atención farmacéutica. Permite registrar, actualizar y consultar sus datos, incluyendo los antecedentes de alergias."
     icono="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8"
-    seccion="Gestión asistencial"
+    :seccion="page.props.entorno === 'privada' ? 'Gestión comercial' : 'Gestión asistencial'"
     :modulos="modulos"
     :rutas="['/pacientes', '/recetas', '/dispensaciones', '/programas-salud']"
 >
@@ -886,7 +886,7 @@ const campos = [
 
                             <p>
                                 Consulta y administra los registros
-                                del entorno asistencial.
+                                de pacientes simulados.
                             </p>
 
                         </div>

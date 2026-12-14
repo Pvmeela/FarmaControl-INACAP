@@ -19,7 +19,7 @@ class VerificarEntorno
     public function handle(
         Request $request,
         Closure $next,
-        string $entornoPermitido
+        string ...$entornosPermitidos
     ): Response {
 
         // Obtener el entorno seleccionado en la sesión.
@@ -31,7 +31,7 @@ class VerificarEntorno
         }
 
         // Impedir acceso a módulos de otro entorno.
-        if ($entornoActual !== $entornoPermitido) {
+        if (!in_array($entornoActual, $entornosPermitidos, true)) {
             abort(403, 'Este módulo no está disponible en el entorno seleccionado.');
         }
 
