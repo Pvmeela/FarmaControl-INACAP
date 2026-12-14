@@ -34,6 +34,7 @@ const nuevoItem = () => ({
 
 const form = useForm({
     tipo_comprobante: 'boleta',
+    receptor: { rut: '', razon_social: '', giro: '', direccion: '', comuna: '', correo: '' },
     items: [nuevoItem()],
 })
 
@@ -588,6 +589,42 @@ function irHistorial() {
                             >
                                 {{ form.errors.tipo_comprobante }}
                             </p>
+                        </div>
+
+                        <div v-if="form.tipo_comprobante === 'factura'" class="producto">
+                            <h3>Datos del receptor de la factura</h3>
+                            <p>Utilice datos ficticios para la simulación académica.</p>
+                            <div class="campo" style="margin-top: 12px">
+                                <label for="receptor-rut">RUT *</label>
+                                <input id="receptor-rut" v-model.trim="form.receptor.rut" type="text" maxlength="16" required />
+                                <p v-if="form.errors['receptor.rut']" class="error">{{ form.errors['receptor.rut'] }}</p>
+                            </div>
+                            <div class="campo" style="margin-top: 12px">
+                                <label for="receptor-razon_social">Razón social *</label>
+                                <input id="receptor-razon_social" v-model.trim="form.receptor.razon_social" type="text" maxlength="150" required />
+                                <p v-if="form.errors['receptor.razon_social']" class="error">{{ form.errors['receptor.razon_social'] }}</p>
+                            </div>
+                            <div class="campo" style="margin-top: 12px">
+                                <label for="receptor-giro">Giro comercial *</label>
+                                <input id="receptor-giro" v-model.trim="form.receptor.giro" type="text" maxlength="150" required />
+                                <p v-if="form.errors['receptor.giro']" class="error">{{ form.errors['receptor.giro'] }}</p>
+                            </div>
+                            <div class="campo" style="margin-top: 12px">
+                                <label for="receptor-direccion">Dirección *</label>
+                                <input id="receptor-direccion" v-model.trim="form.receptor.direccion" type="text" maxlength="150" required />
+                                <p v-if="form.errors['receptor.direccion']" class="error">{{ form.errors['receptor.direccion'] }}</p>
+                            </div>
+                            <div class="campo" style="margin-top: 12px">
+                                <label for="receptor-comuna">Comuna *</label>
+                                <input id="receptor-comuna" v-model.trim="form.receptor.comuna" type="text" maxlength="150" required />
+                                <p v-if="form.errors['receptor.comuna']" class="error">{{ form.errors['receptor.comuna'] }}</p>
+                            </div>
+                            <div class="campo" style="margin-top: 12px">
+                                <label for="receptor-correo">Correo electrónico (opcional)</label>
+                                <input id="receptor-correo" v-model.trim="form.receptor.correo" type="email" maxlength="254" />
+                                <p v-if="form.errors['receptor.correo']" class="error">{{ form.errors['receptor.correo'] }}</p>
+                            </div>
+                            <p v-if="form.errors.receptor" class="error">{{ form.errors.receptor }}</p>
                         </div>
 
                         <div class="separador">

@@ -10,7 +10,7 @@
     <style>
         @page {
             size: A4 portrait;
-            margin: 35px 40px 65px 40px;
+            margin: 28px 36px 60px 36px;
         }
 
         * {
@@ -22,7 +22,7 @@
             font-size: 11px;
             color: #334155;
             margin: 0;
-            line-height: 1.5;
+            line-height: 1.3;
         }
 
         /* MARCA DE AGUA */
@@ -54,12 +54,12 @@
             width: 100%;
             border-collapse: collapse;
             border-bottom: 3px solid #172554;
-            margin-bottom: 22px;
+            margin-bottom: 12px;
         }
 
         .encabezado td {
             vertical-align: middle;
-            padding-bottom: 16px;
+            padding-bottom: 9px;
         }
 
         .marca {
@@ -102,7 +102,7 @@
 
         .titulo-documento {
             text-align: center;
-            margin: 20px 0;
+            margin: 10px 0;
         }
 
         .titulo-documento h1 {
@@ -126,7 +126,7 @@
             background-color: #fef2f2;
             padding: 12px;
             text-align: center;
-            margin-bottom: 24px;
+            margin-bottom: 12px;
         }
 
         .aviso-titulo {
@@ -152,8 +152,8 @@
             letter-spacing: 0.6px;
             border-bottom: 1px solid #cbd5e1;
             padding-bottom: 8px;
-            margin-top: 23px;
-            margin-bottom: 13px;
+            margin-top: 12px;
+            margin-bottom: 7px;
         }
 
         /* INFORMACION DE LA VENTA */
@@ -161,12 +161,12 @@
         .informacion {
             width: 100%;
             border-collapse: collapse;
-            margin-bottom: 20px;
+            margin-bottom: 10px;
         }
 
         .informacion td {
             width: 50%;
-            padding: 9px 12px 12px 0;
+            padding: 5px 12px 5px 0;
             vertical-align: top;
         }
 
@@ -189,7 +189,7 @@
         .tabla-medicamentos {
             width: 100%;
             border-collapse: collapse;
-            margin-bottom: 22px;
+            margin-bottom: 12px;
         }
 
         .tabla-medicamentos thead {
@@ -201,12 +201,12 @@
             color: #ffffff;
             font-size: 9px;
             text-transform: uppercase;
-            padding: 12px 9px;
+            padding: 8px 9px;
             text-align: left;
         }
 
         .tabla-medicamentos td {
-            padding: 13px 9px;
+            padding: 7px 9px;
             border-bottom: 1px solid #e2e8f0;
             vertical-align: middle;
             font-size: 10px;
@@ -260,7 +260,7 @@
         }
 
         .tabla-totales td {
-            padding: 8px 10px;
+            padding: 4px 10px;
             font-size: 11px;
         }
 
@@ -287,7 +287,7 @@
             background-color: #eff6ff;
             border-top: 2px solid #172554;
             border-bottom: 2px solid #172554;
-            padding: 15px 10px;
+            padding: 8px 10px;
             color: #172554;
             font-weight: bold;
             font-size: 14px;
@@ -309,8 +309,8 @@
         .nota-academica {
             border: 1px solid #cbd5e1;
             border-left: 4px solid #1d4ed8;
-            padding: 13px;
-            margin-top: 30px;
+            padding: 8px;
+            margin-top: 12px;
             page-break-inside: avoid;
         }
 
@@ -323,7 +323,7 @@
             color: #64748b;
             font-size: 9px;
             margin: 5px 0 0;
-            line-height: 1.7;
+            line-height: 1.3;
         }
 
         /* PIE DE PAGINA */
@@ -386,8 +386,8 @@
 
         $fechaVenta = $venta->fecha_venta
             ? \Carbon\Carbon::parse(
-                $venta->fecha_venta
-            )->format('d/m/Y H:i')
+                $venta->getRawOriginal('fecha_venta'), 'UTC'
+            )->setTimezone('America/Santiago')->format('d/m/Y H:i')
             : 'No disponible';
     @endphp
 
@@ -413,7 +413,7 @@
 
         <div class="pie-texto">
             Documento generado el
-            {{ $fechaGeneracion->format('d/m/Y H:i') }}
+            {{ $fechaGeneracion->copy()->setTimezone('America/Santiago')->format('d/m/Y H:i') }}
         </div>
 
         <div class="pie-advertencia">
@@ -549,6 +549,19 @@
         </tr>
 
     </table>
+
+    @if ($venta->tipo_comprobante === 'factura')
+        <div class="titulo-seccion">Datos del receptor</div>
+        @if ($venta->receptor)
+            <table class="informacion" style="table-layout: fixed; word-wrap: break-word;">
+                <tr><td><div class="etiqueta">RUT</div><div class="valor">{{ $venta->receptor['rut'] ?? 'No informado' }}</div></td><td><div class="etiqueta">Razón social</div><div class="valor">{{ $venta->receptor['razon_social'] ?? 'No informado' }}</div></td></tr>
+                <tr><td><div class="etiqueta">Giro comercial</div><div class="valor">{{ $venta->receptor['giro'] ?? 'No informado' }}</div></td><td><div class="etiqueta">Dirección</div><div class="valor">{{ $venta->receptor['direccion'] ?? 'No informado' }}</div></td></tr>
+                <tr><td><div class="etiqueta">Comuna</div><div class="valor">{{ $venta->receptor['comuna'] ?? 'No informado' }}</div></td><td><div class="etiqueta">Correo electrónico</div><div class="valor">{{ $venta->receptor['correo'] ?? 'No informado' }}</div></td></tr>
+            </table>
+        @else
+            <p>Datos del receptor no registrados (comprobante histórico).</p>
+        @endif
+    @endif
 
     <!-- DETALLE DE MEDICAMENTOS -->
 

@@ -16,6 +16,7 @@ class Venta extends Model
         'total',
         'tipo_comprobante',
         'convenio',
+        'receptor',
         'descuento',
         'paciente_id',
         'receta_id',
@@ -27,6 +28,7 @@ class Venta extends Model
     {
         return [
             'fecha_venta' => 'datetime',
+            'receptor' => 'array',
             'total' => 'decimal:2',
             'descuento' => 'decimal:2',
             'fecha_autorizacion' => 'datetime',

@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
 
 const props = defineProps({
@@ -40,6 +40,19 @@ const urlDescarga = computed(
     () => `/ventas/${props.venta.id}/pdf/descargar`
 )
 
+onMounted(() => {
+    const url = new URL(window.location.href)
+    if (url.searchParams.get('descargar') !== '1') return
+    url.searchParams.delete('descargar')
+    window.history.replaceState(window.history.state, '', url.toString())
+    const enlace = document.createElement('a')
+    enlace.href = urlDescarga.value
+    enlace.download = `comprobante-simulado-${props.venta.id}.pdf`
+    document.body.appendChild(enlace)
+    enlace.click()
+    enlace.remove()
+})
+
 const dinero = valor => {
     return new Intl.NumberFormat('es-CL', {
         style: 'currency',
@@ -59,6 +72,7 @@ const fecha = valor => {
     }
 
     return resultado.toLocaleString('es-CL', {
+        timeZone: 'America/Santiago',
         day: '2-digit',
         month: '2-digit',
         year: 'numeric',
@@ -316,6 +330,19 @@ function imprimir() {
 
                         </div>
 
+                    </section>
+
+                    <section v-if="esFactura" class="seccion">
+                        <h3 class="titulo-seccion">Datos del receptor</h3>
+                        <div v-if="venta.receptor" class="datos-venta" style="overflow-wrap: anywhere">
+                            <div class="dato"><span>RUT</span><strong>{{ venta.receptor.rut || 'No informado' }}</strong></div>
+                            <div class="dato"><span>Razón social</span><strong>{{ venta.receptor.razon_social || 'No informado' }}</strong></div>
+                            <div class="dato"><span>Giro comercial</span><strong>{{ venta.receptor.giro || 'No informado' }}</strong></div>
+                            <div class="dato"><span>Dirección</span><strong>{{ venta.receptor.direccion || 'No informado' }}</strong></div>
+                            <div class="dato"><span>Comuna</span><strong>{{ venta.receptor.comuna || 'No informado' }}</strong></div>
+                            <div class="dato"><span>Correo electrónico</span><strong>{{ venta.receptor.correo || 'No informado' }}</strong></div>
+                        </div>
+                        <p v-else>Datos del receptor no registrados (comprobante histórico).</p>
                     </section>
 
                     <!-- MEDICAMENTOS -->
