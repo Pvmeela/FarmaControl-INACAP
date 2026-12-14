@@ -152,11 +152,18 @@ function cerrarCaja() {
         return
     }
 
-    cierre.post(`/caja/${props.cajaActual.id}/cerrar`, {
+    const cajaId = props.cajaActual.id
+    cierre.post(`/caja/${cajaId}/cerrar`, {
         preserveScroll: true,
         onSuccess: () => {
             confirmarCierre.value = false
             cierre.reset()
+            const enlace = document.createElement('a')
+            enlace.href = `/caja/${cajaId}/reporte`
+            enlace.download = ''
+            document.body.appendChild(enlace)
+            enlace.click()
+            enlace.remove()
         },
         onError: () => {
             confirmarCierre.value = false
@@ -186,6 +193,7 @@ function cerrarCaja() {
                 >
                     Ir al módulo de ventas
                 </Link>
+                <a v-if="cajaAbierta" :href="`/caja/${cajaActual.id}/reporte`" class="fc-btn fc-btn-primary caja-boton">Descargar reporte PDF</a>
             </EncabezadoModulo>
 
             <AlertaModulo v-if="page.props.flash?.success" tipo="success" :mensaje="page.props.flash.success" />
@@ -553,7 +561,7 @@ function cerrarCaja() {
                                 <th>Efectivo esperado</th>
                                 <th>Efectivo declarado</th>
                                 <th>Diferencia</th>
-                                <th>Resultado</th>
+                                <th>Resultado</th><th>Reporte</th>
                             </tr>
                         </thead>
 
@@ -576,10 +584,11 @@ function cerrarCaja() {
                                     <EstadoModulo :tipo="Number(caja.diferencia) === 0 ? 'success' : Number(caja.diferencia) < 0 ? 'danger' : 'warning'"
                                         :texto="Number(caja.diferencia) === 0 ? 'Cuadrada' : Number(caja.diferencia) < 0 ? 'Faltante' : 'Sobrante'" />
                                 </td>
+                                <td><a :href="`/caja/${caja.id}/reporte`" class="fc-btn fc-btn-primary">PDF</a></td>
                             </tr>
 
                             <tr v-if="!historial.data?.length">
-                                <td colspan="11" class="caja-vacio">
+                                <td colspan="12" class="caja-vacio">
                                     No existen cajas cerradas.
                                 </td>
                             </tr>

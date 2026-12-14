@@ -265,6 +265,7 @@ class VentaController extends Controller
         $beneficios = $this->beneficiosParaPaciente(null);
 
         return Inertia::render('Ventas/Index', [
+            'clientesFacturacion' => DB::table('clientes_facturacion')->where('activo', true)->orderBy('razon_social')->get(),
             'cajaAbierta' => app(\App\Services\CajaService::class)->obtenerCajaAbierta($request->user()->id) !== null,
             'beneficios' => $beneficios,
             'ventas' => $ventas,
@@ -843,6 +844,7 @@ class VentaController extends Controller
             'receptor.giro' => ['exclude_unless:tipo_comprobante,factura', 'required', 'string', 'max:150'],
             'receptor.direccion' => ['exclude_unless:tipo_comprobante,factura', 'required', 'string', 'max:150'],
             'receptor.comuna' => ['exclude_unless:tipo_comprobante,factura', 'required', 'string', 'max:150'],
+            'guardar_receptor' => ['nullable', 'boolean'],
             'receptor.correo' => ['exclude_unless:tipo_comprobante,factura', 'nullable', 'email', 'max:254'],
 
             'paciente_id' => [
@@ -1184,6 +1186,12 @@ class VentaController extends Controller
                 ]);
             }
 
+            if ($datos['tipo_comprobante'] === 'factura' && !empty($datos['guardar_receptor'])) {
+                if (DB::table('clientes_facturacion')->where('rut', $datos['receptor']['rut'])->where('activo', false)->exists()) {
+                    throw ValidationException::withMessages(['receptor.rut' => 'Cliente desactivado. Solicite su reactivación o desmarque guardar cliente.']);
+                }
+                DB::table('clientes_facturacion')->upsert([array_merge($datos['receptor'], ['correo' => $datos['receptor']['correo'] ?? null, 'created_at' => now(), 'updated_at' => now()])], ['rut'], ['razon_social','giro','direccion','comuna','correo','updated_at']);
+            }
             $venta = Venta::create([
                 "caja_id" => $caja->id,
                 "medio_pago" => $datos["medio_pago"],

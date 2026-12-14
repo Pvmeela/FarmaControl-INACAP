@@ -151,6 +151,13 @@ Route::middleware([
         'rol:Administrador,Quimico Farmaceutico'
     )->name('auditoria.index');
 
+    Route::middleware(['entorno:privada','rol:Administrador,Quimico Farmaceutico'])->prefix('clientes-facturacion')->group(function () {
+        Route::get('/', [\App\Http\Controllers\ClienteFacturacionController::class,'index']);
+        Route::post('/', [\App\Http\Controllers\ClienteFacturacionController::class,'store']);
+        Route::put('/{id}', [\App\Http\Controllers\ClienteFacturacionController::class,'update'])->whereNumber('id');
+        Route::patch('/{id}/estado', [\App\Http\Controllers\ClienteFacturacionController::class,'estado'])->whereNumber('id');
+    });
+
     // Caja diaria exclusiva de Farmacia Privada.
     Route::middleware([
         "entorno:privada",
@@ -158,6 +165,7 @@ Route::middleware([
     ])->prefix("caja")->name("caja.")->group(function () {
         Route::get("/", [CajaController::class, "index"])->name("index");
         Route::post("/abrir", [CajaController::class, "abrir"])->name("abrir");
+        Route::get("/{caja}/reporte", [CajaController::class, "reporte"])->whereNumber("caja")->name("reporte");
         Route::post("/{caja}/cerrar", [CajaController::class, "cerrar"])
             ->whereNumber("caja")->name("cerrar");
     });

@@ -61,6 +61,20 @@ class CajaController extends Controller
         ]);
     }
 
+    public function reporte(Request $request, int $caja, CajaService $servicio)
+    {
+        $usuario = $request->user();
+        $caja = Caja::with('usuario:id,name')->findOrFail($caja);
+        abort_unless((int) $caja->user_id === (int) $usuario->id || (
+            !$caja->estaAbierta() && in_array($usuario->rol?->nombre,
+                ['Administrador', 'Quimico Farmaceutico'], true)
+        ), 403);
+        $resumen = $caja->estaAbierta() ? $servicio->resumen($caja) : $caja->toArray();
+        $ventas = $caja->ventas()->orderBy('fecha_venta')->get();
+        return \Barryvdh\DomPDF\Facade\Pdf::loadView('pdf.caja', compact('caja', 'resumen', 'ventas'))
+            ->setPaper('a4')->download($caja->codigo_interno . '.pdf');
+    }
+
     public function abrir(
         Request $request,
         CajaService $servicio

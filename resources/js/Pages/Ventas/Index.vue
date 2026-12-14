@@ -13,6 +13,7 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3'
 import FarmaLayout from '../../Layouts/FarmaLayout.vue'
 
 const props = defineProps({
+    clientesFacturacion: { type: Array, default: () => [] },
     cajaAbierta: { type: Boolean, default: false },
     beneficios: {
         type: Array,
@@ -60,6 +61,7 @@ const nuevoItem = () => ({
 })
 
 const form = useForm({
+    guardar_receptor: false,
     tipo_comprobante: 'boleta',
     receptor: {
         rut: '',
@@ -78,6 +80,17 @@ const form = useForm({
 })
 
 
+const buscarReceptor = ref('')
+const normalizarCliente = v => String(v ?? '').toLowerCase().replace(/[.\s-]/g, '')
+const clientesCoincidentes = computed(() => {
+    const q = normalizarCliente(buscarReceptor.value)
+    return q ? props.clientesFacturacion.filter(c => [c.rut,c.razon_social].some(v => normalizarCliente(v).includes(q))).slice(0,8) : []
+})
+function seleccionarReceptor(c) {
+    for (const k of Object.keys(form.receptor)) form.receptor[k] = c[k] ?? ''
+    formatearRutReceptor()
+    buscarReceptor.value = ''
+}
 const camposReceptor = [
     { clave: 'rut', etiqueta: 'RUT', maximo: 16 },
     { clave: 'razon_social', etiqueta: 'Razón social', maximo: 150 },
@@ -1110,6 +1123,11 @@ function dineroEfectivo(centavos) {
                             descripcion="Utilice exclusivamente datos ficticios para la simulación académica."
                             :icono="iconos.documento"
                         >
+                            <div class="campo" style="grid-column:1/-1">
+                                <label for="buscar-receptor">Buscar cliente registrado</label>
+                                <input id="buscar-receptor" v-model="buscarReceptor" placeholder="RUT o razón social" />
+                                <button v-for="c in clientesCoincidentes" :key="c.id" type="button" class="fc-btn fc-btn-secondary" @click="seleccionarReceptor(c)">{{ c.rut }} · {{ c.razon_social }}</button>
+                            </div>
                             <div
                                 v-for="campo in camposReceptor"
                                 :key="campo.clave"
@@ -1145,6 +1163,7 @@ function dineroEfectivo(centavos) {
                                 </p>
                             </div>
 
+                            <label style="grid-column:1/-1;display:flex;align-items:center;gap:8px"><input type="checkbox" v-model="form.guardar_receptor" style="width:18px;height:18px;min-height:0" /> Guardar o actualizar cliente para futuras facturas</label>
                             <p v-if="form.errors.receptor" class="error">
                                 {{ form.errors.receptor }}
                             </p>
