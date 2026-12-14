@@ -169,7 +169,7 @@ function accesosDashboard(modulos, administrador) {
 }
 
 
-const tipoIndicador = item => item.cantidad === 0 ? 'success' : ['alerta', 'vencido'].includes(item.icono) ? 'danger' : 'warning'
+const tipoIndicador = item => ['alerta', 'vencido'].includes(item.icono) ? 'danger' : 'warning'
 
 // FC-DASHBOARD-PRINCIPAL
 
