@@ -45,6 +45,8 @@ class Venta extends Model
         'beneficio_fecha_verificacion',
         'descuento',
         'paciente_id',
+        'cliente_id',
+
         'receta_id',
         'autorizado_por',
         'fecha_autorizacion',
@@ -121,5 +123,10 @@ class Venta extends Model
     public function caja(): BelongsTo
     {
         return $this->belongsTo(Caja::class, "caja_id");
+    }
+
+    public function cliente()
+    {
+        return $this->belongsTo(Cliente::class);
     }
 }

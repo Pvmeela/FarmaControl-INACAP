@@ -117,6 +117,8 @@ const form = useForm({
 
 const afiliacion = useForm({
     paciente_id: '',
+    acreditado: false,
+    documento_acreditacion: '',
     numero_afiliacion: '',
     fecha_inicio: hoyChile(),
     fecha_termino: '',
@@ -353,7 +355,9 @@ function asignarPaciente() {
             onSuccess: () => {
                 afiliacion.paciente_id = ''
                 afiliacion.numero_afiliacion = ''
-                mensaje.value = 'Paciente asociado correctamente.'
+                afiliacion.acreditado = false
+                afiliacion.documento_acreditacion = ''
+                mensaje.value = 'Cliente afiliado correctamente.'
             },
         }
     )
@@ -400,7 +404,7 @@ function estadoPaciente(p) {
 
 <EncabezadoModulo
     titulo="Convenios y beneficios"
-    descripcion="Gestiona convenios, coberturas, descuentos especiales y afiliaciones de pacientes."
+    descripcion="Gestiona convenios, coberturas, descuentos especiales y afiliaciones de clientes."
     icono="M12 21s-8-5-8-11a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 6-8 11-8 11Z"
     seccion="Gestión comercial"
     :modulos="modulos"
@@ -541,8 +545,8 @@ function estadoPaciente(p) {
                             <small class="fc-acreditacion-ayuda">
                                 {{
                                     form.modalidad_acreditacion === 'directa'
-                                        ? 'Permite aplicar el beneficio sin registrar al cliente como paciente.'
-                                        : 'Requiere un paciente con afiliación activa y vigente.'
+                                        ? 'Permite aplicar el beneficio sin registrar una afiliación.'
+                                        : 'Requiere un cliente con afiliación activa y vigente.'
                                 }}
                             </small>
                         </div>
@@ -845,7 +849,7 @@ function estadoPaciente(p) {
             </section>
 
 
-            <FichaDetalle :abierto="!!convenioActual" titulo="Pacientes asociados" :descripcion="convenioActual?.nombre || ''" :codigo="convenioActual?.codigo_interno || ''" ancho="1080px" @cerrar="seleccionado = null">
+            <FichaDetalle :abierto="!!convenioActual" titulo="Clientes afiliados" :descripcion="convenioActual?.nombre || ''" :codigo="convenioActual?.codigo_interno || ''" ancho="1080px" @cerrar="seleccionado = null">
 <div v-if="convenioActual" class="afiliaciones-contenido">
 <AlertaModulo v-if="mensaje" tipo="success" :mensaje="mensaje" cerrable @cerrar="mensaje = ''" />
                 <AlertaModulo v-if="page.props.errors?.activo" tipo="danger" :mensaje="page.props.errors.activo" />
@@ -857,15 +861,15 @@ function estadoPaciente(p) {
                     <div class="form-grid">
 
 
-<div class="titulo-formulario completo"><svg viewBox="0 0 24 24" class="icono-lineal"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2M12 3a4 4 0 100 8 4 4 0 000-8" /></svg> Información del paciente</div>
+<div class="titulo-formulario completo"><svg viewBox="0 0 24 24" class="icono-lineal"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2M12 3a4 4 0 100 8 4 4 0 000-8" /></svg> Información del cliente</div>
 <div class="campo completo">
-                            <label>Paciente *</label>
+                            <label>Cliente *</label>
                             <select
                                 v-model="afiliacion.paciente_id"
                                 required
                             >
                                 <option value="">
-                                    Seleccionar paciente
+                                    Seleccionar cliente
                                 </option>
 
                                 <option
@@ -874,7 +878,7 @@ function estadoPaciente(p) {
                                     :value="p.id"
                                 >
                                     {{ p.nombres }} {{ p.apellidos }}
-                                    — {{ p.rut || p.codigo_paciente }}
+                                    — {{ p.rut }}
                                 </option>
                             </select>
                             <small class="error">
@@ -882,7 +886,37 @@ function estadoPaciente(p) {
                             </small>
                         </div>
 
-                        <div class="campo completo">
+                        
+                        <div class="campo">
+                            <label>Documento de acreditación *</label>
+                            <input
+                                v-model="afiliacion.documento_acreditacion"
+                                type="text"
+                                maxlength="150"
+                                placeholder="Credencial, certificado o comprobante"
+                                required
+                            />
+                            <small class="error">
+                                {{ afiliacion.errors.documento_acreditacion }}
+                            </small>
+                        </div>
+
+                        <div class="campo">
+                            <label>
+                                <input
+                                    v-model="afiliacion.acreditado"
+                                    type="checkbox"
+                                    required
+                                    style="width:16px;height:16px"
+                                />
+                                Acreditación verificada
+                            </label>
+                            <small class="error">
+                                {{ afiliacion.errors.acreditado }}
+                            </small>
+                        </div>
+
+<div class="campo completo">
                             <label>Número de afiliación</label>
                             <input
                                 v-model="afiliacion.numero_afiliacion"
@@ -931,7 +965,7 @@ function estadoPaciente(p) {
                             type="submit"
                             :disabled="afiliacion.processing"
                         >
-                            Asociar paciente
+                            Afiliar cliente
                         </button>
                     </div>
                 </form>
@@ -939,7 +973,7 @@ function estadoPaciente(p) {
                 <TablaModulo etiqueta="Registros de beneficios y afiliaciones" ancho-minimo="1080px">
                         <thead>
                             <tr>
-                                <th>Paciente</th>
+                                <th>Cliente</th>
                                 <th>RUT</th>
                                 <th>Afiliación</th>
                                 <th>Inicio</th>
@@ -982,7 +1016,7 @@ function estadoPaciente(p) {
                                 v-if="!convenioActual.pacientes?.length"
                             >
                                 <td colspan="7" class="vacio">
-                                    No hay pacientes asociados.
+                                    No hay clientes afiliados.
                                 </td>
                             </tr>
                         </tbody>

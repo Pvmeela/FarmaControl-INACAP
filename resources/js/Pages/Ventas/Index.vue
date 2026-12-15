@@ -72,7 +72,8 @@ const form = useForm({
         correo: '',
     },
     medio_pago: '',
-    paciente_id: '',
+    cliente_id: '',
+    titular_rut: '',
     receta_id: '',
     convenio_id: '',
     acreditacion_confirmada: false,
@@ -250,7 +251,8 @@ function quitarPaciente() {
     beneficiosEncontrados.value = []
     rutBusqueda.value = ''
     errorBusquedaPaciente.value = ''
-    form.paciente_id = ''
+    form.cliente_id = ''
+    form.titular_rut = ''
     cambiarPaciente()
 }
 
@@ -281,7 +283,8 @@ async function buscarPacientePorRut() {
         recetasEncontradas.value = data.recetas || []
         beneficiosEncontrados.value = data.beneficios || []
 
-        form.paciente_id = data.paciente.id
+        form.cliente_id = data.paciente.id || ''
+        form.titular_rut = data.paciente.rut
         rutBusqueda.value = data.paciente.rut
 
         cambiarPaciente()
@@ -293,7 +296,7 @@ async function buscarPacientePorRut() {
             error.response?.status === 429
                 ? 'Demasiadas búsquedas. Intenta nuevamente en un minuto.'
                 : error.response?.data?.message ||
-                    'No fue posible consultar al paciente.'
+                    'No fue posible consultar al cliente.'
 
     } finally {
         if (solicitud === solicitudPaciente) {
@@ -304,8 +307,9 @@ async function buscarPacientePorRut() {
 
 const recetasPaciente = computed(() =>
     recetasEncontradas.value.filter(r =>
-        form.paciente_id &&
-        String(r.paciente_id) === String(form.paciente_id)
+        form.titular_rut &&
+        String(r.titular_rut || '').replace(/\./g, '') ===
+        String(form.titular_rut).replace(/\./g, '')
     )
 )
 
@@ -332,10 +336,10 @@ const beneficiosPaciente = computed(() =>
             return true
         }
 
-        if (!form.paciente_id) return false
+        if (!form.cliente_id) return false
 
         return (beneficio.pacientes_ids || []).some(id =>
-            String(id) === String(form.paciente_id)
+            String(id) === String(form.cliente_id)
         )
     })
 )
@@ -586,7 +590,7 @@ const ventaValida = computed(() =>
     (form.medio_pago !== 'efectivo' || efectivoSuficiente.value) &&
     form.items.length > 0 &&
 
-    (!form.receta_id || Boolean(form.paciente_id)) &&
+    (!form.receta_id || Boolean(form.titular_rut)) &&
 
     (!form.convenio_id || beneficioAcreditado.value) &&
 
@@ -710,9 +714,9 @@ const ventasFiltradas = computed(() => {
         const coincideBusqueda = [
             venta.id,
             codigoVenta(venta),
-            venta.paciente?.rut,
-            venta.paciente?.nombres,
-            venta.paciente?.apellidos,
+            venta.cliente?.rut,
+            venta.cliente?.nombres,
+            venta.cliente?.apellidos,
             venta.receta?.codigo_receta,
             `#${venta.id}`,
             resumenMedicamentos(venta),
@@ -1220,7 +1224,7 @@ function dineroEfectivo(centavos) {
                             <h3>Paciente, prescripción y beneficios</h3>
 
                             <p class="texto-ayuda">
-                                Los beneficios directos no requieren paciente registrado. La receta es obligatoria cuando el medicamento la requiere.
+                                Los beneficios directos no requieren cliente registrado. La receta es obligatoria cuando el medicamento la requiere.
                             </p>
 
                             <div class="campos-receta">
@@ -1251,10 +1255,10 @@ function dineroEfectivo(centavos) {
                                 </select>
 
                                 <p
-                                    v-if="!form.paciente_id"
+                                    v-if="!form.cliente_id"
                                     class="fc-ayuda-beneficio"
                                 >
-                                    Puedes aplicar beneficios directos sin paciente. Para consultar afiliaciones, selecciona un paciente.
+                                    Puedes aplicar beneficios directos sin cliente. Para consultar afiliaciones, selecciona un cliente.
                                 </p>
 
                                 <p
@@ -1337,7 +1341,7 @@ function dineroEfectivo(centavos) {
                             </div>
 
                                 <div class="campo">
-                                    <label for="paciente-venta">RUT del paciente</label>
+                                    <label for="paciente-venta">RUT del cliente</label>
 
 <div class="venta-buscador-paciente">
 
@@ -1403,8 +1407,8 @@ function dineroEfectivo(centavos) {
         <button
             type="button"
             class="venta-quitar-paciente"
-            aria-label="Quitar paciente"
-            title="Quitar paciente"
+            aria-label="Quitar cliente"
+            title="Quitar cliente"
             :disabled="form.processing"
             @click="quitarPaciente"
         >
@@ -1426,13 +1430,13 @@ function dineroEfectivo(centavos) {
         v-if="!pacienteEncontrado"
         class="venta-paciente-ayuda"
     >
-        Opcional para ventas sin paciente asociado.
+        Opcional para ventas sin cliente asociado.
     </small>
 
 </div>
 
-                                    <p v-if="form.errors.paciente_id" class="error">
-                                        {{ form.errors.paciente_id }}
+                                    <p v-if="form.errors.cliente_id" class="error">
+                                        {{ form.errors.cliente_id }}
                                     </p>
                                 </div>
 
@@ -1442,7 +1446,7 @@ function dineroEfectivo(centavos) {
                                         id="receta-venta"
                                         v-model="form.receta_id"
                                         :class="{ 'fc-selector-vacio': !form.receta_id }"
-                                        :disabled="!form.paciente_id || form.processing"
+                                        :disabled="!form.titular_rut || form.processing"
                                         @change="cambiarReceta"
                                     >
                                         <option value="">Sin receta asociada</option>
@@ -1458,10 +1462,10 @@ function dineroEfectivo(centavos) {
                                         {{ form.errors.receta_id }}
                                     </p>
                                     <p
-                                        v-if="form.paciente_id && !recetasPaciente.length"
+                                        v-if="form.titular_rut && !recetasPaciente.length"
                                         class="error"
                                     >
-                                        El paciente no tiene recetas vigentes.
+                                        El titular no tiene recetas vigentes.
                                     </p>
                                 </div>
                             </div>
@@ -2253,7 +2257,7 @@ function dineroEfectivo(centavos) {
 
                 <!-- FILTROS -->
 
-                <FiltrosModulo v-model="busqueda" placeholder="Buscar código, medicamento, paciente o receta..." :filtros-activos="!!busqueda || filtroTipo !== 'todos'" @limpiar="limpiarFiltros">
+                <FiltrosModulo v-model="busqueda" placeholder="Buscar código, medicamento, cliente o receta..." :filtros-activos="!!busqueda || filtroTipo !== 'todos'" @limpiar="limpiarFiltros">
                     <select class="fc-input"
                         v-model="filtroTipo"
                         aria-label="Tipo de comprobante"
@@ -2346,13 +2350,13 @@ function dineroEfectivo(centavos) {
                                 </td>
 
                                 <td>
-                                    <div v-if="venta.paciente">
+                                    <div v-if="venta.cliente">
                                         <strong>
-                                            {{ venta.paciente.nombres }}
-                                            {{ venta.paciente.apellidos }}
+                                            {{ venta.cliente.nombres }}
+                                            {{ venta.cliente.apellidos }}
                                         </strong>
                                         <small class="dato-historial">
-                                            {{ venta.paciente.rut }}
+                                            {{ venta.cliente.rut }}
                                         </small>
                                         <small v-if="venta.receta" class="dato-historial">
                                             {{ venta.receta.codigo_receta }}

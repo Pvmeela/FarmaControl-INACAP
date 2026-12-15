@@ -6,7 +6,7 @@ use App\Models\Venta;
 use App\Models\Convenio;
 use App\Models\DetalleVenta;
 use App\Models\Medicamento;
-use App\Models\Paciente;
+use App\Models\Cliente;
 use App\Models\Receta;
 use App\Services\SaldoRecetaService;
 use App\Services\InventarioService;
@@ -77,29 +77,18 @@ class VentaController extends Controller
 
         $rut = $numero . '-' . $dv;
 
-        $paciente = Paciente::where('activo', true)
+        $paciente = Cliente::where('activo', true)
             ->where('rut', $rut)
             ->first([
                 'id',
                 'rut',
                 'nombres',
                 'apellidos',
-                'codigo_paciente',
             ]);
 
-        if (!$paciente) {
-            return response()->json([
-                'message' => 'No se encontró un paciente activo con ese RUT.',
-            ], 404);
-        }
-
-        $recetas = Receta::with([
-            'detalles.medicamento',
-        ])
-            ->whereHas('paciente', function ($consulta) {
-                $consulta->where('activo', true);
-            })
-            ->where('paciente_id', $paciente->id)
+        $recetas = Receta::with(['detalles.medicamento'])
+            ->comerciales()
+            ->whereRaw("REPLACE(titular_rut, '.', '') = ?", [$rut])
             ->where('estado', 'vigente')
             ->whereDate(
                 'fecha_emision',
@@ -146,13 +135,18 @@ class VentaController extends Controller
 
 
         return response()->json([
-            'paciente' => $paciente,
+            'paciente' => $paciente ?? [
+                'id' => null,
+                'rut' => $rut,
+                'nombres' => $recetas->first()?->titular_nombres ?? 'Titular',
+                'apellidos' => $recetas->first()?->titular_apellidos ?? 'no registrado',
+            ],
             'recetas' => $recetas,
-            'beneficios' => $this->beneficiosParaPaciente($paciente),
+            'beneficios' => $this->beneficiosParaCliente($paciente),
         ])->header('Cache-Control', 'private, no-store');
     }
 
-    private function beneficiosParaPaciente(?Paciente $paciente)
+    private function beneficiosParaCliente(?\App\Models\Cliente $paciente)
     {
         $hoy = now('America/Santiago')->toDateString();
 
@@ -166,14 +160,15 @@ class VentaController extends Controller
                 $consulta->whereNull('fecha_termino')
                     ->orWhereDate('fecha_termino', '>=', $hoy);
             })
-            ->with(['pacientes' => function ($consulta) use ($hoy, $paciente) {
-                $consulta->where('pacientes.id', $paciente?->id ?? 0);
-                $consulta->where('pacientes.activo', true)
-                    ->where('paciente_convenio.activo', true)
-                    ->whereDate('paciente_convenio.fecha_inicio', '<=', $hoy)
+            ->with(['clientes' => function ($consulta) use ($hoy, $paciente) {
+                $consulta->where('clientes.id', $paciente?->id ?? 0);
+                $consulta->where('clientes.activo', true)
+                    ->where('cliente_convenio.activo', true)
+                    ->where('cliente_convenio.acreditado', true)
+                    ->whereDate('cliente_convenio.fecha_inicio', '<=', $hoy)
                     ->where(function ($consulta) use ($hoy) {
-                        $consulta->whereNull('paciente_convenio.fecha_termino')
-                            ->orWhereDate('paciente_convenio.fecha_termino', '>=', $hoy);
+                        $consulta->whereNull('cliente_convenio.fecha_termino')
+                            ->orWhereDate('cliente_convenio.fecha_termino', '>=', $hoy);
                     });
             }])
             ->orderBy('nombre')
@@ -188,7 +183,7 @@ class VentaController extends Controller
                 'documento_acreditacion' => $beneficio->documento_acreditacion,
                 'descripcion' => $beneficio->descripcion,
                 'codigo_interno' => $beneficio->codigo_interno,
-                'pacientes_ids' => $beneficio->pacientes->pluck('id')->values(),
+                'pacientes_ids' => $beneficio->clientes->pluck('id')->values(),
             ]);
 
 
@@ -207,7 +202,7 @@ class VentaController extends Controller
         $ventas = Venta::with([
             'usuario',
             'detalles.medicamento',
-            'paciente',
+            'cliente',
             'receta',
             'responsableAutorizacion',
         ])
@@ -262,7 +257,7 @@ class VentaController extends Controller
 
         $pacientes = [];
         $recetas = [];
-        $beneficios = $this->beneficiosParaPaciente(null);
+        $beneficios = $this->beneficiosParaCliente(null);
 
         return Inertia::render('Ventas/Index', [
             'clientesFacturacion' => DB::table('clientes_facturacion')->where('activo', true)->orderBy('razon_social')->get(),
@@ -293,7 +288,7 @@ class VentaController extends Controller
         $venta->load([
             'usuario',
             'detalles.medicamento',
-            'paciente',
+            'cliente',
             'receta',
             'responsableAutorizacion',
         ]);
@@ -415,7 +410,7 @@ class VentaController extends Controller
         $venta->load([
             'usuario',
             'detalles.medicamento',
-            'paciente',
+            'cliente',
             'receta',
             'responsableAutorizacion',
         ]);
@@ -464,7 +459,7 @@ class VentaController extends Controller
 
             'fechaGeneracion' => now(),
 
-            'paciente' => $venta->paciente,
+            'paciente' => $venta->cliente,
 
             'receta' => $venta->receta,
 
@@ -498,37 +493,18 @@ class VentaController extends Controller
             return null;
         }
 
-        // Bloquear primero el paciente y después la receta.
-        // Mantiene el orden utilizado en dispensaciones.
-
-        $paciente = Paciente::whereKey(
-            $datos['paciente_id']
-        )
-            ->lockForUpdate()
-            ->firstOrFail();
-
-        if (!$paciente->activo) {
-
-            throw ValidationException::withMessages([
-                'paciente_id' =>
-                    'El paciente seleccionado está inactivo.',
-            ]);
-        }
-
-        $receta = Receta::whereKey(
-            $datos['receta_id']
-        )
+        $receta = Receta::whereKey($datos['receta_id'])
             ->lockForUpdate()
             ->firstOrFail();
 
         if (
-            (int) $receta->paciente_id !==
-            (int) $paciente->id
+            $receta->paciente_id !== null ||
+            !$receta->titular_rut ||
+            $this->normalizarRutComercial($receta->titular_rut)
+                !== ($datos['titular_rut'] ?? null)
         ) {
-
             throw ValidationException::withMessages([
-                'receta_id' =>
-                    'La receta no pertenece al paciente seleccionado.',
+                'receta_id' => 'La receta no pertenece al titular seleccionado.',
             ]);
         }
 
@@ -794,18 +770,19 @@ class VentaController extends Controller
             ]);
         }
 
-        if (empty($datos['paciente_id'])) {
+        if (empty($datos['cliente_id'])) {
             throw ValidationException::withMessages([
-                'paciente_id' =>
-                    'Este beneficio requiere un paciente registrado.',
+                'cliente_id' =>
+                    'Este beneficio requiere un cliente registrado.',
             ]);
         }
 
         $hoy = now('America/Santiago')->toDateString();
 
-        $afiliacion = DB::table('paciente_convenio')
+        $afiliacion = DB::table('cliente_convenio')
             ->where('convenio_id', $beneficio->id)
-            ->where('paciente_id', $datos['paciente_id'])
+            ->where('cliente_id', $datos['cliente_id'])
+            ->where('acreditado', true)
             ->where('activo', true)
             ->whereDate('fecha_inicio', '<=', $hoy)
             ->where(function ($consulta) use ($hoy) {
@@ -818,11 +795,42 @@ class VentaController extends Controller
         if (!$afiliacion) {
             throw ValidationException::withMessages([
                 'convenio_id' =>
-                    'El paciente no posee una afiliación vigente para este beneficio.',
+                    'El cliente no posee una afiliación vigente para este beneficio.',
             ]);
         }
 
         return $beneficio;
+    }
+
+    private function normalizarRutComercial(string $valor): string
+    {
+        $rut = strtoupper(preg_replace('/[.\\s-]/', '', $valor));
+
+        if (!preg_match('/^[0-9]{1,8}[0-9K]$/D', $rut)) {
+            throw ValidationException::withMessages([
+                'titular_rut' => 'Ingrese un RUT válido.',
+            ]);
+        }
+
+        $numero = ltrim(substr($rut, 0, -1), '0');
+        $suma = 0;
+        $factor = 2;
+
+        foreach (str_split(strrev($numero)) as $digito) {
+            $suma += (int) $digito * $factor;
+            $factor = $factor === 7 ? 2 : $factor + 1;
+        }
+
+        $v = 11 - ($suma % 11);
+        $dv = $v === 11 ? '0' : ($v === 10 ? 'K' : (string) $v);
+
+        if (!$numero || substr($rut, -1) !== $dv) {
+            throw ValidationException::withMessages([
+                'titular_rut' => 'El RUT del titular no es válido.',
+            ]);
+        }
+
+        return $numero . '-' . $dv;
     }
 
     public function store(Request $request)
@@ -847,11 +855,17 @@ class VentaController extends Controller
             'guardar_receptor' => ['nullable', 'boolean'],
             'receptor.correo' => ['exclude_unless:tipo_comprobante,factura', 'nullable', 'email', 'max:254'],
 
-            'paciente_id' => [
+            'cliente_id' => [
+                'nullable',
+                'integer',
+                'exists:clientes,id',
+            ],
+
+            'titular_rut' => [
                 'nullable',
                 'required_with:receta_id',
-                'integer',
-                'exists:pacientes,id',
+                'string',
+                'max:20',
             ],
 
             'receta_id' => [
@@ -892,8 +906,8 @@ class VentaController extends Controller
 
         ], [
 
-            'paciente_id.required_with' =>
-                'Debe seleccionar el paciente de la receta.',
+            'titular_rut.required_with' =>
+                'Debe seleccionar el cliente de la receta.',
 
             'convenio_id.exists' =>
                 'El beneficio seleccionado no existe.',
@@ -966,16 +980,36 @@ class VentaController extends Controller
             |--------------------------------------------------------------------------
             */
 
-            if (!empty($datos['paciente_id'])) {
-                $paciente = Paciente::whereKey($datos['paciente_id'])
+            if (!empty($datos['cliente_id'])) {
+                $paciente = Cliente::whereKey($datos['cliente_id'])
                     ->lockForUpdate()
                     ->firstOrFail();
 
                 if (!$paciente->activo) {
                     throw ValidationException::withMessages([
-                        'paciente_id' => 'El paciente seleccionado está inactivo.',
+                        'cliente_id' => 'El cliente seleccionado está inactivo.',
                     ]);
                 }
+            }
+
+            if (!empty($datos['titular_rut'])) {
+                $datos['titular_rut'] = $this->normalizarRutComercial(
+                    $datos['titular_rut']
+                );
+
+                $cliente = Cliente::where('rut', $datos['titular_rut'])
+                    ->where('activo', true)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (!empty($datos['cliente_id']) &&
+                    (int) $datos['cliente_id'] !== (int) ($cliente?->id ?? 0)) {
+                    throw ValidationException::withMessages([
+                        'cliente_id' => 'El cliente no coincide con el RUT ingresado.',
+                    ]);
+                }
+
+                $datos['cliente_id'] = $cliente?->id;
             }
 
             $beneficio = $this->obtenerBeneficioValidado($datos);
@@ -1204,8 +1238,8 @@ class VentaController extends Controller
                 'tipo_comprobante' =>
                     $datos['tipo_comprobante'],
 
-                'paciente_id' =>
-                    $datos['paciente_id'] ?? null,
+                'cliente_id' =>
+                    $datos['cliente_id'] ?? null,
 
                 'receta_id' =>
                     $receta?->id,

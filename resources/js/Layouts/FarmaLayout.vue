@@ -195,6 +195,14 @@ nombre: 'Caja diaria',
         entornos: ['privada'],
     },
     {
+        nombre: 'Clientes y afiliaciones',
+        ruta: '/clientes-comerciales',
+        icono: 'pacientes',
+        entornos: ['privada'],
+        roles: rolesGestion,
+    },
+
+    {
         nombre: 'Clientes de facturación',
         ruta: '/clientes-facturacion',
         icono: 'pacientes',
@@ -395,6 +403,7 @@ const categoriasMenu = [
             '/caja',
             '/ventas',
             '/convenios',
+            '/clientes-comerciales',
             '/clientes-facturacion',
             '/recetas',
         ],

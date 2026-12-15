@@ -151,6 +151,15 @@ Route::middleware([
         'rol:Administrador,Quimico Farmaceutico'
     )->name('auditoria.index');
 
+    Route::middleware(['entorno:privada','rol:Administrador,Quimico Farmaceutico'])->prefix('clientes-comerciales')->group(function () {
+        Route::get('/', [\App\Http\Controllers\ClienteComercialController::class,'index']);
+        Route::post('/', [\App\Http\Controllers\ClienteComercialController::class,'store']);
+        Route::get('/{id}/detalle', [\App\Http\Controllers\ClienteComercialController::class,'detalle'])->whereNumber('id');
+
+        Route::put('/{id}', [\App\Http\Controllers\ClienteComercialController::class,'update'])->whereNumber('id');
+        Route::patch('/{id}/estado', [\App\Http\Controllers\ClienteComercialController::class,'estado'])->whereNumber('id');
+    });
+
     Route::middleware(['entorno:privada','rol:Administrador,Quimico Farmaceutico'])->prefix('clientes-facturacion')->group(function () {
         Route::get('/', [\App\Http\Controllers\ClienteFacturacionController::class,'index']);
         Route::post('/', [\App\Http\Controllers\ClienteFacturacionController::class,'store']);
