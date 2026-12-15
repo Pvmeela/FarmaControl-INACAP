@@ -11,6 +11,11 @@ class Receta extends Model
     protected $fillable = [
         'codigo_receta',
         'paciente_id',
+        'cliente_id',
+        'titular_rut',
+        'titular_nombres',
+        'titular_apellidos',
+
         'fecha_emision',
         'fecha_vencimiento',
         'profesional_prescriptor',
@@ -48,5 +53,21 @@ class Receta extends Model
             User::class,
             'retenida_por'
         );
+    }
+
+    public function cliente()
+    {
+        return $this->belongsTo(Cliente::class);
+    }
+
+    public function scopeComerciales($query)
+    {
+        return $query->whereNull('paciente_id')
+            ->whereNotNull('titular_rut');
+    }
+
+    public function scopeAsistenciales($query)
+    {
+        return $query->whereNotNull('paciente_id');
     }
 }

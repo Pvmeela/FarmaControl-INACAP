@@ -245,15 +245,49 @@ class SeguridadDocumentosPdfTest extends TestCase
         $usuario = $this->crearUsuario();
         $ids = $this->crearDocumentos($usuario);
 
+        $receta = DB::table('recetas')
+            ->where('id', $ids['receta'])
+            ->first();
+
+        $datos = (array) $receta;
+        unset($datos['id']);
+
+        $datos['codigo_receta'] = 'REC-COMERCIAL-PDF';
+        $datos['paciente_id'] = null;
+        $datos['cliente_id'] = null;
+        $datos['titular_rut'] = '12345678-5';
+        $datos['titular_nombres'] = 'Cliente';
+        $datos['titular_apellidos'] = 'Simulado';
+
+        $recetaComercial = DB::table('recetas')->insertGetId($datos);
+
+        foreach (DB::table('detalle_recetas')
+            ->where('receta_id', $ids['receta'])->get() as $detalle) {
+
+            $datosDetalle = (array) $detalle;
+            unset($datosDetalle['id']);
+            $datosDetalle['receta_id'] = $recetaComercial;
+
+            DB::table('detalle_recetas')->insert($datosDetalle);
+        }
+
         $respuesta = $this->actingAs($usuario)
             ->withSession(['entorno' => 'privada'])
-            ->get("/recetas/{$ids['receta']}/pdf");
+            ->get("/recetas/{$recetaComercial}/pdf");
 
         $this->verificarPdf(
             $respuesta,
             'inline',
-            "receta-simulada-{$ids['receta']}.pdf"
+            "receta-simulada-{$recetaComercial}.pdf"
         );
+
+        $this->withSession(['entorno' => 'privada'])
+            ->get("/recetas/{$ids['receta']}/pdf")
+            ->assertForbidden();
+
+        $this->withSession(['entorno' => 'cesfam'])
+            ->get("/recetas/{$recetaComercial}/pdf")
+            ->assertForbidden();
     }
 
     public function test_puede_visualizar_receta_pdf_en_cesfam(): void

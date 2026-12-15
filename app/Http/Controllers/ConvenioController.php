@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Convenio;
-use App\Models\Paciente;
+use App\Models\Cliente;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -15,14 +15,13 @@ class ConvenioController extends Controller
     public function index()
     {
         $convenios = Convenio::with([
-            'pacientes' => function ($query) {
+            'clientes' => function ($query) {
                 $query->select(
-                    'pacientes.id',
-                    'pacientes.codigo_paciente',
-                    'pacientes.nombres',
-                    'pacientes.apellidos',
-                    'pacientes.rut',
-                    'pacientes.activo'
+                    'clientes.id',
+                    'clientes.nombres',
+                    'clientes.apellidos',
+                    'clientes.rut',
+                    'clientes.activo'
                 );
             },
         ])
@@ -30,20 +29,23 @@ class ConvenioController extends Controller
             ->orderBy('nombre')
             ->get();
 
-        $pacientes = Paciente::query()
+        $pacientes = Cliente::query()
             ->where('activo', true)
             ->orderBy('apellidos')
             ->orderBy('nombres')
             ->get([
                 'id',
-                'codigo_paciente',
                 'nombres',
                 'apellidos',
                 'rut',
             ]);
 
         return Inertia::render('Convenios/Index', [
-            'convenios' => $convenios,
+            'convenios' => $convenios->map(function ($convenio) {
+                $convenio->setRelation('pacientes', $convenio->clientes);
+                $convenio->unsetRelation('clientes');
+                return $convenio;
+            }),
             'pacientes' => $pacientes,
         ]);
     }
@@ -186,7 +188,7 @@ class ConvenioController extends Controller
         if (
             $datos['modalidad_acreditacion'] !==
                 $convenio->modalidad_acreditacion &&
-            $convenio->pacientes()->exists()
+            ($convenio->clientes()->exists() || $convenio->pacientes()->exists())
         ) {
             throw ValidationException::withMessages([
                 'modalidad_acreditacion' =>
@@ -236,10 +238,12 @@ class ConvenioController extends Controller
             'paciente_id' => [
                 'required',
                 'integer',
-                Rule::exists('pacientes', 'id')
+                Rule::exists('clientes', 'id')
                     ->where('activo', true),
             ],
 
+            'acreditado' => ['required', 'accepted'],
+            'documento_acreditacion' => ['required', 'string', 'max:150'],
             'numero_afiliacion' => [
                 'nullable',
                 'string',
@@ -263,14 +267,14 @@ class ConvenioController extends Controller
                 ->lockForUpdate()
                 ->findOrFail($convenio->id);
 
-            $paciente = Paciente::query()
+            $paciente = Cliente::query()
                 ->lockForUpdate()
                 ->findOrFail($datos['paciente_id']);
 
             if (!$beneficio->activo || !$paciente->activo) {
                 throw ValidationException::withMessages([
                     'paciente_id' =>
-                        'El paciente y el beneficio deben estar activos.',
+                        'El cliente y el beneficio deben estar activos.',
                 ]);
             }
 
@@ -298,22 +302,24 @@ class ConvenioController extends Controller
                 ]);
             }
 
-            if ($beneficio->pacientes()
-                ->where('pacientes.id', $paciente->id)
+            if ($beneficio->clientes()
+                ->where('clientes.id', $paciente->id)
                 ->exists()) {
                 throw ValidationException::withMessages([
                     'paciente_id' =>
-                        'El paciente ya tiene una afiliación a este beneficio.',
+                        'El cliente ya tiene una afiliación a este beneficio.',
                 ]);
             }
 
-            $beneficio->pacientes()->attach(
+            $beneficio->clientes()->attach(
                 $paciente->id,
                 [
                     'numero_afiliacion' =>
                         $datos['numero_afiliacion'] ?? null,
                     'fecha_inicio' => $datos['fecha_inicio'],
                     'fecha_termino' => $fin,
+                    'acreditado' => true,
+                    'documento_acreditacion' => $datos['documento_acreditacion'],
                     'activo' => true,
                 ]
             );
@@ -321,14 +327,14 @@ class ConvenioController extends Controller
 
         return back()->with(
             'success',
-            'Paciente asociado correctamente.'
+            'Cliente afiliado correctamente.'
         );
     }
 
     public function estadoPaciente(
         Request $request,
         Convenio $convenio,
-        Paciente $paciente
+        Cliente $paciente
     ) {
         $datos = $request->validate([
             'activo' => ['required', 'boolean'],
@@ -343,12 +349,12 @@ class ConvenioController extends Controller
                 ->lockForUpdate()
                 ->findOrFail($convenio->id);
 
-            $persona = Paciente::query()
+            $persona = Cliente::query()
                 ->lockForUpdate()
                 ->findOrFail($paciente->id);
 
-            $asociacion = $beneficio->pacientes()
-                ->where('pacientes.id', $persona->id)
+            $asociacion = $beneficio->clientes()
+                ->where('clientes.id', $persona->id)
                 ->first();
 
             abort_unless($asociacion, 404);
@@ -360,6 +366,7 @@ class ConvenioController extends Controller
                 if (
                     !$beneficio->vigente
                     || !$persona->activo
+                    || !$asociacion->pivot->acreditado
                     || $asociacion->pivot->fecha_inicio > $hoy
                     || (
                         $asociacion->pivot->fecha_termino
@@ -373,7 +380,7 @@ class ConvenioController extends Controller
                 }
             }
 
-            $beneficio->pacientes()->updateExistingPivot(
+            $beneficio->clientes()->updateExistingPivot(
                 $persona->id,
                 ['activo' => $datos['activo']]
             );

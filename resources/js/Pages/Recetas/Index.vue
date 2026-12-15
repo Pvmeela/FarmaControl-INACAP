@@ -19,6 +19,7 @@ import { Head, Link, useForm, usePage } from '@inertiajs/vue3'
 import FarmaLayout from '../../Layouts/FarmaLayout.vue'
 
 const props = defineProps({
+    esPrivada: { type: Boolean, default: false },
     recetas: {
         type: Array,
         default: () => [],
@@ -66,6 +67,10 @@ function nuevoDetalle() {
 
 const form = useForm({
     paciente_id: '',
+    cliente_id: null,
+    titular_rut: '',
+    titular_nombres: '',
+    titular_apellidos: '',
     fecha_emision: hoy,
     fecha_vencimiento: '',
     profesional_prescriptor: '',
@@ -180,6 +185,14 @@ const estadoAlergias = computed(() =>
     pacienteSeleccionado.value?.estado_alergias
     || 'desconocido'
 )
+
+function personaReceta(receta) {
+    return props.esPrivada ? {
+        nombres: receta.titular_nombres,
+        apellidos: receta.titular_apellidos,
+        rut: receta.titular_rut
+    } : receta.paciente
+}
 
 function nombrePaciente(paciente) {
     if (!paciente) return 'Paciente no disponible'
@@ -314,7 +327,7 @@ const recetasFiltradas = computed(() => {
     const rutBusqueda = normalizarRut(busqueda.value)
 
     return props.recetas.filter(receta => {
-        const paciente = receta.paciente
+        const paciente = personaReceta(receta)
 
         const contenido = normalizarTexto([
             receta.codigo_receta,
@@ -530,15 +543,45 @@ const contieneControlados = computed(() =>
     )
 )
 
+const titularValido = computed(() =>
+    rutValido(form.titular_rut) &&
+    !!form.titular_nombres.trim() &&
+    !!form.titular_apellidos.trim()
+)
+
+async function buscarTitular() {
+    if (!rutValido(form.titular_rut)) return
+
+    buscandoPaciente.value = true
+    try {
+        const respuesta = await axiosRecetas.post(
+            '/recetas/buscar-paciente',
+            { rut: form.titular_rut }
+        )
+
+        const cliente = respuesta.data.cliente
+
+        if (cliente) {
+            form.titular_nombres = cliente.nombres
+            form.titular_apellidos = cliente.apellidos
+        }
+    } catch (error) {
+        errorBusquedaPaciente.value =
+            'No se pudo consultar el cliente. Puedes ingresar sus datos manualmente.'
+    } finally {
+        buscandoPaciente.value = false
+    }
+}
+
 const puedeRegistrar = computed(() => {
-    if (buscandoPaciente.value || !pacienteSeleccionado.value) {
+    if (buscandoPaciente.value || (props.esPrivada ? !titularValido.value : !pacienteSeleccionado.value)) {
         return false
     }
 
     if (form.processing) return false
 
     if (
-        !form.paciente_id ||
+        (!props.esPrivada && !form.paciente_id) ||
         !form.fecha_emision ||
         !form.fecha_vencimiento ||
         !form.profesional_prescriptor.trim() ||
@@ -776,8 +819,12 @@ function actualizarRutPrescriptor(event) {
 const requisitosPendientes = computed(() => {
     const errores = []
 
-    if (!pacienteSeleccionado.value || !form.paciente_id)
+    if (props.esPrivada) {
+        if (!titularValido.value)
+            errores.push('Completa los datos del titular.')
+    } else if (!pacienteSeleccionado.value || !form.paciente_id) {
         errores.push('Busca y selecciona un paciente.')
+    }
 
     if (!form.fecha_emision)
         errores.push('Ingresa la fecha de emisión.')
@@ -847,9 +894,9 @@ const requisitosPendientes = computed(() => {
     titulo="Recetas"
     descripcion="Gestiona las prescripciones médicas, sus medicamentos, cantidades autorizadas y períodos de vigencia. Permite consultar el saldo disponible y mantener el seguimiento de las operaciones asociadas a cada receta."
     icono="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7"
-    seccion="Gestión asistencial"
+    :seccion="esPrivada ? 'Gestión farmacéutica' : 'Gestión asistencial'"
     :modulos="modulos"
-    :rutas="['/pacientes', '/recetas', '/dispensaciones', '/programas-salud']"
+    :rutas="esPrivada ? ['/clientes-comerciales', '/recetas', '/ventas', '/convenios'] : ['/pacientes', '/recetas', '/dispensaciones', '/programas-salud']" 
 >
     <button
                 type="button"
@@ -913,7 +960,53 @@ const requisitosPendientes = computed(() => {
 
                         <div class="grilla-formulario">
 
-<div class="campo">
+
+<template v-if="esPrivada">
+    <div class="campo">
+        <label>RUT del titular *</label>
+        <div class="fc-busqueda-paciente-receta">
+            <input
+                v-model="form.titular_rut"
+                class="fc-input"
+                maxlength="12"
+                placeholder="Ej.: 12.345.678-5"
+                required
+                @keydown.enter.prevent="buscarTitular"
+            />
+            <button
+                type="button"
+                class="fc-boton-buscar-paciente"
+                :disabled="buscandoPaciente || !rutValido(form.titular_rut)"
+                @click="buscarTitular"
+            >
+                {{ buscandoPaciente ? 'Buscando...' : 'Buscar cliente' }}
+            </button>
+        </div>
+        <small>El registro comercial es opcional.</small>
+        <p class="error" v-if="form.errors.titular_rut">
+            {{ form.errors.titular_rut }}
+        </p>
+        <p class="error" v-if="errorBusquedaPaciente">
+            {{ errorBusquedaPaciente }}
+        </p>
+    </div>
+
+    <div class="campo">
+        <label>Nombres del titular *</label>
+        <input v-model="form.titular_nombres"
+            class="fc-input" maxlength="150" required />
+        <p class="error">{{ form.errors.titular_nombres }}</p>
+    </div>
+
+    <div class="campo">
+        <label>Apellidos del titular *</label>
+        <input v-model="form.titular_apellidos"
+            class="fc-input" maxlength="150" required />
+        <p class="error">{{ form.errors.titular_apellidos }}</p>
+    </div>
+</template>
+
+<div v-if="!esPrivada" class="campo">
                                 <label for="paciente_id">
                                     RUT del paciente *
                                 </label>
@@ -1010,7 +1103,7 @@ const requisitosPendientes = computed(() => {
                             <!-- INFORMACIÓN DEL PACIENTE -->
 
                             <div
-                                v-if="pacienteSeleccionado"
+                                v-if="!esPrivada && pacienteSeleccionado"
                                 class="ancho-completo paciente-panel"
                             >
                                 <div class="paciente-encabezado">
@@ -1967,7 +2060,7 @@ const requisitosPendientes = computed(() => {
                         <thead>
                             <tr>
                                 <th>Código</th>
-                                <th>Paciente</th>
+                                <th>{{ esPrivada ? 'Titular' : 'Paciente' }}</th>
                                 <th>RUT</th>
                                 <th>Emisión</th>
                                 <th>Vencimiento</th>
@@ -2005,7 +2098,7 @@ const requisitosPendientes = computed(() => {
                                         <div class="avatar">
                                             {{
                                                 inicialesPaciente(
-                                                    receta.paciente
+                                                    personaReceta(receta)
                                                 )
                                             }}
                                         </div>
@@ -2014,14 +2107,14 @@ const requisitosPendientes = computed(() => {
                                             <strong>
                                                 {{
                                                     nombrePaciente(
-                                                        receta.paciente
+                                                        personaReceta(receta)
                                                     )
                                                 }}
                                             </strong>
 
                                             <small class="texto-secundario">
                                                 {{
-                                                    receta.paciente
+                                                    personaReceta(receta)
                                                         ?.codigo_paciente
                                                     || '—'
                                                 }}
@@ -2030,14 +2123,15 @@ const requisitosPendientes = computed(() => {
                                     </div>
 
                                     <span
+                                        v-if="!esPrivada"
                                         class="estado estado-alergia"
                                         :class="
-                                            claseAlergias(receta.paciente)
+                                            claseAlergias(personaReceta(receta))
                                         "
                                     >
                                         {{
                                             etiquetaAlergias(
-                                                receta.paciente
+                                                personaReceta(receta)
                                             )
                                         }}
                                     </span>
@@ -2048,7 +2142,7 @@ const requisitosPendientes = computed(() => {
                                 <td class="sin-salto">
                                     {{
                                         formatearRut(
-                                            receta.paciente?.rut
+                                            personaReceta(receta)?.rut
                                         )
                                     }}
                                 </td>

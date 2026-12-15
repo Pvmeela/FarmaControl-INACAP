@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\DetalleReceta;
 use App\Models\Medicamento;
 use App\Models\Paciente;
+use App\Models\Cliente;
 use App\Models\Receta;
 use App\Services\SaldoRecetaService;
 use Illuminate\Support\Str;
@@ -39,6 +40,24 @@ class RecetaController extends Controller
             ]);
         }
 
+        
+        $entorno = $request->session()->get('entorno');
+        abort_unless(in_array($entorno, ['privada', 'cesfam'], true), 403);
+
+        if ($entorno === 'privada') {
+            $cliente = Cliente::where('activo', true)
+                ->whereIn('rut', [
+                    $rut,
+                    str_replace('.', '', $rut),
+                    str_replace(['.', '-'], '', $rut),
+                ])
+                ->first(['id', 'rut', 'nombres', 'apellidos']);
+
+            return response()->json([
+                'cliente' => $cliente,
+            ])->header('Cache-Control', 'private, no-store');
+        }
+
         $paciente = Paciente::where('activo', true)
             ->whereIn('rut', [$rut, str_replace('.', '', $rut)])
             ->first([
@@ -65,6 +84,10 @@ class RecetaController extends Controller
 
     public function index()
     {
+        $entorno = session('entorno');
+        abort_unless(in_array($entorno, ['privada', 'cesfam'], true), 403);
+        $privada = $entorno === 'privada';
+
         $servicioSaldo = app(SaldoRecetaService::class);
 
         $recetas = Receta::with([
@@ -72,6 +95,10 @@ class RecetaController extends Controller
             'detalles.medicamento',
             'responsableRetencion:id,name',
         ])
+            ->when($privada,
+                fn ($query) => $query->comerciales(),
+                fn ($query) => $query->asistenciales()
+            )
             ->orderByDesc('fecha_emision')
             ->orderByDesc('id')
             ->get()
@@ -103,6 +130,7 @@ class RecetaController extends Controller
 
         return Inertia::render('Recetas/Index', [
             'recetas' => $recetas,
+            'esPrivada' => $privada,
             'pacientes' => $pacientes,
             'medicamentos' => $medicamentos,
         ]);
@@ -187,14 +215,28 @@ class RecetaController extends Controller
 
     public function store(Request $request)
     {
+        $entorno = $request->session()->get('entorno');
+        abort_unless(in_array($entorno, ['privada', 'cesfam'], true), 403);
+        $privada = $entorno === 'privada';
+
         $datos = $request->validate([
 
 
-            'paciente_id' => [
-                'required',
-                Rule::exists('pacientes', 'id')
-                    ->where('activo', true),
-            ],
+            'paciente_id' => $privada
+                ? ['prohibited']
+                : ['required', Rule::exists('pacientes', 'id')->where('activo', true)],
+
+            'titular_rut' => $privada
+                ? ['required', 'string', 'max:20']
+                : ['prohibited'],
+
+            'titular_nombres' => $privada
+                ? ['required', 'string', 'max:150']
+                : ['prohibited'],
+
+            'titular_apellidos' => $privada
+                ? ['required', 'string', 'max:150']
+                : ['prohibited'],
 
             'fecha_emision' => [
                 'required',
@@ -318,7 +360,30 @@ class RecetaController extends Controller
 
         ]);
 
-        DB::transaction(function () use ($datos) {
+        DB::transaction(function () use ($datos, $privada) {
+
+            $cliente = null;
+            $rutTitular = null;
+
+            if ($privada) {
+                try {
+                    $rutTitular = $this->normalizarRut($datos['titular_rut']);
+                } catch (ValidationException $e) {
+                    throw ValidationException::withMessages([
+                        'titular_rut' => 'Ingresa un RUT válido.',
+                    ]);
+                }
+
+                $cliente = Cliente::where('activo', true)
+                    ->whereIn('rut', [
+                        $rutTitular,
+                        str_replace('.', '', $rutTitular),
+                        str_replace(['.', '-'], '', $rutTitular),
+                    ])
+                    ->lockForUpdate()
+                    ->first();
+            }
+
 
             /*
             |--------------------------------------------------------------------------
@@ -326,6 +391,7 @@ class RecetaController extends Controller
             |--------------------------------------------------------------------------
             */
 
+            if (!$privada) {
             $paciente = Paciente::whereKey(
                 $datos['paciente_id']
             )
@@ -338,6 +404,8 @@ class RecetaController extends Controller
                     'paciente_id' =>
                         'El paciente ya no está disponible.',
                 ]);
+            }
+
             }
 
             /*
@@ -488,8 +556,19 @@ class RecetaController extends Controller
                 'codigo_receta' =>
                     'TMP-' . Str::random(24),
 
-                'paciente_id' =>
-                    $datos['paciente_id'],
+                'paciente_id' => $privada ? null : $datos['paciente_id'],
+
+                'cliente_id' => $cliente?->id,
+
+                'titular_rut' => $rutTitular,
+
+                'titular_nombres' => $privada
+                    ? ($cliente?->nombres ?? trim($datos['titular_nombres']))
+                    : null,
+
+                'titular_apellidos' => $privada
+                    ? ($cliente?->apellidos ?? trim($datos['titular_apellidos']))
+                    : null,
 
                 'fecha_emision' =>
                     $datos['fecha_emision'],
@@ -623,6 +702,14 @@ class RecetaController extends Controller
 
     private function generarPdf(Receta $receta)
     {
+        $entorno = session('entorno');
+
+        abort_unless(
+            ($entorno === 'privada' && !$receta->paciente_id && $receta->titular_rut)
+            || ($entorno === 'cesfam' && $receta->paciente_id),
+            403
+        );
+
         $receta->load([
             'paciente',
             'detalles.medicamento',
@@ -710,7 +797,15 @@ class RecetaController extends Controller
 
             'receta' => $receta,
 
-            'paciente' => $receta->paciente,
+            'paciente' => $entorno === 'privada'
+                ? (object) [
+                    'nombres' => $receta->titular_nombres,
+                    'apellidos' => $receta->titular_apellidos,
+                    'rut' => $receta->titular_rut,
+                    'codigo_paciente' => null,
+                    'fecha_nacimiento' => null,
+                ]
+                : $receta->paciente,
 
             'vigencia' => $vigencia,
 

@@ -84,4 +84,19 @@ class Convenio extends Model
     {
         return $this->hasMany(Venta::class);
     }
+
+    public function clientes(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            Cliente::class,
+            'cliente_convenio'
+        )->withPivot([
+            'numero_afiliacion',
+            'documento_acreditacion',
+            'acreditado',
+            'fecha_inicio',
+            'fecha_termino',
+            'activo',
+        ])->withTimestamps();
+    }
 }
